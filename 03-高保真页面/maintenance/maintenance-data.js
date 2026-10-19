@@ -3,7 +3,19 @@
   'use strict';
   const KEY='vehicle-daily-maintenance-v1';
   const cycles=[{id:'day',name:'日',type:'日例保'},{id:'two-days',name:'两日',type:'短维保'},{id:'week',name:'周',type:'短维保'},{id:'quarter',name:'季度',type:'中维保'},{id:'half-year',name:'半年',type:'长维保'},{id:'year',name:'年',type:'长维保'}];
-  const systems=['底盘系统','边刷系统','滚刷系统','水路系统','电气系统','白车身系统','照明系统','自动驾驶系统','整车','三轮线控底盘','侧抽式换电系统'];
+  // 所属系统：基础选项来自来源清单，自定义系统进入本机选项池后跨计划复用。
+  const baseSystems=['底盘系统','边刷系统','滚刷系统','水路系统','电气系统','白车身系统','照明系统','自动驾驶系统','整车','三轮线控底盘','侧抽式换电系统'];
+  const systemStorageKey='vehicle-maintenance-custom-systems-v1';
+  const normalizeSystem=value=>String(value??'').replace(/　/g,' ').replace(/[​-‍﻿]/g,'').trim().replace(/\s+/g,' ');
+  function readCustomSystems(){try{const value=JSON.parse(localStorage.getItem(systemStorageKey)||'[]');return Array.isArray(value)?value.map(normalizeSystem).filter(Boolean):[];}catch{return [];}}
+  const getSystems=()=>[...new Set([...baseSystems,...readCustomSystems()])];
+  function addSystem(value){
+    const name=normalizeSystem(value);if(!name)return '';
+    if([...name].length>20)throw new Error('所属系统不能超过20个字符');
+    const custom=readCustomSystems();
+    if(!baseSystems.includes(name)&&!custom.includes(name)){custom.push(name);try{localStorage.setItem(systemStorageKey,JSON.stringify(custom));}catch(e){/* 本机存储不可用时仅保留本次会话值 */}}
+    return name;
+  }
   const models=['麒麟清扫车','爱瑞特纯电动高压冲洗车','中联清洗车','三力洒水车','泰坦智能驾驶洒水车','麒麟无人化扫地车','长城多用途货车','独角兽'];
   const projects=['鸠江项目','椒北街道','镜湖区项目','鸠江江北项目','鸠江开发区项目','嘉定研发','陵水项目'];
   const exemptStatuses=['在库-保养中','在库-维修','在库-待报废','待分配','调拨中'];
@@ -1609,7 +1621,7 @@
   }
 ];
   seeds[0]={...seeds[0],name:'X1-SW 全周期维护计划',model:'独角兽',items:x1Items,sourceFile:'X1-SW维保清单.xlsx',sourceSheet:'V3.1',notes:'依据 X1-SW 维保清单 V3.1 配置，覆盖六种周期；原清单缺失内容需补充后保存。'};
-  const itemKey=x=>JSON.stringify([x.system,x.part.trim(),x.partNumber||'',x.partVersion||'',x.name.trim(),x.cycle]);
+  const itemKey=x=>JSON.stringify([normalizeSystem(x.system),x.part.trim(),x.partNumber||'',x.partVersion||'',x.name.trim(),x.cycle]);
   function read(){const raw=localStorage.getItem(KEY);if(raw===null)return clone(seeds);const value=JSON.parse(raw);if(!Array.isArray(value))throw new Error('维护计划数据格式异常，请恢复有效数据后重试');return value.map(p=>p.id==='plan-day'&&p.items.length===dayItems.length&&p.items.every((x,i)=>Object.keys(dayItems[i]).every(k=>x[k]===dayItems[i][k]))?{...p,name:seeds[0].name,model:seeds[0].model,items:clone(x1Items),sourceFile:seeds[0].sourceFile,sourceSheet:seeds[0].sourceSheet,notes:seeds[0].notes}:p);}
   // 仅新增可存草稿；计划配置与启用独立，历史任务始终保留快照。
   const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,19);
@@ -1632,7 +1644,8 @@
     const seen=new Set();
     plan.items.forEach((x,i)=>{
       const invalid=[];
-      if(!systems.includes(x.system))invalid.push('有效所属系统');
+      const systemName=normalizeSystem(x.system);
+      if(!systemName)invalid.push('所属系统');else if([...systemName].length>20)invalid.push('所属系统不超过20字');
       [['part','检查部件'],['name','检查项目'],['standard','判定标准']].forEach(([key,label])=>{if(typeof x[key]!=='string'||!x[key].trim())invalid.push(label);});
       if(!cycles.some(c=>c.id===x.cycle))invalid.push('有效检查周期');
       if(invalid.length)errors.push((x.sourceNo?'清单第 '+x.sourceNo+' 项':'第 '+(i+1)+' 个检查项')+'：请补充'+invalid.join('、'));
@@ -1657,5 +1670,5 @@
     return persist({...plan,status:'enabled',effectiveAt},all);
   }
   function disable(id){const all=read(),p=all.find(x=>x.id===id);if(!p||p.status!=='enabled')throw new Error('计划状态已变更，请刷新后重试');return persist({...p,status:'disabled',effectiveAt:undefined},all);}
-  global.MaintenanceStore={cycles,systems,models,projects,exemptStatuses,uid,clone,itemKey,now,all:read,get:id=>read().find(x=>x.id===id)||null,save,saveDraft,enable,disable,validate,remove:id=>write(read().filter(x=>x.id!==id)),tasks:()=>clone(tasks),task:id=>clone(tasks.find(x=>x.id===id)||null)};
+  global.MaintenanceStore={cycles,baseSystems,getSystems,addSystem,normalizeSystem,models,projects,exemptStatuses,uid,clone,itemKey,now,all:read,get:id=>read().find(x=>x.id===id)||null,save,saveDraft,enable,disable,validate,remove:id=>write(read().filter(x=>x.id!==id)),tasks:()=>clone(tasks),task:id=>clone(tasks.find(x=>x.id===id)||null)};
 })(window);

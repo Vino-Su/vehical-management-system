@@ -53,7 +53,7 @@
     let active = 'all', system = '', keyword = '', pendingOnly = false;
     const selected = new Set(), collapsed = new Set();
     let visible = [], pageItems = [];
-    byId('itemTools').innerHTML = `<div class="item-toolbar"><div class="cycle-tools"><div id="cycleTabs" class="cycle-tabs" aria-label="按周期查看"></div><div class="inline-actions"><button class="text-button" type="button" id="toggleGroups">折叠全部分组</button>${editable ? '<button class="btn btn-primary" type="button" id="addItem">＋ 新增检查项</button>' : ''}</div></div><div class="item-filters"><label for="itemSystem">所属系统</label><select id="itemSystem" class="cycle-select">${option(store.systems, '全部系统')}</select><label for="itemKeyword">关键词</label><input id="itemKeyword" type="search" placeholder="搜索部件、检查项目或件号"><button class="btn btn-primary" type="button" id="searchItems">查询</button><button class="btn" type="button" id="resetItems">重置</button><label class="pending-filter"><input type="checkbox" id="pendingOnly">仅看待补充 <span id="pendingTotal"></span></label></div>${editable ? `<div class="item-batch"><span id="selectedCount" aria-live="polite">已选 0 项</span><label for="batchCycle">批量配置周期</label><select id="batchCycle" class="cycle-select">${option(store.cycles, '选择周期')}</select><button class="btn" type="button" id="applyCycle">应用周期</button><button class="text-button" type="button" id="clearItems">清空选择</button><span class="muted">全选当前筛选下已展开项目；筛选变化清空选择</span></div>` : ''}</div>`;
+    byId('itemTools').innerHTML = `<div class="item-toolbar"><div class="cycle-tools"><div id="cycleTabs" class="cycle-tabs" aria-label="按周期查看"></div><div class="inline-actions"><button class="text-button" type="button" id="toggleGroups">折叠全部分组</button>${editable ? '<button class="btn" type="button" id="importItems">批量导入</button><button class="btn btn-primary" type="button" id="addItem">＋ 新增检查项</button>' : ''}</div></div><div class="item-filters"><div class="filter-group"><div class="filter-field"><label for="itemSystem">所属系统</label><input id="itemSystem" type="search" list="systemFilterOptions" class="system-filter-input" placeholder="全部系统" autocomplete="off"><datalist id="systemFilterOptions">${store.getSystems().map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist></div><div class="filter-field"><label for="itemKeyword">关键词</label><input id="itemKeyword" type="search" class="keyword-filter-input" placeholder="搜索部件或项目"></div><div class="filter-actions"><button class="btn btn-primary" type="button" id="searchItems">查询</button><button class="btn" type="button" id="resetItems">重置</button></div></div><label class="pending-filter"><input type="checkbox" id="pendingOnly">仅看待补充 <span id="pendingTotal"></span></label></div>${editable ? `<div class="item-batch" id="itemBatch" hidden><span id="selectedCount" aria-live="polite">已选 0 项</span><label for="batchCycle">批量配置周期</label><select id="batchCycle" class="cycle-select">${option(store.cycles, '选择周期')}</select><button class="btn" type="button" id="applyCycle">应用周期</button><button class="text-button" type="button" id="clearItems">清空选择</button><span class="muted">全选当前筛选下已展开项目；筛选变化清空选择</span></div>` : ''}</div>`;
 
     function selectionState() {
       if (!editable) return;
@@ -64,21 +64,24 @@
       if (all) { all.checked = shown.length > 0 && count === shown.length; all.indeterminate = count > 0 && count < shown.length; all.disabled = !shown.length; }
       byId('applyCycle').disabled = !selected.size;
       byId('clearItems').disabled = !selected.size;
+      byId('itemBatch').hidden = !selected.size;
     }
 
     function render() {
       const oldScroll = {top:byId('itemsTable').scrollTop,left:byId('itemsTable').scrollLeft};
       summary(plan);
+      byId('systemFilterOptions').innerHTML = store.getSystems().map(x => `<option value="${esc(x)}"></option>`).join('');
       byId('cycleTabs').innerHTML = [{id:'all',name:'全部'}, ...store.cycles].map(c => `<button type="button" class="cycle-tab ${active === c.id ? 'active' : ''}" data-cycle="${c.id}" aria-pressed="${active === c.id}">${c.name} <small>${c.id === 'all' ? plan.items.length : plan.items.filter(x => x.cycle === c.id).length}</small></button>`).join('');
       byId('pendingTotal').textContent = plan.items.filter(missing).length;
-      visible = plan.items.filter(x => (active === 'all' || x.cycle === active) && (!system || x.system === system) && (!pendingOnly || missing(x)) && (!keyword || [x.part, x.name, x.partNumber].some(v => (v || '').toLowerCase().includes(keyword))));
+      const systemKeyword = system.toLowerCase();
+      visible = plan.items.filter(x => (active === 'all' || x.cycle === active) && (!system || x.system.toLowerCase().includes(systemKeyword)) && (!pendingOnly || missing(x)) && (!keyword || [x.part, x.name, x.partNumber].some(v => (v || '').toLowerCase().includes(keyword))));
       const groups = [...new Set(visible.map(x => x.system))];
       visible = groups.flatMap(s => visible.filter(x => x.system === s));
       pageItems = visible;
       const columns = editable ? 8 : 7;
       const cell = (value, label) => value ? esc(value) : `<span class="missing-value">待补充${label}</span>`;
-      const body = [...new Set(pageItems.map(x => x.system))].map(s => `<tr class="system-heading"><td colspan="${columns}"><button type="button" class="group-toggle" data-group="${esc(s)}" aria-expanded="${!collapsed.has(s)}"><span aria-hidden="true">${collapsed.has(s) ? '▸' : '▾'}</span> ${esc(s)} <span class="muted">筛选结果 ${visible.filter(x => x.system === s).length} 项</span></button></td></tr>` + (collapsed.has(s) ? '' : pageItems.filter(x => x.system === s).map(x => `<tr data-item-row="${esc(x.id)}" class="${missing(x) ? 'item-incomplete' : ''}">${editable ? `<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择清单第${x.sourceNo || plan.items.indexOf(x) + 1}项" ${selected.has(x.id) ? 'checked' : ''}></td>` : ''}<td class="num">${x.sourceNo || plan.items.indexOf(x) + 1}</td><td>${esc(x.system)}</td><td class="description-cell">${esc(x.part)}${x.partNumber ? `<div class="muted num">${esc(x.partNumber)} · ${esc(x.partVersion)}</div>` : ''}</td><td class="description-cell">${cell(x.name, '项目')}</td><td class="description-cell standard-cell">${cell(x.standard, '标准')}</td><td><span class="tag tag-blue">${cycleName(x.cycle)}</span></td><td class="item-actions"><span class="row-links">${editable ? `<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>` : ''}${x.sourceNo ? `<button type="button" class="text-button" data-source="${esc(x.id)}">资料</button>` : editable ? '' : '—'}</span></td></tr>`).join(''))).join('');
-      byId('itemsTable').innerHTML = visible.length ? `<div class="maintenance-table plan-items-table"><table><colgroup>${editable ? '<col style="width:44px">' : ''}<col style="width:56px"><col style="width:130px"><col style="width:250px"><col style="width:220px"><col style="width:310px"><col style="width:90px"><col style="width:${editable ? 150 : 76}px"></colgroup><thead><tr>${editable ? '<th class="item-check-cell"><input type="checkbox" id="checkAllItems" aria-label="全选当前筛选下已展开检查项"></th>' : ''}<th>序号</th><th>所属系统</th><th>检查部件 / 件号</th><th class="description-cell">检查项目</th><th class="description-cell">判定标准</th><th>检查周期</th><th class="item-actions">操作</th></tr></thead><tbody>${body}</tbody></table></div>` : '<div class="empty-state"><h3>暂无匹配的检查项</h3><div>请调整周期、系统或关键词，或重置筛选条件。</div></div>';
+      const body = [...new Set(pageItems.map(x => x.system))].map(s => `<tr class="system-heading"><td colspan="${columns}"><button type="button" class="group-toggle" data-group="${esc(s)}" aria-expanded="${!collapsed.has(s)}"><span aria-hidden="true">${collapsed.has(s) ? '▸' : '▾'}</span> ${esc(s)} <span class="muted">筛选结果 ${visible.filter(x => x.system === s).length} 项</span></button></td></tr>` + (collapsed.has(s) ? '' : pageItems.filter(x => x.system === s).map(x => `<tr data-item-row="${esc(x.id)}" class="${missing(x) ? 'item-incomplete' : ''}">${editable ? `<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择清单第${x.sourceNo || plan.items.indexOf(x) + 1}项" ${selected.has(x.id) ? 'checked' : ''}></td>` : ''}<td class="num">${x.sourceNo || plan.items.indexOf(x) + 1}</td><td>${esc(x.system)}</td><td class="description-cell">${esc(x.part)}</td><td class="description-cell">${cell(x.name, '项目')}</td><td class="description-cell standard-cell">${cell(x.standard, '标准')}</td><td><span class="tag tag-blue">${cycleName(x.cycle)}</span></td><td class="item-actions"><span class="row-links">${editable ? `<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>` : ''}${x.sourceNo ? `<button type="button" class="text-button" data-source="${esc(x.id)}">资料</button>` : editable ? '' : '—'}</span></td></tr>`).join(''))).join('');
+      byId('itemsTable').innerHTML = visible.length ? `<div class="maintenance-table plan-items-table"><table><colgroup>${editable ? '<col style="width:44px">' : ''}<col style="width:56px"><col style="width:130px"><col style="width:250px"><col style="width:220px"><col style="width:310px"><col style="width:90px"><col style="width:${editable ? 150 : 76}px"></colgroup><thead><tr>${editable ? '<th class="item-check-cell"><input type="checkbox" id="checkAllItems" aria-label="全选当前筛选下已展开检查项"></th>' : ''}<th>序号</th><th>所属系统</th><th>检查部件</th><th class="description-cell">检查项目</th><th class="description-cell">判定标准</th><th>检查周期</th><th class="item-actions">操作</th></tr></thead><tbody>${body}</tbody></table></div>` : '<div class="empty-state"><h3>暂无匹配的检查项</h3><div>请调整周期、系统或关键词，或重置筛选条件。</div></div>';
       byId('itemRange').textContent = `筛选结果 ${visible.length} / 全部 ${plan.items.length} 项`;
       byId('itemsError').textContent = editable && !plan.items.length ? '请至少添加一个检查项' : '';
       const pageGroups = [...new Set(pageItems.map(x => x.system))];
@@ -92,8 +95,9 @@
     byId('searchItems').onclick = () => {system=byId('itemSystem').value;keyword=byId('itemKeyword').value.trim().toLowerCase();resetView();};
     byId('itemKeyword').onkeydown = event => {if(event.key==='Enter'){event.preventDefault();byId('searchItems').click();}};
     byId('itemSystem').onchange = () => byId('searchItems').click();
-    byId('pendingOnly').onchange = event => {pendingOnly=event.target.checked;resetView();};
-    byId('resetItems').onclick = () => {active='all';system='';keyword='';pendingOnly=false;byId('itemSystem').value='';byId('itemKeyword').value='';byId('pendingOnly').checked=false;resetView();};
+    byId('itemSystem').onkeydown = event => {if(event.key==='Enter'){event.preventDefault();byId('searchItems').click();}};
+    byId('pendingOnly').onchange = event => {pendingOnly=event.target.checked;event.target.closest('.pending-filter').classList.toggle('is-active',pendingOnly);resetView();};
+    byId('resetItems').onclick = () => {active='all';system='';keyword='';pendingOnly=false;byId('itemSystem').value='';byId('itemKeyword').value='';byId('pendingOnly').checked=false;byId('pendingOnly').closest('.pending-filter').classList.remove('is-active');resetView();};
     byId('toggleGroups').onclick = () => {const groups=[...new Set(pageItems.map(x=>x.system))],expand=groups.every(s=>collapsed.has(s));groups.forEach(s=>expand?collapsed.delete(s):collapsed.add(s));render();};
     byId('itemsTable').onclick = event => {
       const b=event.target.closest('button');if(!b)return;
@@ -108,6 +112,7 @@
       selectionState();
     };
     if(editable){
+      byId('importItems').onclick=()=>Common.openModal('itemImportModal');
       byId('clearItems').onclick=()=>{selected.clear();render();};
       byId('applyCycle').onclick=()=>{
         const target=byId('batchCycle').value;
@@ -164,23 +169,60 @@
 
     let editingId=null;
     const fields={system:byId('item-system'),part:byId('item-part'),name:byId('item-name'),standard:byId('item-standard'),cycle:byId('item-cycle')};
-    fields.system.innerHTML=option(store.systems);fields.cycle.innerHTML=option(store.cycles);
+    const renderSystemOptions=()=>{byId('systemOptions').innerHTML=store.getSystems().map(x=>`<option value="${esc(x)}"></option>`).join('');};
+    fields.cycle.innerHTML=option(store.cycles);
     const openItem=id=>{
       editingId=id||null;const x=state.items.find(x=>x.id===id);
       byId('itemForm').reset();document.querySelectorAll('[data-error]').forEach(e=>e.textContent='');byId('itemDuplicateError').textContent='';
       byId('itemModalTitle').textContent=x?`编辑检查项${x.sourceNo?' · 清单第 '+x.sourceNo+' 项':''}`:'新增检查项';
-      if(x)Object.keys(fields).forEach(key=>fields[key].value=x[key]);
+      byId('itemSaveNext').hidden=!!x;
+      renderSystemOptions();
+      if(x)Object.keys(fields).forEach(key=>fields[key].value=x[key]);else fields.system.value=store.getSystems()[0]||'';
       Common.openModal('itemModal');
     };
     const list=itemList(state,true,openItem);byId('addItem').onclick=()=>openItem();
-    byId('itemForm').onsubmit=event=>{
-      event.preventDefault();let invalid=false;const data={...state.items.find(x=>x.id===editingId)};
+    const submitItem=continueNext=>{
+      let invalid=false;const data={...state.items.find(x=>x.id===editingId)};
       Object.keys(fields).forEach(key=>{data[key]=fields[key].value.trim();document.querySelector(`[data-error="${key}"]`).textContent=data[key]?'':'请填写此项';if(!data[key])invalid=true;});
-      if(invalid)return;
+      if(!invalid&&[...data.system].length>20){document.querySelector('[data-error="system"]').textContent='所属系统不能超过20个字符';invalid=true;}
+      if(invalid){const first=Object.keys(fields).find(key=>!data[key])||([...data.system].length>20?'system':null);if(first)fields[first].focus();return;}
+      data.system=store.addSystem(data.system);
       if(state.items.some(x=>x.id!==editingId&&store.itemKey(x)===store.itemKey(data))){byId('itemDuplicateError').textContent='同一系统、部件（件号与版本）、项目和周期不可重复';return;}
       if(editingId)state.items=state.items.map(x=>x.id===editingId?{...data,id:editingId}:x);else state.items.push({...data,id:store.uid()});
-      Common.closeModal('itemModal');list.render();
+      list.render();
+      if(!continueNext||editingId){Common.closeModal('itemModal');return;}
+      byId('itemForm').reset();document.querySelectorAll('[data-error]').forEach(e=>e.textContent='');byId('itemDuplicateError').textContent='';
+      fields.system.value=data.system;fields.cycle.value=data.cycle;renderSystemOptions();fields.part.focus();
+      Common.showToast('检查项已添加，可继续新增','success');
     };
+    byId('itemForm').onsubmit=event=>{event.preventDefault();submitItem(false);};
+    byId('itemSaveNext').onclick=()=>submitItem(true);
+    // 检查项批量导入：原型阶段仅验证上传交互，不解析文件内容。
+    const importModal=byId('itemImportModal'),importInput=byId('importFileInput'),uploadZone=byId('importUploadZone');
+    let importFile=null;
+    const resetImport=()=>{
+      importFile=null;importInput.value='';byId('importFileName').textContent='';byId('importFileSize').textContent='';
+      byId('importFileInfo').hidden=true;uploadZone.hidden=false;uploadZone.classList.remove('dragover');
+    };
+    const setImportFile=file=>{
+      if(!file)return;
+      if(!/\.xlsx$/i.test(file.name)){Common.showToast('仅支持 .xlsx 格式文件','error');importInput.value='';return;}
+      importFile=file;byId('importFileName').textContent=file.name;byId('importFileSize').textContent=(file.size/1024).toFixed(1)+' KB';
+      byId('importFileInfo').hidden=false;uploadZone.hidden=true;
+    };
+    uploadZone.onclick=()=>importInput.click();
+    uploadZone.addEventListener('dragover',event=>{event.preventDefault();uploadZone.classList.add('dragover');});
+    uploadZone.addEventListener('dragleave',()=>uploadZone.classList.remove('dragover'));
+    uploadZone.addEventListener('drop',event=>{event.preventDefault();uploadZone.classList.remove('dragover');setImportFile(event.dataTransfer.files[0]);});
+    importInput.onchange=()=>setImportFile(importInput.files[0]);
+    byId('importFileRemove').onclick=resetImport;
+    document.querySelectorAll('[data-import-close]').forEach(button=>button.onclick=()=>Common.closeModal('itemImportModal'));
+    document.querySelector('[data-import-template]').onclick=()=>Common.showToast('模板下载成功','success');
+    byId('importConfirm').onclick=()=>{
+      if(!importFile){Common.showToast('请先选择要导入的文件','warning');return;}
+      Common.showToast('导入成功','success');Common.closeModal('itemImportModal');
+    };
+    importModal.addEventListener('modal:close',resetImport);
     const cancel=()=>Common.confirm({title:'放弃本次修改？',content:'确认后将放弃未保存的检查项和执行规则。',okText:'放弃修改',onOk:()=>location.href=current?'maintenance-plan-detail.html?id='+encodeURIComponent(current.id):'maintenance-plan-list.html'});
     byId('backEditor').onclick=cancel;byId('cancelEditor').onclick=cancel;
     byId('saveDraft').onclick=()=>{
