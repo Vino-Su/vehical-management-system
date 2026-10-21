@@ -7,6 +7,7 @@
  *   - 键盘操作:↑↓ 移动、Enter 选中、Esc 关闭
  *   - 候选可按业务维度分组;支持禁用项(如已被其他设备占用的 SIM 卡)与空态
  *   - 支持清空(业务语义为解除绑定)
+ *   - 支持单选与多选两种模式:多选时已选项以标签回显,可逐项移除、可搜索、可清空
  *   - 下拉面板挂载到 body 并固定定位,避免被弹窗滚动容器裁切
  *
  * 用法:
@@ -37,6 +38,19 @@
  *   sel.setValue(vin);       // 程序化赋值(不触发 onChange)
  *   sel.setItems(list);      // 候选集变化后刷新(不触发 onChange)
  *   sel.clear();             // 清空(触发 onChange)
+ *
+ * 多选模式(仅多出 multiple 选项,其余配置一致):
+ *   const multi = SearchSelect.init({
+ *     container: '#ss-models',
+ *     multiple: true,
+ *     items: models,
+ *     getValue: v => v.value,
+ *     getLabel: v => v.label,
+ *     onChange: (values, items, meta) => {} // meta.added / meta.removed 为本次变化的值
+ *   });
+ *   multi.getValues();       // 当前值数组
+ *   multi.getItems();        // 当前选中项数组
+ *   multi.setValues([...]);  // 程序化赋值(不触发 onChange)
  */
 (function (global) {
   'use strict';
@@ -82,20 +96,24 @@
     if (!container) throw new Error('SearchSelect: 未找到容器 ' + opts.container);
 
     var allowClear = opts.allowClear !== false;
+    var multiple = !!opts.multiple;
     var getId = opts.getValue || function (item) { return item.value !== undefined ? item.value : item.id; };
     var getLabel = opts.getLabel || function (item) { return String(getId(item)); };
     var renderOption = opts.renderOption || function () { return {}; };
     var instanceId = 'ss-' + (seq += 1);
 
-    var selectedItem = null;
+    var selectedItem = null;      // 单选模式当前值
+    var selectedItems = [];       // 多选模式当前值
     var keyword = '';
     var open = false;
     var activeIndex = -1;
     var visible = [];   // 当前渲染的可选项 [{ item, value, disabled }]
 
     container.classList.add('search-select');
+    if (multiple) container.classList.add('is-multiple');
     container.innerHTML =
       '<div class="search-select-control">'
+      + (multiple ? '<div class="search-select-tags"></div>' : '')
       + '<input class="search-select-input" type="text" autocomplete="off" role="combobox"'
       + ' aria-autocomplete="list" aria-expanded="false" aria-controls="' + instanceId + '-panel"'
       + ' placeholder="' + escapeHtml(opts.placeholder || '请输入关键字搜索') + '">'
@@ -106,6 +124,7 @@
     var control = container.querySelector('.search-select-control');
     var input = container.querySelector('.search-select-input');
     var clearBtn = container.querySelector('.search-select-clear');
+    var tagsEl = multiple ? container.querySelector('.search-select-tags') : null;
 
     // 面板挂到 body,固定定位,避免被弹窗的滚动容器裁切
     var panel = document.createElement('div');
@@ -121,6 +140,71 @@
 
     function valueOf(item) { return getId(item); }
     function labelOf(item) { return getLabel(item); }
+    function valueEq(a, b) { return String(a) === String(b); }
+
+    function selectedIndexOf(value) {
+      for (var i = 0; i < selectedItems.length; i += 1) {
+        if (valueEq(valueOf(selectedItems[i]), value)) return i;
+      }
+      return -1;
+    }
+
+    function isSelectedValue(value) { return selectedIndexOf(value) >= 0; }
+    function getValuesInternal() { return selectedItems.map(valueOf); }
+
+    function syncInputPlaceholder() {
+      if (!multiple) return;
+      input.placeholder = selectedItems.length ? '' : (opts.placeholder || '请输入关键字搜索');
+    }
+
+    // 多选:已选项以标签回显,标签可逐项移除
+    function renderTags() {
+      if (!multiple) return;
+      tagsEl.innerHTML = selectedItems.map(function (item, index) {
+        var text = labelOf(item);
+        return '<span class="search-select-tag">'
+          + '<span class="search-select-tag-label" title="' + escapeHtml(text) + '">' + escapeHtml(text) + '</span>'
+          + '<button class="search-select-tag-remove" type="button" tabindex="-1" data-remove-index="' + index + '" aria-label="移除 ' + escapeHtml(text) + '">×</button>'
+          + '</span>';
+      }).join('');
+      syncInputPlaceholder();
+      syncClearState();
+    }
+
+    function setValuesInternal(values) {
+      var list = items();
+      var next = [];
+      (values || []).forEach(function (value) {
+        for (var i = 0; i < list.length; i += 1) {
+          if (valueEq(valueOf(list[i]), value)) {
+            if (!next.some(function (item) { return valueEq(valueOf(item), value); })) next.push(list[i]);
+            break;
+          }
+        }
+      });
+      selectedItems = next;
+      renderTags();
+      if (open) renderPanel();
+      syncClearState();
+    }
+
+    function clearAll(notify) {
+      var removed = getValuesInternal();
+      selectedItems = [];
+      renderTags();
+      if (open) renderPanel();
+      if (notify && opts.onChange) opts.onChange([], [], { added: [], removed: removed });
+    }
+
+    function toggleItem(item) {
+      var value = valueOf(item);
+      var index = selectedIndexOf(value);
+      var added = index < 0;
+      if (added) selectedItems.push(item); else selectedItems.splice(index, 1);
+      renderTags();
+      if (open) renderPanel();
+      if (opts.onChange) opts.onChange(getValuesInternal(), selectedItems.slice(), { added: added ? [value] : [], removed: added ? [] : [value] });
+    }
 
     function matchTextField(item) {
       var text = opts.matchText ? opts.matchText(item) : labelOf(item);
@@ -154,10 +238,13 @@
     function optionHtml(entry, index) {
       var data = optionData(entry.item);
       var primaryClass = data.primaryClass ? ' ' + data.primaryClass : '';
+      var selected = multiple
+        ? isSelectedValue(entry.value)
+        : !!selectedItem && entry.value === valueOf(selectedItem);
       var cls = 'ss-option'
         + (entry.disabled ? ' is-disabled' : '')
+        + (multiple && selected ? ' is-selected' : '')
         + (index === activeIndex ? ' is-active' : '');
-      var selected = !!selectedItem && entry.value === valueOf(selectedItem);
       return '<div class="' + cls + '" role="option" id="' + instanceId + '-opt-' + index + '"'
         + ' data-option-index="' + index + '"'
         + ' aria-selected="' + selected + '"'
@@ -167,6 +254,7 @@
         + metaHtml(data.meta, data.metaClass)
         + '</span>'
         + (data.disabledReason ? '<span class="ss-option-note">' + escapeHtml(data.disabledReason) + '</span>' : '')
+        + (multiple ? '<span class="ss-option-check" aria-hidden="true">' + (selected ? '✓' : '') + '</span>' : '')
         + '</div>';
     }
 
@@ -258,11 +346,13 @@
       panel.classList.remove('active');
       container.classList.remove('is-open');
       input.setAttribute('aria-expanded', 'false');
-      input.value = selectedItem ? labelOf(selectedItem) : '';
+      input.value = multiple ? '' : (selectedItem ? labelOf(selectedItem) : '');
+      syncInputPlaceholder();
     }
 
     function syncClearState() {
-      container.classList.toggle('has-value', !!selectedItem && allowClear);
+      var hasValue = multiple ? selectedItems.length > 0 : !!selectedItem;
+      container.classList.toggle('has-value', hasValue && allowClear);
     }
 
     function commit(item, notify) {
@@ -274,6 +364,7 @@
 
     function selectEntry(entry) {
       if (!entry || entry.disabled) return;
+      if (multiple) { toggleItem(entry.item); input.focus(); return; }
       commit(entry.item, true);
       closePanel();
       input.blur();
@@ -312,21 +403,46 @@
       if (event.key === 'ArrowUp') { event.preventDefault(); if (!open) openPanel(); else moveActive(-1); return; }
       if (event.key === 'Enter') { event.preventDefault(); if (open) selectByIndex(activeIndex); return; }
       if (event.key === 'Escape') { if (open) { event.preventDefault(); closePanel(); } return; }
-      if (event.key === 'Backspace' && !input.value && selectedItem) { commit(null, true); return; }
+      if (event.key === 'Backspace' && !input.value) {
+        if (multiple && selectedItems.length) {
+          event.preventDefault();
+          toggleItem(selectedItems[selectedItems.length - 1]);
+          return;
+        }
+        if (!multiple && selectedItem) { commit(null, true); return; }
+      }
     });
 
     clearBtn.addEventListener('mousedown', function (event) {
       event.preventDefault();
+      if (multiple) {
+        clearAll(true);
+        input.focus();
+        return;
+      }
       commit(null, true);
       closePanel();
       input.focus();
     });
+
+    if (multiple) {
+      tagsEl.addEventListener('mousedown', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('[data-remove-index]') : null;
+        if (!button) return;
+        event.preventDefault();
+        var item = selectedItems[Number(button.getAttribute('data-remove-index'))];
+        if (item) toggleItem(item);
+        input.focus();
+      });
+    }
 
     // 用 mousedown 处理候选点击,避免 input 失焦导致面板提前关闭
     panel.addEventListener('mousedown', function (event) {
       var node = event.target && event.target.closest ? event.target.closest('[data-option-index]') : null;
       if (!node) return;
       event.preventDefault();
+      // 多选切换会重渲染面板,原事件目标随即脱离文档;阻止冒泡避免外部点击监听误关面板
+      event.stopPropagation();
       selectByIndex(Number(node.getAttribute('data-option-index')));
     });
 
@@ -343,9 +459,15 @@
     syncClearState();
 
     return {
-      getValue: function () { return selectedItem ? valueOf(selectedItem) : null; },
-      getItem: function () { return selectedItem; },
+      getValue: function () { return multiple ? getValuesInternal() : (selectedItem ? valueOf(selectedItem) : null); },
+      getItem: function () { return multiple ? selectedItems.slice() : selectedItem; },
+      getValues: function () { return getValuesInternal(); },
+      getItems: function () { return selectedItems.slice(); },
       setValue: function (value, item) {
+        if (multiple) {
+          setValuesInternal(Array.isArray(value) ? value : (value === null || value === undefined || value === '' ? [] : [value]));
+          return;
+        }
         var target = item;
         if (!target && value !== undefined && value !== null) {
           var list = items();
@@ -355,11 +477,12 @@
         }
         commit(target || null, false);
       },
+      setValues: function (values) { setValuesInternal(values || []); },
       setItems: function () {
         renderPanel();
         syncClearState();
       },
-      clear: function () { commit(null, true); },
+      clear: function () { if (multiple) { clearAll(true); } else { commit(null, true); } },
       close: closePanel
     };
   }

@@ -9,6 +9,7 @@
   const statusTag=value=>tag(value,{待开始:'blue',进行中:'purple',已完成:'green',逾期:'red',逾期完成:'orange',已失效:'default'}[value]||'default');
   const initLayout=active=>Common.initLayout({basePath:'../',sidebarId:'sidebar',activeMenuId:active,headerId:'header',headerOptions:{showProject:true}});
   function setOptions(id,items,all='全部'){const el=document.getElementById(id);if(!el)return;el.innerHTML=(all?`<option value="">${all}</option>`:'')+items.map(x=>`<option value="${esc(typeof x==='string'?x:x.id)}">${esc(typeof x==='string'?x:x.name)}</option>`).join('');}
+  const planModels=p=>Array.isArray(p.models)?p.models:(p.model?[p.model]:[]);
   function projectMatch(p,q){return !q||(p.scope==='all'?true:p.projects.includes(q));}
   function planFilters(){
     setOptions('q-model',store.models);setOptions('q-project',store.projects);setOptions('q-cycle',store.cycles);
@@ -16,12 +17,12 @@
     const render=()=>{
       document.getElementById('loadError').textContent='';
       const name=document.getElementById('q-name').value.trim().toLowerCase(),model=document.getElementById('q-model').value,project=document.getElementById('q-project').value,cycleId=document.getElementById('q-cycle').value,status=document.getElementById('q-status').value;
-      const all=store.all().filter(p=>(!name||p.name.toLowerCase().includes(name))&&(!model||p.model===model)&&projectMatch(p,project)&&(!cycleId||p.items.some(i=>i.cycle===cycleId))&&(!status||p.status===status));
+      const all=store.all().filter(p=>(!name||p.name.toLowerCase().includes(name))&&(!model||planModels(p).includes(model))&&projectMatch(p,project)&&(!cycleId||p.items.some(i=>i.cycle===cycleId))&&(!status||p.status===status));
       pageNo=Math.max(1,Math.min(pageNo,Math.ceil(all.length/pageSize)||1));
       const slice=all.slice((pageNo-1)*pageSize,pageNo*pageSize),body=document.getElementById('planBody');
       body.innerHTML=slice.length?slice.map(p=>{
-        const cs=[...new Set(p.items.map(i=>cycle(i.cycle).name))];
-        return '<tr data-plan="'+esc(p.id)+'"><td class="description-cell" title="'+esc(p.name)+'">'+esc(p.name)+'</td><td>'+esc(p.model||'待完善')+'</td><td>'+(cs.map(x=>tag(x,'blue')).join(' ')||'—')+'</td><td>'+tag(MaintenanceLifecycle.label(p),p.status==='enabled'?'green':p.status==='draft'?'orange':'default')+'</td><td class="num">'+esc(p.createdAt||'—')+'</td><td>'+esc(p.createdBy||'—')+'</td><td class="num">'+esc(p.updatedAt||'—')+'</td><td>'+esc(p.updatedBy||'—')+'</td><td class="num">'+esc(p.status==='enabled'?p.effectiveAt||'—':'—')+(p.status==='enabled'&&p.effectiveAt>store.now()?'<div class="muted">待生效</div>':'')+'</td><td><span class="row-links"><a class="text-button" href="maintenance-plan-detail.html?id='+encodeURIComponent(p.id)+'">详情</a><a class="text-button" href="maintenance-plan-edit.html?id='+encodeURIComponent(p.id)+'">'+(p.status==='draft'?'继续完善':'编辑')+'</a>'+(p.status==='draft'?'':'<button class="text-button" type="button" data-toggle="'+esc(p.id)+'">'+(p.status==='enabled'?'停用':'启用')+'</button>')+'<button class="text-button danger" type="button" data-delete="'+esc(p.id)+'">删除</button></span></td></tr>';
+        const cs=[...new Set(p.items.map(i=>cycle(i.cycle).name))],ms=planModels(p),modelFull=ms.join('、')||'待完善',modelText=ms.length>1?ms[0]+' 等'+ms.length+'个车型':modelFull;
+        return '<tr data-plan="'+esc(p.id)+'"><td class="description-cell" title="'+esc(p.name)+'">'+esc(p.name)+'</td><td title="'+esc(modelFull)+'">'+esc(modelText)+'</td><td>'+(cs.map(x=>tag(x,'blue')).join(' ')||'—')+'</td><td>'+tag(MaintenanceLifecycle.label(p),p.status==='enabled'?'green':p.status==='draft'?'orange':'default')+'</td><td class="num">'+esc(p.createdAt||'—')+'</td><td>'+esc(p.createdBy||'—')+'</td><td class="num">'+esc(p.updatedAt||'—')+'</td><td>'+esc(p.updatedBy||'—')+'</td><td class="num">'+esc(p.status==='enabled'?p.effectiveAt||'—':'—')+(p.status==='enabled'&&p.effectiveAt>store.now()?'<div class="muted">待生效</div>':'')+'</td><td><span class="row-links"><a class="text-button" href="maintenance-plan-detail.html?id='+encodeURIComponent(p.id)+'">详情</a><a class="text-button" href="maintenance-plan-edit.html?id='+encodeURIComponent(p.id)+'">'+(p.status==='draft'?'继续完善':'编辑')+'</a>'+(p.status==='draft'?'':'<button class="text-button" type="button" data-toggle="'+esc(p.id)+'">'+(p.status==='enabled'?'停用':'启用')+'</button>')+'<button class="text-button danger" type="button" data-delete="'+esc(p.id)+'">删除</button></span></td></tr>';
       }).join(''):'<tr><td colspan="10"><div class="empty-state"><h3>暂无维护计划</h3><div>没有匹配的数据，请调整查询条件或新增计划。</div></div></td></tr>';
       body.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const p=store.get(b.dataset.toggle);MaintenanceLifecycle[p.status==='enabled'?'disable':'enable'](p.id,render);});
       body.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const p=store.get(b.dataset.delete);Common.confirm({title:'删除维护计划',content:'确认删除“'+esc(p?.name)+'”吗？已生成的历史任务会保留任务快照。',danger:true,onOk:()=>{try{store.remove(b.dataset.delete);Common.showToast('维护计划已删除','success');render();}catch(err){document.getElementById('loadError').textContent='删除失败：'+err.message;}}});});
@@ -70,10 +71,10 @@
     if(!t){document.getElementById('pageContent').innerHTML='<div class="empty-state"><h3>未找到维护任务</h3><a class="btn" href="maintenance-task-list.html">返回台账</a></div>';return;}
     document.getElementById('taskTitle').textContent='维护任务 '+t.id;
     document.getElementById('taskStatus').innerHTML=statusTag(t.status);
-    const info=[['任务编号',t.id],['车辆',t.plate+' · '+t.vin],['归属项目',t.project],['车型',t.model],['维护计划',t.planName],['检查周期',cycle(t.cycle).name+' · '+cycle(t.cycle).type],['生成时间',t.generated]];
+    const info=[['任务编号',t.id],['维护周期',cycle(t.cycle).name+' · '+cycle(t.cycle).type],['截止时间',t.deadline||'—'],['生成时间',t.generated],['车辆网联编号',t.iotCode||'—'],['车牌号',t.plate||'—'],['车型',t.model||'—']];
     const cells=arr=>arr.map(x=>'<div class="info-cell"><dt>'+esc(x[0])+'</dt><dd>'+esc(x[1])+'</dd></div>').join('');
     document.getElementById('taskInfo').innerHTML=cells(info);
-    document.getElementById('executionInfo').innerHTML=cells([['执行要求',t.requirement],['执行窗口',t.window],['完成人',t.completedBy||'—'],['实际完成时间',t.completed||'—'],['接收角色','项目经理、安全员']]);
+    document.getElementById('executionInfo').innerHTML=cells([['完成人',t.completedBy||'—'],['开始时间',t.startedAt||'—'],['完成时间',t.completed||'—']]);
     const notes={'待开始':'任务已生成，请由项目经理或安全员在城市管家开始执行。','进行中':'任务执行中，请在执行窗口内完成全部检查项。','已完成':'任务已完成，PC提供结果追溯。','逾期':'非日例保已逾期，在下一同周期新任务生成前支持在城市管家继续执行。','逾期完成':'任务已逾期完成，PC提供结果追溯。','已失效':'日例保逾期未完成，任务已失效，不支持再次执行。'};
     document.getElementById('taskNote').textContent=notes[t.status]||'';
     const done=t.items.filter(x=>x.result!=='待检查').length,abnormal=t.items.filter(x=>x.result==='异常').length;

@@ -24,18 +24,31 @@
   const item=(id,system,part,name,standard,cycle)=>({id,system,part,name,standard,cycle});
   const dayItems=[item('i1','底盘系统','轮胎','检查胎压及轮胎外观','胎压符合车辆使用要求，胎面无明显损伤、异物。','day'),item('i2','边刷系统','边刷','检查边刷磨损与固定','刷毛无严重磨损，固定牢靠，旋转无异响。','day'),item('i3','水路系统','水箱与管路','检查水位及管路渗漏','水量满足作业需求，接头及管路无渗漏。','day'),item('i4','照明系统','前后灯组','检查灯光功能','照明、转向、制动灯工作正常。','day')];
   const seeds=[
-    {id:'plan-day',name:'麒麟清扫车日常维护计划',model:'麒麟清扫车',scope:'all',projects:[],items:dayItems,exempt:['在库-保养中','在库-维修','在库-待报废','待分配','调拨中'],noWork:true,preTrip:true,notes:'日例保按自然日生成，出车前完成检查。',createdBy:'管理员',createdAt:'2026-10-15 09:30',updatedBy:'管理员',updatedAt:'2026-10-17 09:20'},
-    {id:'plan-week',name:'麒麟清扫车周期维护计划',model:'麒麟清扫车',scope:'selected',projects:['鸠江项目'],items:[item('i5','底盘系统','制动装置','检查制动管路','管路完好，无松脱、渗漏。','week'),item('i6','滚刷系统','滚刷轴承','检查润滑及转动','润滑良好，转动平稳，无卡滞。','week'),item('i7','电气系统','电气线束','检查绝缘及接插件','绝缘完整、固定牢靠，接插件无松动。','quarter'),item('i8','整车','紧固件','检查整车紧固件','关键紧固件无缺失、松动，按作业指导书检查。','half-year'),item('i9','自动驾驶系统','传感器','检查传感器安装及功能','安装牢固，感知系统自检通过。','year')],exempt:['在库-维修','在库-保养中'],noWork:false,preTrip:false,notes:'不同周期任务独立生成、分别完成。',createdBy:'管理员',createdAt:'2026-10-15 10:00',updatedBy:'管理员',updatedAt:'2026-10-16 14:10'},
-    {id:'plan-water',name:'中联清洗车维护计划',model:'中联清洗车',scope:'selected',projects:['镜湖区项目'],items:[item('i10','水路系统','高压水泵','检查水泵及密封','压力稳定，密封完好，无异常振动。','two-days'),item('i11','电气系统','电池连接','检查接线与防护','连接牢固，防护罩完好，无烧蚀。','week')],exempt:['在库-维修'],noWork:false,preTrip:false,notes:'',createdBy:'管理员',createdAt:'2026-10-16 11:00',updatedBy:'管理员',updatedAt:'2026-10-16 11:00'}
+    {id:'plan-day',name:'麒麟清扫车日常维护计划',models:['麒麟清扫车'],scope:'all',projects:[],items:dayItems,exempt:['在库-保养中','在库-维修','在库-待报废','待分配','调拨中'],noWork:true,preTrip:true,notes:'日例保按自然日生成，出车前完成检查。',createdBy:'管理员',createdAt:'2026-10-15 09:30',updatedBy:'管理员',updatedAt:'2026-10-17 09:20'},
+    {id:'plan-week',name:'麒麟清扫车周期维护计划',models:['麒麟清扫车'],scope:'selected',projects:['鸠江项目'],items:[item('i5','底盘系统','制动装置','检查制动管路','管路完好，无松脱、渗漏。','week'),item('i6','滚刷系统','滚刷轴承','检查润滑及转动','润滑良好，转动平稳，无卡滞。','week'),item('i7','电气系统','电气线束','检查绝缘及接插件','绝缘完整、固定牢靠，接插件无松动。','quarter'),item('i8','整车','紧固件','检查整车紧固件','关键紧固件无缺失、松动，按作业指导书检查。','half-year'),item('i9','自动驾驶系统','传感器','检查传感器安装及功能','安装牢固，感知系统自检通过。','year')],exempt:['在库-维修','在库-保养中'],noWork:false,preTrip:false,notes:'不同周期任务独立生成、分别完成。',createdBy:'管理员',createdAt:'2026-10-15 10:00',updatedBy:'管理员',updatedAt:'2026-10-16 14:10'},
+    {id:'plan-water',name:'中联清洗车维护计划',models:['中联清洗车'],scope:'selected',projects:['镜湖区项目'],items:[item('i10','水路系统','高压水泵','检查水泵及密封','压力稳定，密封完好，无异常振动。','two-days'),item('i11','电气系统','电池连接','检查接线与防护','连接牢固，防护罩完好，无烧蚀。','week')],exempt:['在库-维修'],noWork:false,preTrip:false,notes:'',createdBy:'管理员',createdAt:'2026-10-16 11:00',updatedBy:'管理员',updatedAt:'2026-10-16 11:00'}
   ];
   // 任务保存独立计划和检查标准快照；源计划增删改不会改变这些历史样例。
-  const task=(id,plan,cycle,vehicle,date,status,done='',who='',abnormal=false)=>{
+  // 截止时间按原型展示口径推算：日检为生成日24:00，其余周期为周期末日24:00。
+  const deadlineFor=(date,cycleId)=>{
+    const [y,m,d]=date.split('-').map(Number),start=new Date(Date.UTC(y,m-1,d)),end=new Date(start);
+    if(cycleId==='two-days')end.setUTCDate(end.getUTCDate()+1);
+    else if(cycleId==='week')end.setUTCDate(end.getUTCDate()+6);
+    else if(['quarter','half-year','year'].includes(cycleId)){
+      const months={quarter:3,'half-year':6,year:12}[cycleId],day=start.getUTCDate();
+      end.setUTCMonth(end.getUTCMonth()+months,1);
+      const last=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()+1,0)).getUTCDate();
+      end.setUTCDate(Math.min(day,last)-1);
+    }
+    return end.getUTCFullYear()+'-'+String(end.getUTCMonth()+1).padStart(2,'0')+'-'+String(end.getUTCDate()).padStart(2,'0')+' 24:00';
+  };
+  const task=(id,plan,cycle,vehicle,date,status,done='',who='',abnormal=false,started='')=>{
     const items=clone(plan.items.filter(x=>x.cycle===cycle));
     items.forEach((x,index)=>{x.result=['已完成','逾期完成'].includes(status)?(abnormal&&index===0?'异常':'正常'):'待检查';x.resultNote=x.result==='异常'?'发现管路接头轻微渗漏，已反馈项目负责人。':(x.result==='正常'?'检查符合判定标准。':'');});
-    return {id,planId:plan.id,planName:plan.name,model:plan.model,cycle,...vehicle,generated:date+' 00:00',window:cycle==='day'?date+' 00:00—24:00':'所属'+cycles.find(c=>c.id===cycle).name+'周期内',requirement:cycle==='day'&&plan.preTrip?'每日出车前完成':'在所属周期内 00:00—24:00 完成',status,completed:done,completedBy:who,items};
+    return {id,planId:plan.id,planName:plan.name,model:(plan.models&&plan.models[0])||'—',cycle,...vehicle,generated:date+' 00:00',deadline:deadlineFor(date,cycle),window:cycle==='day'?date+' 00:00—24:00':'所属'+cycles.find(c=>c.id===cycle).name+'周期内',requirement:cycle==='day'&&plan.preTrip?'每日出车前完成':'在所属周期内 00:00—24:00 完成',status,startedAt:started,completed:done,completedBy:who,items};
   };
   const v1={vin:'LSVAU2A39EN000001',assetId:1,plate:'京ADG090',iotCode:'14156',project:'鸠江项目'},v2={vin:'LSVAU2A39EN000009',assetId:9,plate:'粤AEE077',iotCode:'14161',project:'鸠江项目'},v3={vin:'LSVAU2A39EN000003',assetId:3,plate:'浙JAR6538',iotCode:'14158',project:'镜湖区项目'};
-  const tasks=[task('WH202610170001',seeds[0],'day',v1,'2026-10-17','待开始'),task('WH202610170002',seeds[0],'day',v2,'2026-10-17','已完成','2026-10-17 07:45','张强'),task('WH202610170003',seeds[1],'week',v1,'2026-10-17','进行中'),task('WH202610160004',seeds[2],'two-days',v3,'2026-10-16','逾期'),task('WH202610160005',seeds[0],'day',v1,'2026-10-16','已失效'),task('WH202610150006',seeds[1],'quarter',v1,'2026-10-15','已完成','2026-10-16 15:20','李明'),task('WH202610140007',seeds[2],'two-days',v3,'2026-10-14','逾期完成','2026-10-17 09:20','王芳',true),task('WH202610130008',seeds[1],'half-year',v2,'2026-10-13','已完成','2026-10-13 11:10','张强'),task('WH202610120009',seeds[1],'year',v1,'2026-10-12','已完成','2026-10-12 16:15','张强'),task('WH202610110010',seeds[0],'day',v2,'2026-10-11','已失效'),task('WH202610100011',seeds[0],'day',v1,'2026-10-10','已完成','2026-10-10 07:30','李明'),task('WH202610090012',seeds[1],'week',v2,'2026-10-09','已完成','2026-10-09 10:45','张强')];
+  const tasks=[task('WH202610170001',seeds[0],'day',v1,'2026-10-17','待开始'),task('WH202610170002',seeds[0],'day',v2,'2026-10-17','已完成','2026-10-17 07:45','张强',false,'2026-10-17 07:10'),task('WH202610170003',seeds[1],'week',v1,'2026-10-17','进行中','','',false,'2026-10-17 09:10'),task('WH202610160004',seeds[2],'two-days',v3,'2026-10-16','逾期'),task('WH202610160005',seeds[0],'day',v1,'2026-10-16','已失效'),task('WH202610150006',seeds[1],'quarter',v1,'2026-10-15','已完成','2026-10-16 15:20','李明',false,'2026-10-16 14:30'),task('WH202610140007',seeds[2],'two-days',v3,'2026-10-14','逾期完成','2026-10-17 09:20','王芳',true,'2026-10-17 08:40'),task('WH202610130008',seeds[1],'half-year',v2,'2026-10-13','已完成','2026-10-13 11:10','张强',false,'2026-10-13 10:20'),task('WH202610120009',seeds[1],'year',v1,'2026-10-12','已完成','2026-10-12 16:15','张强',false,'2026-10-12 15:30'),task('WH202610110010',seeds[0],'day',v2,'2026-10-11','已失效'),task('WH202610100011',seeds[0],'day',v1,'2026-10-10','已完成','2026-10-10 07:30','李明',false,'2026-10-10 07:05'),task('WH202610090012',seeds[1],'week',v2,'2026-10-09','已完成','2026-10-09 10:45','张强',false,'2026-10-09 09:50')];
   // X1-SW维保清单.xlsx / V3.1：一行对应一个检查项，保留原始件号、版本和空白字段。
   const x1Items=[
   {
@@ -1620,13 +1633,23 @@
     "sourceCycle": "年"
   }
 ];
-  seeds[0]={...seeds[0],name:'X1-SW 全周期维护计划',model:'独角兽',items:x1Items,sourceFile:'X1-SW维保清单.xlsx',sourceSheet:'V3.1',notes:'依据 X1-SW 维保清单 V3.1 配置，覆盖六种周期；原清单缺失内容需补充后保存。'};
+  seeds[0]={...seeds[0],name:'X1-SW 全周期维护计划',models:['独角兽'],items:x1Items,sourceFile:'X1-SW维保清单.xlsx',sourceSheet:'V3.1',notes:'依据 X1-SW 维保清单 V3.1 配置，覆盖六种周期；原清单缺失内容需补充后保存。'};
+  // 任务配置与维护计划分离：计划定义检查标准，配置定义适用范围及任务生成规则。
+  const CONFIG_KEY='vehicle-daily-maintenance-task-config-v1';
+  const configSeeds=[
+    {id:'config-day-all',name:'独角兽日例保任务配置',planId:'plan-day',models:['独角兽'],scope:'all',projects:[],exempt:['在库-保养中','在库-维修','在库-待报废','待分配','调拨中'],noWork:true,preTrip:true,firstBase:'入项目日期',status:'enabled',effectiveAt:'2026-10-16 00:00:00',notes:'覆盖全部项目，按出车前完成日例保。',createdBy:'管理员',createdAt:'2026-10-15 09:40',updatedBy:'管理员',updatedAt:'2026-10-15 09:40'},
+    {id:'config-week-jiujiang',name:'麒麟周期维护任务配置',planId:'plan-week',models:['麒麟清扫车'],scope:'selected',projects:['鸠江项目'],exempt:['在库-保养中','在库-维修'],noWork:false,preTrip:false,firstBase:'入项目日期',status:'enabled',effectiveAt:'2026-10-16 00:00:00',notes:'仅适用鸠江项目。',createdBy:'管理员',createdAt:'2026-10-15 10:20',updatedBy:'管理员',updatedAt:'2026-10-15 10:20'},
+    {id:'config-water-jinghu',name:'中联清洗车任务配置',planId:'plan-water',models:['中联清洗车'],scope:'selected',projects:['镜湖区项目'],exempt:['在库-维修'],noWork:false,preTrip:false,firstBase:'入项目日期',status:'disabled',effectiveAt:undefined,notes:'待项目确认后启用。',createdBy:'管理员',createdAt:'2026-10-16 11:20',updatedBy:'管理员',updatedAt:'2026-10-16 11:20'}
+  ];
   const itemKey=x=>JSON.stringify([normalizeSystem(x.system),x.part.trim(),x.partNumber||'',x.partVersion||'',x.name.trim(),x.cycle]);
-  function read(){const raw=localStorage.getItem(KEY);if(raw===null)return clone(seeds);const value=JSON.parse(raw);if(!Array.isArray(value))throw new Error('维护计划数据格式异常，请恢复有效数据后重试');return value.map(p=>p.id==='plan-day'&&p.items.length===dayItems.length&&p.items.every((x,i)=>Object.keys(dayItems[i]).every(k=>x[k]===dayItems[i][k]))?{...p,name:seeds[0].name,model:seeds[0].model,items:clone(x1Items),sourceFile:seeds[0].sourceFile,sourceSheet:seeds[0].sourceSheet,notes:seeds[0].notes}:p);}
+  function read(){const raw=localStorage.getItem(KEY);if(raw===null)return clone(seeds);const value=JSON.parse(raw);if(!Array.isArray(value))throw new Error('维护计划数据格式异常，请恢复有效数据后重试');return value.map(p=>p.id==='plan-day'&&p.items.length===dayItems.length&&p.items.every((x,i)=>Object.keys(dayItems[i]).every(k=>x[k]===dayItems[i][k]))?{...p,name:seeds[0].name,models:clone(seeds[0].models),items:clone(x1Items),sourceFile:seeds[0].sourceFile,sourceSheet:seeds[0].sourceSheet,notes:seeds[0].notes}:p);}
   // 仅新增可存草稿；计划配置与启用独立，历史任务始终保留快照。
   const now=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,19);
   function normalize(p){
     const value=clone(p);
+    // 兼容多选改造前的单车型数据：model 迁移为 models 数组，避免存量计划丢失车型。
+    if(!Array.isArray(value.models))value.models=value.model?[value.model]:[];
+    delete value.model;
     if(!value.status)value.status=value.id==='plan-day'&&value.items.some(x=>!x.name.trim()||!x.standard.trim())?'draft':'enabled';
     if(value.status==='enabled'&&!value.effectiveAt)value.effectiveAt=(value.createdAt||now().slice(0,16))+':00';
     return value;
@@ -1637,9 +1660,6 @@
   function validate(plan,plans=read(),checkConflicts=true){
     const errors=[];
     if(!plan.name.trim())errors.push('请填写计划名称');
-    if(!models.includes(plan.model))errors.push('请选择有效的适用车型');
-    if(!['all','selected'].includes(plan.scope))errors.push('请选择生效范围');
-    if(plan.scope==='selected'&&!plan.projects.length)errors.push('请至少选择一个适用项目');
     if(!plan.items.length)errors.push('请至少添加一个检查项');
     const seen=new Set();
     plan.items.forEach((x,i)=>{
@@ -1651,7 +1671,6 @@
       if(invalid.length)errors.push((x.sourceNo?'清单第 '+x.sourceNo+' 项':'第 '+(i+1)+' 个检查项')+'：请补充'+invalid.join('、'));
       const key=itemKey(x);if(seen.has(key))errors.push('存在重复检查项：'+x.name);seen.add(key);
     });
-    if(checkConflicts)plans.filter(p=>p.id!==plan.id&&p.status==='enabled').filter(p=>p.model===plan.model&&(p.scope==='all'||plan.scope==='all'||p.projects.some(x=>plan.projects.includes(x)))).forEach(p=>{const same=cycles.filter(c=>p.items.some(i=>i.cycle===c.id)&&plan.items.some(i=>i.cycle===c.id));if(same.length)errors.push('与“'+p.name+'”的'+same.map(c=>c.name).join('、')+'周期冲突，请调整项目范围或检查周期');});
     return errors;
   }
   function persist(copy,all){const existing=all.find(x=>x.id===copy.id),time=now().slice(0,16),user=typeof Common!=='undefined'?Common.getCurrentUser?.()?.name||'管理员':'管理员';copy.id=copy.id||uid();copy.createdAt=existing?.createdAt||time;copy.createdBy=existing?.createdBy||user;copy.updatedAt=time;copy.updatedBy=user;write(existing?all.map(x=>x.id===copy.id?copy:x):[...all,copy]);return clone(copy);}
@@ -1670,5 +1689,28 @@
     return persist({...plan,status:'enabled',effectiveAt},all);
   }
   function disable(id){const all=read(),p=all.find(x=>x.id===id);if(!p||p.status!=='enabled')throw new Error('计划状态已变更，请刷新后重试');return persist({...p,status:'disabled',effectiveAt:undefined},all);}
-  global.MaintenanceStore={cycles,baseSystems,getSystems,addSystem,normalizeSystem,models,projects,exemptStatuses,uid,clone,itemKey,now,all:read,get:id=>read().find(x=>x.id===id)||null,save,saveDraft,enable,disable,validate,remove:id=>write(read().filter(x=>x.id!==id)),tasks:()=>clone(tasks),task:id=>clone(tasks.find(x=>x.id===id)||null)};
+  function configRead(){const raw=localStorage.getItem(CONFIG_KEY);const value=raw===null?configSeeds:JSON.parse(raw);if(!Array.isArray(value))throw new Error('维护任务配置数据格式异常，请恢复有效数据后重试');return value.map(x=>{const v=clone(x);if(!Array.isArray(v.models))v.models=v.model?[v.model]:[];if(!Array.isArray(v.projects))v.projects=[];if(!Array.isArray(v.exempt))v.exempt=[];if(!v.firstBase)v.firstBase='入项目日期';if(!v.status)v.status='disabled';return v;});}
+  const configAll=()=>configRead();
+  const configGet=id=>configRead().find(x=>x.id===id)||null;
+  function writeConfigs(value){localStorage.setItem(CONFIG_KEY,JSON.stringify(value));}
+  function configValidate(config,configs=configRead()){
+    const errors=[];
+    if(!config.name?.trim())errors.push('请填写任务配置名称');
+    if(!config.planId||!read().some(p=>p.id===config.planId))errors.push('请选择有效的维护计划');
+    if(!Array.isArray(config.models)||!config.models.length)errors.push('请至少选择一个适用车型');
+    else if(config.models.some(x=>!models.includes(x)))errors.push('请选择有效的适用车型');
+    if(!['all','selected'].includes(config.scope))errors.push('请选择适用项目范围');
+    if(config.scope==='selected'&&(!Array.isArray(config.projects)||!config.projects.length))errors.push('请至少选择一个适用项目');
+    const plan=read().find(p=>p.id===config.planId);
+    if(plan&&plan.status==='draft')errors.push('草稿维护计划不能关联任务配置，请先完善计划');
+    const currentCycles=new Set((plan?.items||[]).map(x=>x.cycle));
+    configs.filter(x=>x.id!==config.id&&x.status==='enabled'&&x.models?.some(m=>config.models.includes(m))&&(x.scope==='all'||config.scope==='all'||x.projects?.some(p=>config.projects.includes(p)))).forEach(x=>{const other=new Set((read().find(p=>p.id===x.planId)?.items||[]).map(i=>i.cycle));const same=cycles.filter(c=>currentCycles.has(c.id)&&other.has(c.id));if(same.length)errors.push('与“'+x.name+'”的'+same.map(c=>c.name).join('、')+'周期冲突，请调整车型、项目范围或检查周期');});
+    return errors;
+  }
+  function configPersist(config,all){const existing=all.find(x=>x.id===config.id),time=now().slice(0,16),user=typeof Common!=='undefined'?Common.getCurrentUser?.()?.name||'管理员':'管理员';const value={...clone(config),id:config.id||uid(),createdAt:existing?.createdAt||time,createdBy:existing?.createdBy||user,updatedAt:time,updatedBy:user};writeConfigs(existing?all.map(x=>x.id===value.id?value:x):[...all,value]);return clone(value);}
+  function configSave(config){const all=configRead(),errors=configValidate(config,all);if(errors.length)throw new Error(errors.join('；'));const current=all.find(x=>x.id===config.id);return configPersist({...config,status:current?.status==='enabled'?'enabled':'disabled',effectiveAt:current?.effectiveAt},all);}
+  function configSaveDraft(config){if(!config.name?.trim())throw new Error('保存草稿前请填写任务配置名称');if(config.id)throw new Error('仅新增任务配置支持保存草稿');return configPersist({...clone(config),status:'draft',effectiveAt:undefined},configRead());}
+  function configEnable(id,mode='tomorrow'){const all=configRead(),config=all.find(x=>x.id===id);if(!config||config.status!=='disabled')throw new Error('请先完善并保存任务配置，再启用');const errors=configValidate(config,all);if(errors.length)throw new Error(errors.join('；'));const tomorrow=new Date(Date.parse(now().slice(0,10)+'T00:00:00+08:00')+86400000).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,10)+' 00:00:00';return configPersist({...config,status:'enabled',effectiveAt:mode==='now'?now():tomorrow},all);}
+  function configDisable(id){const all=configRead(),config=all.find(x=>x.id===id);if(!config||config.status!=='enabled')throw new Error('任务配置状态已变更，请刷新后重试');return configPersist({...config,status:'disabled',effectiveAt:undefined},all);}
+  global.MaintenanceStore={cycles,baseSystems,getSystems,addSystem,normalizeSystem,models,projects,exemptStatuses,uid,clone,itemKey,now,all:read,get:id=>read().find(x=>x.id===id)||null,save,saveDraft,enable,disable,validate,remove:id=>write(read().filter(x=>x.id!==id)),tasks:()=>clone(tasks),task:id=>clone(tasks.find(x=>x.id===id)||null),configAll,configGet,configSave,configSaveDraft,configEnable,configDisable,configValidate,configRemove:id=>writeConfigs(configRead().filter(x=>x.id!==id))};
 })(window);
