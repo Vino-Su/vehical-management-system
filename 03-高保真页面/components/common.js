@@ -47,7 +47,8 @@ const Common = {
         { label: '维修结算单', id: 'repair-settle', disabled: true },
       ]},
       { label: '日常维护管理', symbol: '日', items: [
-        { label: '日常维护计划', id: 'maintenance-plan', href: 'maintenance/maintenance-plan-list.html' },
+        { label: '整体维护计划', id: 'maintenance-plan', href: 'maintenance/maintenance-plan-list.html' },
+        { label: '维护任务配置', id: 'maintenance-config', href: 'maintenance/maintenance-task-config-list.html' },
         { label: '维护任务台账', id: 'maintenance-task', href: 'maintenance/maintenance-task-list.html' },
       ]},
       { label: '保养管理', symbol: '保', items: [

@@ -127,7 +127,14 @@
 .item-toolbar{flex-shrink:0;margin-bottom:12px;padding:14px 16px;background:#fafafa;border:1px solid var(--border-color);border-radius:var(--radius-lg)}
 .item-toolbar .section-head{margin-bottom:12px}
 .item-toolbar .cycle-tabs{margin-bottom:12px}
+.cycle-view-controls .cycle-tabs{margin-bottom:0}
 .item-toolbar .cycle-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--border-color)}
+.cycle-view-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0}
+.view-mode-tabs{display:inline-flex;align-items:center;gap:4px;padding:3px;background:#f5f5f5;border-radius:var(--radius)}
+.view-mode-tab{border:0;background:transparent;color:var(--text-secondary);border-radius:var(--radius-sm);padding:4px 10px;line-height:20px;cursor:pointer;white-space:nowrap}
+.view-mode-tab:hover{color:var(--primary)}
+.view-mode-tab.active{background:#fff;color:var(--primary);box-shadow:0 1px 3px #00000014;font-weight:500}
+.view-mode-tab:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 .item-toolbar .cycle-tools .cycle-tabs{margin-bottom:0}
 .item-filters{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:12px 0}
 .item-filters .filter-group{display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
@@ -148,7 +155,7 @@
 .item-batch .cycle-select{height:28px;font-size:12px}
 .item-batch .btn{height:28px;font-size:12px}
 .plan-table-scroll{flex:1;min-height:100px;overflow:auto;border:1px solid var(--border-color);border-radius:var(--radius);scroll-padding:56px 0 0;overscroll-behavior:contain}
-.plan-items-table table{table-layout:fixed;border-collapse:separate;border-spacing:0;min-width:1132px;width:100%}
+.plan-items-table table{table-layout:fixed;border-collapse:separate;border-spacing:0;min-width:1592px;width:100%} /* 列宽与最小总宽由 maintenance-arrangement.js 按详情/编辑模式输出，此处为兜底 */
 .plan-items-table th,.plan-items-table td{padding:12px 16px;border-bottom:1px solid var(--border-color);height:48px;vertical-align:middle}
 .plan-items-table th{position:sticky;top:0;background:#fafafa;z-index:2;font-weight:500;white-space:nowrap}
 .plan-items-table .description-cell{white-space:pre-line;line-height:22px;overflow-wrap:anywhere;text-align:left}
@@ -188,6 +195,8 @@
 .plan-description-item.full{grid-column:1/-1}
 .plan-description-item dt{flex:0 0 128px;padding:14px 12px;background:#fafafa;color:var(--text-secondary)}
 .plan-description-item dd{flex:1;min-width:0;margin:0;padding:14px 12px;white-space:pre-line;overflow-wrap:anywhere;color:var(--text-primary)}
+.config-readonly-options{display:flex;flex-wrap:wrap;gap:8px 20px}
+.config-readonly-options label{cursor:default}
 @media(max-width:1400px){.plan-description-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.plan-description-grid{grid-template-columns:minmax(0,1fr)}.plan-description-item.wide{grid-column:1/-1}}
 @media(max-width:1400px){.plan-summary{gap:4px 16px}.item-filters input.keyword-filter-input{width:200px}}
@@ -202,3 +211,107 @@
 .effective-options small{display:block;color:var(--text-secondary);font-size:12px;line-height:20px}
 @media(max-width:1400px){.info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.query-actions{margin-left:0}}
 @media(max-width:900px){.maintenance-form .form-grid,.info-grid{grid-template-columns:1fr}.query-field input,.query-field select{width:160px}}
+/* 拆分后的任务配置复用计划表单及详情样式。 */
+.page-tip{margin-left:16px;color:var(--text-secondary);font-size:12px;line-height:22px}
+.config-list{display:grid;gap:12px}
+.config-card{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid var(--border-color);border-radius:6px;padding:16px}
+.config-card>.muted{flex:1;min-width:200px}
+.config-card .tag{margin-left:8px}
+.config-editor .form-section{border:0;padding-bottom:0;margin-bottom:24px}
+.config-editor .sticky-save{position:sticky;bottom:-24px;margin-bottom:-16px;background:white;z-index:5}
+.config-editor #planPreview{margin-top:6px}
+.config-editor #planPreview .text-button{white-space:nowrap}
+/* 提前量规则表只作用于任务配置，复用当前后台表单与色值。 */
+.schedule-intro{padding:12px 16px;margin-bottom:16px;border:1px solid #91caff;border-radius:6px;background:var(--primary-bg);line-height:22px}
+.schedule-intro strong{font-weight:500;color:var(--text-primary)}
+.schedule-intro p{margin:4px 0 0;color:var(--text-secondary)}
+.schedule-heading{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:24px 0 12px}
+.schedule-heading h4{margin:0;font-size:14px;font-weight:500;line-height:22px}
+.schedule-heading .muted{font-size:12px}
+.schedule-table-scroll{overflow-x:auto;border:1px solid var(--border-color);border-radius:6px}
+.schedule-table{width:100%;min-width:850px;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:22px}
+.schedule-table th,.schedule-table td{padding:12px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--border-color);white-space:normal;overflow-wrap:anywhere}
+.schedule-table thead th{background:#fafafa;font-weight:500;height:48px}
+.schedule-table th:first-child{width:12%}
+.schedule-table th:nth-child(2){width:29%}
+.schedule-table th:nth-child(3){width:23%}
+.schedule-table th:nth-child(4){width:12%}
+.schedule-table th:nth-child(5){width:24%}
+.schedule-table tbody th{font-weight:500}
+.schedule-table tbody tr:last-child>*{border-bottom:0}
+.schedule-table tbody tr:hover{background:var(--bg-hover)}
+.schedule-type,.schedule-period .muted{display:block;font-weight:400;font-size:12px;line-height:20px;margin-top:4px}
+.schedule-fixed{color:var(--text-secondary)}
+.lead-input{display:inline-flex;gap:8px;align-items:center;max-width:100%}
+.maintenance-form .lead-input input{width:88px;max-width:100%;height:32px;padding:0 8px;text-align:center;border:1px solid var(--border-input);border-radius:6px;font-size:14px}
+.maintenance-form .lead-input input[aria-invalid="true"]{border-color:var(--error,#ff4d4f)}
+.schedule-table .field-error{font-size:12px;line-height:18px;margin-top:4px}
+.schedule-table .field-error:empty{display:none}
+.schedule-note{font-size:12px;line-height:20px;color:var(--text-secondary);margin:12px 0 0}
+.schedule-empty{padding:24px 16px;text-align:center;color:var(--text-secondary);background:#fafafa;border:1px dashed var(--border-color);border-radius:6px}
+.schedule-table .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.plan-section-title{font-size:16px;line-height:24px;margin-bottom:16px}
+
+/* 件号归属检查部件；检查项按业务顺序展示，工具和耗材支持多标签。 */
+.part-number{margin-top:4px;color:var(--text-secondary);font-size:12px;overflow-wrap:anywhere}
+.item-modal .part-number-label{display:block;margin:8px 0 4px;color:var(--text-secondary);font-size:12px}
+.item-modal .modal-box{max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.item-modal .modal-body{min-height:0;overflow:auto}
+.item-modal .modal-header,.item-modal .modal-footer{flex-shrink:0}
+/* 环节与组编排：沿用后台蓝白规范，标题操作固定在可视区域。 */
+.arrangement-view,.arrangement-view-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.arrangement-view{justify-content:space-between;padding-top:12px;border-top:1px solid var(--border-color)}
+.arrangement-note{margin:10px 0 0;color:var(--text-secondary);font-size:12px;line-height:20px}
+.item-filters select,.batch-control select,.assign-search input{height:32px;padding:0 10px;border:1px solid var(--border-input);border-radius:var(--radius);background:#fff;color:var(--text-primary);font-family:inherit;font-size:13px;outline:none}
+.item-filters select:focus,.batch-control select:focus,.assign-search input:focus{border-color:var(--primary);box-shadow:0 0 0 2px #1677ff1a}
+.item-filters #itemStage{width:125px}
+.plan-workspace .item-filters .filter-group{gap:8px 14px}
+.plan-workspace .item-filters .system-filter-input{width:150px}
+.plan-workspace .item-filters .keyword-filter-input{width:180px}
+.item-batch{margin-top:12px}
+.batch-control{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.batch-control select{height:28px;max-width:220px}
+.group-select-row{display:flex;gap:8px;align-items:center}
+.group-select-row select{flex:1;min-width:0}
+.group-select-row .btn{flex-shrink:0}
+.stage-tag{display:inline-block;padding:1px 8px;border:1px solid #91caff;border-radius:4px;background:#e6f4ff;color:#0958d9;font-size:12px;line-height:20px;white-space:nowrap}
+.stage-control-check{border-color:#87e8de;background:#e6fffb;color:#006d75}
+.stage-manual{border-color:#ffe58f;background:#fffbe6;color:#ad6800}
+.stage-pending{border-color:#d9d9d9;background:#fafafa;color:var(--text-secondary)}
+.item-group-caption{font-size:12px;line-height:18px;color:var(--text-secondary);margin-top:4px;overflow-wrap:anywhere}
+.arrangement-table table{min-width:1592px} /* 与列宽总和一致，实际取值以内联 min-width 为准 */
+.arrangement-heading-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;width:var(--arrangement-width,100%);max-width:100%;position:sticky;left:0}
+.arrangement-heading .group-toggle{flex:1;min-width:140px;width:auto;display:flex;align-items:center;gap:4px;overflow-wrap:anywhere}
+.arrangement-heading .group-toggle .muted{white-space:nowrap}
+.arrangement-heading.level-0 td{background:#f0f5ff!important}
+.arrangement-heading.level-1 .group-toggle{padding-left:36px}
+.group-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:8px 16px 8px 0;flex-shrink:0;font-weight:400;font-size:12px;max-width:65%}
+.arrangement-empty td{text-align:left!important;padding-left:56px!important;color:var(--text-secondary);font-size:12px}
+.item-sort{display:inline-flex;gap:8px;margin-right:4px}
+.arrangement-group-modal{z-index:1100}
+.arrangement-group-modal .modal-box{width:600px}
+.arrangement-assign-modal .modal-box{width:700px;max-height:calc(100vh - 48px);display:flex;flex-direction:column}
+.arrangement-assign-modal .modal-body{overflow:auto;min-height:0}
+.assign-search{margin:12px 0}
+.assign-search input{width:100%}
+.assign-candidate{display:flex;gap:12px;align-items:flex-start;padding:12px;border-bottom:1px solid var(--border-color);cursor:pointer}
+.assign-candidate:hover{background:var(--bg-hover)}
+.assign-candidate input{margin-top:4px;accent-color:var(--primary);flex-shrink:0}
+.assign-candidate span{min-width:0}
+.assign-candidate strong{display:block;font-weight:400;overflow-wrap:anywhere}
+.assign-candidate small{display:block;color:var(--text-secondary);margin-top:4px;overflow-wrap:anywhere}
+.assign-candidate[hidden]{display:none}
+@media(max-height:800px){.item-toolbar{padding:10px 12px}.item-toolbar .cycle-tools{padding-bottom:8px}.item-filters{padding:8px 0}.arrangement-view{padding-top:8px}.cycle-view-controls{gap:8px}.cycle-tab{padding:3px 8px}.arrangement-note{margin-top:6px}}
+/* 工具与耗材使用可换行标签，沿用公共表单的颜色与焦点样式。 */
+.item-tags{display:flex;flex-wrap:wrap;gap:6px;min-width:0;white-space:normal}
+.item-tag{display:inline-flex;align-items:flex-start;gap:4px;max-width:100%;padding:1px 7px;border:1px solid var(--border-input);border-radius:var(--radius-sm);background:var(--bg-hover);font-size:12px;line-height:20px;overflow-wrap:anywhere;white-space:pre-wrap}
+.item-tag>span{min-width:0}
+.item-tag button{flex-shrink:0;border:0;background:none;color:var(--text-secondary);cursor:pointer;padding:0 2px;line-height:20px}
+.item-tag button:hover{color:var(--error)}
+.item-tag-editor{padding:8px;border:1px solid var(--border-input);border-radius:var(--radius);background:var(--bg-container)}
+.item-tag-editor:focus-within{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-bg)}
+.item-tag-entry{display:flex;align-items:center;gap:8px}
+.item-tag-editor .item-tags:not(:empty){margin-bottom:6px}
+.maintenance-form .form-row .item-tag-editor input[type="text"],.maintenance-form .form-row .item-tag-editor input[type="text"]:focus{flex:1;min-width:0;width:0;height:28px;padding:0 4px;border:0;box-shadow:none;outline:none}
+.item-tag-entry button{flex-shrink:0;border:0;background:none;color:var(--primary);cursor:pointer;padding:0 4px;line-height:28px}
+.item-tag-hint{margin-top:4px;font-size:12px;line-height:20px;color:var(--text-secondary)}

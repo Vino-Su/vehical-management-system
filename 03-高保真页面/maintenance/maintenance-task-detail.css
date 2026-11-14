@@ -1,0 +1,122 @@
+/* 维护任务详情页样式：吸顶摘要 + 一级 Tab（检查结果 / 异常处置 / 任务信息）。 */
+
+/* 检查环节色调（common.css 未提供 cyan / gold 两档） */
+.tag-cyan{background:#e6fffb;color:#13c2c2}
+.tag-gold{background:#fffbe6;color:#d4b106}
+
+
+/* === 固定身份区（对齐车辆360档案：身份信息固定在Tab上方）=== */
+.td-identity{position:sticky;top:-24px;z-index:30;display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin:-16px -16px 0;padding:16px;background:var(--bg-container);border-bottom:1px solid var(--border-color)}
+.td-identity-main{flex:1;min-width:0}
+.td-identity-row{display:flex;align-items:center;gap:12px;min-width:0;line-height:28px}
+.td-identity-no{flex-shrink:0;color:var(--text-primary);font-family:var(--font-number);font-size:18px;font-weight:600;line-height:28px}
+.td-identity-name{min-width:0;overflow:hidden;color:var(--text-secondary);font-size:14px;font-weight:400;line-height:28px;text-overflow:ellipsis;white-space:nowrap}
+.td-identity-row .tag{flex-shrink:0;margin:0}
+.td-identity-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px;margin-top:8px;min-width:0}
+.td-identity-value{max-width:300px;overflow:hidden;color:var(--text-secondary);font-size:13px;line-height:20px;text-overflow:ellipsis;white-space:nowrap}
+.td-identity-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;flex:0 0 auto}
+
+
+/* === 一级 Tab === */
+.td-tabbar{display:flex;border-bottom:1px solid var(--border-color);margin-bottom:24px;gap:0}
+.td-tab{height:40px;padding:0 20px;border:0;border-bottom:2px solid transparent;background:none;color:var(--text-secondary);font-family:inherit;font-size:14px;line-height:40px;cursor:pointer}
+.td-tab:hover{color:var(--primary)}
+.td-tab.is-active{color:var(--primary);border-bottom-color:var(--primary);font-weight:500}
+.td-tab-badge{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--bg-layout);color:var(--text-secondary);font-family:var(--font-number);font-size:12px;line-height:18px;text-align:center}
+.td-tab.is-active .td-tab-badge{background:var(--primary);color:#fff}
+.td-tab-badge.is-danger{background:var(--error);color:#fff}
+.td-panel[hidden]{display:none}
+
+/* === 通用小节 === */
+.td-section{margin-bottom:32px}
+.td-section:last-child{margin-bottom:0}
+.td-section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.td-section-head h3{font-size:16px;font-weight:600;line-height:24px}
+.td-cell-sub{margin-top:4px;color:var(--text-secondary);font-size:12px;line-height:18px;overflow-wrap:anywhere}
+.td-cell-sub.is-danger{color:var(--error)}
+.td-cell-sub.is-warning{color:#d46b08}
+.td-inline-list{display:flex;flex-wrap:wrap;gap:4px 8px}
+.td-inline-list .tag{font-size:12px;line-height:20px}
+
+/* === 异常处置 Tab === */
+.td-issue-list{border:1px solid var(--border-color);border-radius:var(--radius-lg)}
+.td-issue-table{table-layout:fixed;min-width:1000px;background:var(--bg-container)}
+.td-issue-table thead th,.td-issue-table tbody td{text-align:center;padding:12px;font-size:13px;line-height:20px;overflow-wrap:anywhere}
+.td-issue-table thead th{height:48px;background:#fafafa;color:var(--text-secondary);font-weight:500}
+.td-issue-table .td-left{text-align:left}
+.td-issue-table tbody tr:last-child td{border-bottom:0}
+.td-issue-item{font-weight:500}
+.td-issue-toggle{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+.td-issue-table .td-issue-detail>td{padding:0;text-align:left;background:#fcfcfc}
+.td-issue-detail-body{padding:16px 20px}
+.td-issue-sub{margin-top:4px;color:var(--text-secondary);font-size:13px;line-height:20px;overflow-wrap:anywhere}
+.td-issue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border-color)}
+.td-issue-grid dt{color:var(--text-secondary);font-size:13px;line-height:20px}
+.td-issue-grid dd{margin:2px 0 0;color:var(--text-primary);font-size:13px;line-height:20px;overflow-wrap:anywhere}
+.td-timeline{margin:16px 0 0;padding:0;list-style:none;border-left:2px solid var(--border-color)}
+.td-timeline li{position:relative;padding:0 0 12px 16px}
+.td-timeline li:last-child{padding-bottom:0}
+.td-timeline li::before{position:absolute;top:6px;left:-5px;width:8px;height:8px;border-radius:50%;background:var(--primary);content:""}
+.td-timeline b{color:var(--text-primary);font-size:13px;font-weight:500}
+.td-timeline p{margin:2px 0 0;color:var(--text-secondary);font-size:13px;line-height:20px;overflow-wrap:anywhere}
+.td-timeline small{color:var(--text-disabled);font-size:12px}
+
+/* === 检查结果 Tab === */
+.td-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.td-toolbar .td-search{height:32px;width:220px;padding:0 12px;border:1px solid var(--border-input);border-radius:var(--radius);color:var(--text-primary)}
+.td-toolbar .td-search:focus{outline:2px solid var(--primary-bg);border-color:var(--primary)}
+.td-toolbar-count{margin-left:auto;color:var(--text-secondary);font-size:13px;line-height:20px}
+.td-filter-chip{height:32px;padding:0 12px;border:1px solid var(--border-input);border-radius:var(--radius);background:#fff;color:var(--text-secondary);font-family:inherit;font-size:14px;cursor:pointer}
+.td-filter-chip:hover{border-color:var(--primary-hover);color:var(--primary)}
+.td-filter-chip.is-active{border-color:var(--primary);background:var(--primary-bg);color:var(--primary)}
+.td-filter-chip small{margin-left:4px;font-family:var(--font-number)}
+.td-group{margin-bottom:12px;border:1px solid var(--border-color);border-radius:var(--radius-lg);background:var(--bg-container);overflow:hidden}
+.td-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#fafafa;border:0;width:100%;text-align:left;font:inherit;cursor:pointer}
+.td-group-head:hover{background:#f5f5f5}
+.td-group-title{display:flex;align-items:center;gap:8px;color:var(--text-primary);font-size:15px;font-weight:600;line-height:22px}
+.td-group-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--text-secondary);font-size:12px;line-height:18px}
+.td-group-arrow{color:var(--text-secondary);font-size:12px}
+.td-group-body{border-top:1px solid var(--border-color)}
+.td-group-body[hidden]{display:none}
+.td-subgroup-head{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#fcfcfc;border-bottom:1px solid var(--border-color);color:var(--text-secondary);font-size:13px;line-height:20px}
+.td-table{table-layout:fixed;width:100%;min-width:900px}
+.td-table thead th{height:48px;padding:0 12px;background:#fafafa;color:var(--text-secondary);font-size:13px;font-weight:500;text-align:center;border-bottom:1px solid var(--border-color)}
+.td-table tbody td{padding:12px;border-bottom:1px solid var(--border-color);color:var(--text-primary);font-size:13px;line-height:20px;text-align:center;overflow-wrap:anywhere}
+.td-table tbody tr:hover td{background:var(--bg-hover)}
+.td-table .td-left{text-align:left}
+.td-table .td-part{font-weight:500}
+.td-table .td-result-cell .tag{white-space:normal}
+.td-item-toggle{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+.td-row-expand{background:#fcfcfc}
+.td-table .td-row-expand>td{padding:0;text-align:left;border-bottom:1px solid var(--border-color)}
+.td-expand-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;padding:16px 20px}
+.td-expand-block{min-width:0}
+.td-expand-label{color:var(--text-secondary);font-size:12px;line-height:18px}
+.td-expand-value{margin-top:2px;color:var(--text-primary);font-size:13px;line-height:20px;overflow-wrap:anywhere}
+.td-expand-panel .td-timeline{grid-column:1/-1}
+
+/* === 执行信息 Tab === */
+.td-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;line-height:24px}
+.td-info-cell{display:flex;gap:12px;align-items:baseline;min-width:0}
+.td-info-cell dt{flex:0 0 96px;color:var(--text-secondary)}
+.td-info-cell dd{min-width:0;overflow-wrap:anywhere}
+.td-card{border:1px solid var(--border-color);border-radius:var(--radius-lg);background:var(--bg-container);margin-bottom:16px}
+.td-card:last-child{margin-bottom:0}
+.td-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border-color)}
+.td-card-head h3{font-size:15px;font-weight:600;line-height:22px}
+.td-card-body{padding:16px}
+.td-card-body .td-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* === 空态 === */
+.td-empty{padding:40px 16px;text-align:center;color:var(--text-secondary)}
+.td-empty h4{margin-bottom:6px;color:var(--text-primary);font-size:15px;font-weight:500}
+.td-empty p{margin:0;font-size:13px;line-height:20px}
+
+@media (max-width:1400px){
+  .td-info-grid,.td-issue-grid,.td-expand-panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .td-identity{flex-direction:column;gap:12px}
+  .td-identity-actions{justify-content:flex-start}
+  .td-info-grid,.td-issue-grid,.td-expand-panel,.td-card-body .td-info-grid{grid-template-columns:1fr}
+}
