@@ -1,0 +1,146 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="26.0.0" type="device">
+  <diagram id="qualification-framework" name="日常维护人员资质认定体系">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1400" pageHeight="1040" background="#F7F9FC" dx="1400" dy="1040">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="日常维护人员资质认定体系" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=28;fontColor=#20334F;fontStyle=1;fontFamily=Microsoft YaHei;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="200" y="25" width="1000" height="44" />
+        </mxCell>
+        <mxCell id="subtitle" value="能力标准 → 培训认证 → 作业应用 → 持续提升" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontColor=#65758C;fontStyle=0;fontFamily=Microsoft YaHei;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="300" y="74" width="800" height="26" />
+        </mxCell>
+        <mxCell id="foundation" value="01   基础数据与标准" style="swimlane;horizontal=1;startSize=46;rounded=1;arcSize=8;container=1;collapsible=0;pointerEvents=0;html=1;fillColor=#F1F4F8;swimlaneFillColor=#FFFFFF;strokeColor=#9BAABC;strokeWidth=1;fontColor=#42526B;fontSize=18;fontStyle=1;align=left;spacingLeft=22;fontFamily=Microsoft YaHei;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="120" width="1200" height="130" />
+        </mxCell>
+        <mxCell id="people" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#42526B;line-height:1.6&quot;&gt;人员基础信息&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;组织 · 项目 · 在职状态&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F4F8;strokeColor=#9BAABC;strokeWidth=1.2;fontColor=#42526B;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="foundation">
+          <mxGeometry as="geometry" x="40" y="60" width="320" height="50" />
+        </mxCell>
+        <mxCell id="standard" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#42526B;line-height:1.6&quot;&gt;维护与能力标准&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;检查项 · 作业能力 · 等级要求&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F4F8;strokeColor=#9BAABC;strokeWidth=1.2;fontColor=#42526B;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="foundation">
+          <mxGeometry as="geometry" x="440" y="60" width="320" height="50" />
+        </mxCell>
+        <mxCell id="vehicle" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#42526B;line-height:1.6&quot;&gt;车辆与车型数据&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;车辆 · 车型 · 项目&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F4F8;strokeColor=#9BAABC;strokeWidth=1.2;fontColor=#42526B;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="foundation">
+          <mxGeometry as="geometry" x="840" y="60" width="320" height="50" />
+        </mxCell>
+        <mxCell id="certification" value="02   培训与资质认证" style="swimlane;horizontal=1;startSize=46;rounded=1;arcSize=8;container=1;collapsible=0;pointerEvents=0;html=1;fillColor=#EEF3FF;swimlaneFillColor=#FFFFFF;strokeColor=#88A5DE;strokeWidth=1;fontColor=#2C4E89;fontSize=18;fontStyle=1;align=left;spacingLeft=22;fontFamily=Microsoft YaHei;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="310" width="490" height="440" />
+        </mxCell>
+        <mxCell id="maintenance" value="03   日常维护任务管理" style="swimlane;horizontal=1;startSize=46;rounded=1;arcSize=8;container=1;collapsible=0;pointerEvents=0;html=1;fillColor=#EAF7F1;swimlaneFillColor=#FFFFFF;strokeColor=#77B9A0;strokeWidth=1;fontColor=#25644F;fontSize=18;fontStyle=1;align=left;spacingLeft=22;fontFamily=Microsoft YaHei;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="810" y="310" width="490" height="440" />
+        </mxCell>
+        <mxCell id="learning" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#2C4E89;line-height:1.6&quot;&gt;学习培训&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;培训管理 · 知识库 · 题库&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EEF3FF;strokeColor=#88A5DE;strokeWidth=1.2;fontColor=#2C4E89;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="certification">
+          <mxGeometry as="geometry" x="50" y="70" width="390" height="60" />
+        </mxCell>
+        <mxCell id="assessment" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#2C4E89;line-height:1.6&quot;&gt;资格考核&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;理论考试 · 实操评价&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EEF3FF;strokeColor=#88A5DE;strokeWidth=1.2;fontColor=#2C4E89;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="certification">
+          <mxGeometry as="geometry" x="50" y="160" width="390" height="60" />
+        </mxCell>
+        <mxCell id="recognition" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#2C4E89;line-height:1.6&quot;&gt;资质认定&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;等级 · 车型 · 能力范围&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EEF3FF;strokeColor=#88A5DE;strokeWidth=1.2;fontColor=#2C4E89;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="certification">
+          <mxGeometry as="geometry" x="50" y="250" width="390" height="60" />
+        </mxCell>
+        <mxCell id="profile" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#2C4E89;line-height:1.6&quot;&gt;资质档案&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;有效期 · 当前状态&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EEF3FF;strokeColor=#88A5DE;strokeWidth=1.2;fontColor=#2C4E89;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="certification">
+          <mxGeometry as="geometry" x="50" y="340" width="390" height="60" />
+        </mxCell>
+        <mxCell id="cert-flow-0" source="learning" target="assessment" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#88A5DE;strokeWidth=1.6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="cert-flow-1" source="assessment" target="recognition" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#88A5DE;strokeWidth=1.6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="cert-flow-2" source="recognition" target="profile" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#88A5DE;strokeWidth=1.6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="plan" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#25644F;line-height:1.6&quot;&gt;维护计划与任务生成&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;检查项要求 · 周期规则&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EAF7F1;strokeColor=#77B9A0;strokeWidth=1.2;fontColor=#25644F;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="maintenance">
+          <mxGeometry as="geometry" x="50" y="70" width="390" height="60" />
+        </mxCell>
+        <mxCell id="matching" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#25644F;line-height:1.6&quot;&gt;人员匹配&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;等级校验 · 能力匹配 · 差异提示&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EAF7F1;strokeColor=#77B9A0;strokeWidth=1.2;fontColor=#25644F;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="maintenance">
+          <mxGeometry as="geometry" x="50" y="160" width="390" height="60" />
+        </mxCell>
+        <mxCell id="execution" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#25644F;line-height:1.6&quot;&gt;任务执行&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;现场作业 · 结果上报&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EAF7F1;strokeColor=#77B9A0;strokeWidth=1.2;fontColor=#25644F;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="maintenance">
+          <mxGeometry as="geometry" x="50" y="250" width="390" height="60" />
+        </mxCell>
+        <mxCell id="history" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#25644F;line-height:1.6&quot;&gt;作业履历&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;作业记录 · 质量结果&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EAF7F1;strokeColor=#77B9A0;strokeWidth=1.2;fontColor=#25644F;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="maintenance">
+          <mxGeometry as="geometry" x="50" y="340" width="390" height="60" />
+        </mxCell>
+        <mxCell id="task-flow-0" source="plan" target="matching" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#77B9A0;strokeWidth=1.6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="task-flow-1" source="matching" target="execution" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#77B9A0;strokeWidth=1.6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="task-flow-2" source="execution" target="history" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#77B9A0;strokeWidth=1.6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="improvement" value="04   持续管理与改进" style="swimlane;horizontal=1;startSize=46;rounded=1;arcSize=8;container=1;collapsible=0;pointerEvents=0;html=1;fillColor=#FFF5E2;swimlaneFillColor=#FFFFFF;strokeColor=#DBB26D;strokeWidth=1;fontColor=#8A6427;fontSize=18;fontStyle=1;align=left;spacingLeft=22;fontFamily=Microsoft YaHei;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="850" width="1200" height="130" />
+        </mxCell>
+        <mxCell id="renewal" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#8A6427;line-height:1.6&quot;&gt;继续教育与复审&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;依据履历与质量持续评价&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFF5E2;strokeColor=#DBB26D;strokeWidth=1.2;fontColor=#8A6427;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="improvement">
+          <mxGeometry as="geometry" x="860" y="60" width="280" height="50" />
+        </mxCell>
+        <mxCell id="change" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#8A6427;line-height:1.6&quot;&gt;资质变更&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;晋级 · 补训 · 降级 · 暂停&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFF5E2;strokeColor=#DBB26D;strokeWidth=1.2;fontColor=#8A6427;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="improvement">
+          <mxGeometry as="geometry" x="460" y="60" width="280" height="50" />
+        </mxCell>
+        <mxCell id="optimize" value="&lt;div style=&quot;font-size:18px;font-weight:600;color:#8A6427;line-height:1.6&quot;&gt;标准与内容优化&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#748197;line-height:1.6&quot;&gt;更新能力标准与培训内容&lt;/div&gt;" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FFF5E2;strokeColor=#DBB26D;strokeWidth=1.2;fontColor=#8A6427;fontSize=16;align=center;verticalAlign=middle;spacing=8;fontFamily=Microsoft YaHei;" vertex="1" parent="improvement">
+          <mxGeometry as="geometry" x="60" y="60" width="280" height="50" />
+        </mxCell>
+        <mxCell id="base-cert" source="foundation" target="learning" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#9BAABC;strokeWidth=1.6;exitX=0.25;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="400" y="280" />
+              <mxPoint x="345" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="base-task" source="foundation" target="plan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#9BAABC;strokeWidth=1.6;exitX=0.75;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1000" y="280" />
+              <mxPoint x="1055" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="profile-matching" source="profile" target="matching" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#88A5DE;strokeWidth=1.6;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="700" y="680" />
+              <mxPoint x="700" y="500" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="history-review" source="history" target="renewal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#DBB26D;strokeWidth=1.6;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="1055" y="800" />
+              <mxPoint x="1100" y="800" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="review-change" source="renewal" target="change" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#DBB26D;strokeWidth=1.6;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="change-optimize" source="change" target="optimize" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#DBB26D;strokeWidth=1.6;exitX=0;exitY=0.5;entryX=1;entryY=0.5;exitPerimeter=0;entryPerimeter=0;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="change-profile" source="change" target="profile" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#DBB26D;strokeWidth=1.6;exitX=0.5;exitY=0;entryX=0.5;entryY=1;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="700" y="800" />
+              <mxPoint x="345" y="800" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="optimize-learning" source="optimize" target="learning" style="edgeStyle=orthogonalEdgeStyle;rounded=1;arcSize=10;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=8;endFill=1;strokeColor=#DBB26D;strokeWidth=1.6;exitX=0;exitY=0.5;entryX=0;entryY=0.5;exitPerimeter=0;entryPerimeter=0;dashed=1;dashPattern=6 4;fontFamily=Microsoft YaHei;" edge="1" parent="1">
+          <mxGeometry as="geometry" relative="1">
+            <Array as="points">
+              <mxPoint x="50" y="935" />
+              <mxPoint x="50" y="410" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend" value="灰色：基础支撑　　蓝色：培训认证　　绿色：维护作业　　金色：持续改进　　实线：业务流转　　虚线：依据与反馈" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=12;fontColor=#65758C;fontStyle=0;fontFamily=Microsoft YaHei;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="160" y="995" width="1080" height="24" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

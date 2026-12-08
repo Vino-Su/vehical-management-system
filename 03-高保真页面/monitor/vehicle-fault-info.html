@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/fixed-table.css">
     <!--
-      页面用途：按次记录车辆主动上报的故障代码及整车、上装原始等级，不推断恢复和处置状态。
+      页面用途：按次展示车辆故障上报明细及对应的故障信息。
       核心功能：多条件筛选、复选与当前页全选、分页、按查询结果或选中记录导出。
       交互逻辑：查询和重置回到第一页；未选择记录时导出需二次确认；弹窗支持遮罩与 ESC 关闭。
     -->
@@ -24,10 +24,10 @@
         .date-range { flex-wrap: wrap; }
         .date-separator { color: var(--text-disabled); }
         .table-toolbar { display: flex; align-items: center; justify-content: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+        .fault-table { table-layout: fixed; }
         .fault-table th, .fault-table td { font-variant-numeric: tabular-nums; }
         .table-wrapper .fault-table th, .table-wrapper .fault-table td { text-align: center; }
         .fault-table .fault-code { color: #d4380d; font-family: var(--font-number); font-weight: 600; }
-        .fault-definition { max-width: 320px; }
         .empty-row td { height: 240px !important; text-align: center; }
         .empty-state { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-secondary); }
         .empty-mark { width: 52px; height: 38px; position: relative; border: 1px solid #d9d9d9; border-radius: 4px; background: #fafafa; }
@@ -121,23 +121,22 @@
                     <button class="btn" type="button" onclick="exportFaults()" title="导出车辆故障信息">导出</button>
                 </div>
 
-                <div class="table-wrapper fixed-table" id="faultTableWrapper" data-fixed-first="2" data-fixed-start="0" data-fixed-min-width="2190px" role="region" aria-label="故障上报记录，可横向滚动" tabindex="0">
+                <div class="table-wrapper fixed-table" id="faultTableWrapper" data-fixed-first="2" data-fixed-start="0" data-fixed-min-width="1616px" role="region" aria-label="故障上报记录，可横向滚动" tabindex="0">
                     <table class="fault-table" id="faultTable">
                         <thead>
                             <tr>
-                                <th class="col-center" style="width:56px"><input id="checkAll" type="checkbox" aria-label="全选当前页" onchange="toggleCurrentPage(this)"></th>
-                                <th class="col-center" style="width:196px">车架号</th>
-                                <th class="col-center" style="width:126px">车牌号</th>
-                                <th class="col-center" style="width:110px">网联编号</th>
-                                <th style="width:170px">所属项目</th>
-                                <th style="width:150px">车型</th>
-                                <th style="width:132px">故障系统</th>
-                                <th class="col-center" style="width:132px">故障码</th>
-                                <th style="width:330px">故障定义</th>
-                                <th style="width:148px" title="本次报文的整车原始等级，不代表单条故障严重程度">整车故障等级</th>
-                                <th style="width:148px" title="本次报文的上装原始等级，不代表单条故障严重程度">上装故障等级</th>
-                                <th class="col-center" style="width:184px">故障上报时间</th>
-                                <th class="col-center" style="width:184px">平台接收时间</th>
+                                <th scope="col" style="width:56px"><input id="checkAll" type="checkbox" aria-label="全选当前页" onchange="toggleCurrentPage(this)"></th>
+                                <th scope="col" data-field="vin" data-cell-class="ellipsis" style="width:176px">车架号</th>
+                                <th scope="col" data-field="iot" data-cell-class="num" style="width:96px">网联编号</th>
+                                <th scope="col" data-field="project" data-cell-class="ellipsis" style="width:132px">所属项目</th>
+                                <th scope="col" data-field="model" data-cell-class="ellipsis" style="width:128px">车型</th>
+                                <th scope="col" data-field="code" data-cell-class="fault-code ellipsis" style="width:112px">故障码</th>
+                                <th scope="col" data-field="faultPart" data-cell-class="ellipsis" style="width:112px">故障部件</th>
+                                <th scope="col" data-field="faultName" data-cell-class="ellipsis" style="width:216px">故障名称</th>
+                                <th scope="col" data-field="faultLevel" data-cell-class="num" style="width:96px">故障等级</th>
+                                <th scope="col" data-field="recoveryCondition" data-cell-class="ellipsis" style="width:140px">恢复条件</th>
+                                <th scope="col" data-field="reportTime" data-cell-class="num" style="width:176px">故障上报时间</th>
+                                <th scope="col" data-field="receiveTime" data-cell-class="num" style="width:176px">平台接收时间</th>
                             </tr>
                         </thead>
                         <tbody id="faultTableBody"></tbody>
@@ -170,7 +169,7 @@ Common.initLayout({
     headerOptions: { showProject: false }
 });
 
-// 交互演示数据，非厂家故障码字典。车型能力按参考表配置，系统来自上报字段，不按编码前缀推断。
+// 交互演示数据。车牌号与故障系统仍用于查询。
 const faultVehicles = [
     { vin: 'LSVAU2A39EN000001', plate: '京ADG090', iot: '14156', project: '鸠江项目', model: '麒麟-扫车' },
     { vin: 'LSVAU2A39EN000002', plate: '浙JAR6538', iot: '11527', project: '椒北街道', model: '独角兽' },
@@ -179,43 +178,44 @@ const faultVehicles = [
     { vin: 'LSVAU2A39EN000005', plate: '皖BDG667', iot: '14159', project: '鸠江江北项目', model: '浩克-洒水车' },
     { vin: 'LSVAU2A39EN000006', plate: '沪ADP520', iot: '11532', project: '嘉定研发', model: '麒麟-R3S' }
 ];
-// 等级仅为本次报文的整车/上装原值，不是各子系统或各故障码的等级；null 表示未提供。
+// 独角兽底盘故障码及其部件、名称、等级、恢复条件以用户提供的对照表为例。
 const faultRecords = [
-    { id: 1, vehicle: 0, system: '电池系统', code: 'BMS-P0A80', definition: '动力电池组容量衰减异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-15 09:42:28', receiveTime: '2026-09-15 09:42:30' },
-    { id: 2, vehicle: 0, system: '电池系统', code: 'BMS-P0A80', definition: '动力电池组容量衰减异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-15 09:42:18', receiveTime: '2026-09-15 09:42:20' },
-    { id: 3, vehicle: 1, system: '整车', code: 'VCU-U0100', definition: '整车控制器与动力系统通信中断', vehicleLevel: 3, bodyLevel: null, reportTime: '2026-09-15 09:18:36', receiveTime: '2026-09-15 09:18:40' },
-    { id: 4, vehicle: 2, system: '转向系统', code: 'EPS-C1001', definition: '转向扭矩传感器信号异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-15 08:56:04', receiveTime: '2026-09-15 08:56:06' },
-    { id: 5, vehicle: 3, system: '驱动系统', code: 'MOT-P0219', definition: '驱动电机控制器温度过高', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-15 08:23:51', receiveTime: '2026-09-15 08:23:54' },
-    { id: 6, vehicle: 0, system: '制动系统', code: 'EBS-C0040', definition: '制动压力传感器信号异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-14 17:48:22', receiveTime: '2026-09-14 17:48:24' },
-    { id: 7, vehicle: 5, system: '上装系统', code: 'UP-0001', definition: '上装控制器通信异常', vehicleLevel: 0, bodyLevel: 2, reportTime: '2026-09-14 16:35:47', receiveTime: '2026-09-14 16:35:50' },
-    { id: 8, vehicle: 1, system: '滚扫电机', code: 'ROLL-0002', definition: '滚扫电机过载', vehicleLevel: null, bodyLevel: 1, reportTime: '2026-09-14 15:09:13', receiveTime: '2026-09-14 15:09:15' },
-    { id: 9, vehicle: 3, system: '扫盘系统', code: 'SWP-0003', definition: '左扫盘电机转速异常', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-14 13:27:40', receiveTime: '2026-09-14 13:27:43' },
-    { id: 10, vehicle: 0, system: '风机电机', code: 'FAN-0004', definition: '风机电机过温', vehicleLevel: null, bodyLevel: 2, reportTime: '2026-09-14 11:14:08', receiveTime: '2026-09-14 11:14:11' },
-    { id: 11, vehicle: 4, system: '上装系统', code: 'UP-0005', definition: '上装控制器供电异常', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-13 18:52:29', receiveTime: '2026-09-13 18:52:32' },
-    { id: 12, vehicle: 2, system: '电池系统', code: 'BMS-P0AA6', definition: '高压系统绝缘电阻异常', vehicleLevel: 3, bodyLevel: null, reportTime: '2026-09-13 16:44:15', receiveTime: '2026-09-13 16:44:18' },
-    { id: 13, vehicle: 5, system: '扫盘系统', code: 'SWP-0003', definition: '左扫盘电机转速异常', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-13 14:20:06', receiveTime: '2026-09-13 14:20:08' },
-    { id: 14, vehicle: 3, system: '整车', code: 'VCU-P0606', definition: '整车控制器自检异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-13 10:05:38', receiveTime: '2026-09-13 10:05:40' },
-    { id: 15, vehicle: 1, system: '转向系统', code: 'EPS-C1012', definition: '转向执行器角度跟随偏差异常', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-12 17:36:42', receiveTime: '2026-09-12 17:36:45' },
-    { id: 16, vehicle: 4, system: '电池系统', code: 'BMS-P1A10', definition: '电池温度传感器信号异常', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-12 15:12:54', receiveTime: '2026-09-12 15:12:56' },
-    { id: 17, vehicle: 5, system: '制动系统', code: 'EBS-C0040', definition: '制动压力传感器信号异常', vehicleLevel: null, bodyLevel: null, reportTime: '2026-09-12 11:48:19', receiveTime: '2026-09-12 11:48:22' },
-    { id: 18, vehicle: 4, system: '驱动系统', code: 'MOT-P0A3C', definition: '驱动电机逆变器过温', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-11 16:30:11', receiveTime: '2026-09-11 16:30:13' },
-    { id: 19, vehicle: 1, system: '风机电机', code: 'FAN-0004', definition: '风机电机过温', vehicleLevel: 0, bodyLevel: 2, reportTime: '2026-09-11 14:06:33', receiveTime: '2026-09-11 14:06:36' },
-    { id: 20, vehicle: 2, system: '上装系统', code: 'UP-0099', definition: null, vehicleLevel: null, bodyLevel: null, reportTime: '2026-09-11 10:29:47', receiveTime: '2026-09-11 10:29:50' },
-    { id: 21, vehicle: 0, system: '上装系统', code: null, definition: null, vehicleLevel: null, bodyLevel: 2, reportTime: '2026-09-10 17:55:20', receiveTime: '2026-09-10 17:55:23' },
-    { id: 22, vehicle: 1, system: '滚扫电机', code: 'ROLL-0002', definition: '滚扫电机过载', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-10 13:18:09', receiveTime: '2026-09-10 13:18:12' },
-    { id: 23, vehicle: 5, system: '电池系统', code: 'BMS-P0A80', definition: '动力电池组容量衰减异常', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-09 16:42:57', receiveTime: '2026-09-09 16:43:00' },
-    { id: 24, vehicle: 3, system: '风机电机', code: 'FAN-0004', definition: '风机电机过温', vehicleLevel: null, bodyLevel: 1, reportTime: '2026-09-09 09:27:34', receiveTime: '2026-09-09 09:27:37' },
-    { id: 25, vehicle: 4, system: '整车', code: 'VCU-0099', definition: null, vehicleLevel: null, bodyLevel: null, reportTime: null, receiveTime: '2026-09-09 08:15:21' }
-].map(function (item) { return Object.assign({}, faultVehicles[item.vehicle], item); })
- .sort(function (a, b) { return (b.reportTime || '').localeCompare(a.reportTime || '') || (b.receiveTime || '').localeCompare(a.receiveTime || '') || b.id - a.id; });
+    { id: 26, vehicle: 1, system: '整车', code: '0x0100', faultPart: 'VCU', faultName: '绝缘严重故障', faultLevel: '5级', recoveryCondition: '阻值恢复后恢复', reportTime: '2026-09-15 09:50:16', receiveTime: '2026-09-15 09:50:19' },
+    { id: 27, vehicle: 1, system: '电池系统', code: '0x0201', faultPart: 'BMS', faultName: '放电单体高压', faultLevel: '5级', recoveryCondition: '恢复到正常阈值', reportTime: '2026-09-15 09:47:38', receiveTime: '2026-09-15 09:47:41' },
+    { id: 1, vehicle: 0, system: '电池系统', code: 'BMS-P0A80', faultPart: '动力电池组', faultName: '动力电池组容量衰减异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-15 09:42:28', receiveTime: '2026-09-15 09:42:30' },
+    { id: 2, vehicle: 0, system: '电池系统', code: 'BMS-P0A80', faultPart: '动力电池组', faultName: '动力电池组容量衰减异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-15 09:42:18', receiveTime: '2026-09-15 09:42:20' },
+    { id: 3, vehicle: 1, system: '整车', code: 'VCU-U0100', faultPart: 'VCU', faultName: '整车控制器与动力系统通信中断', vehicleLevel: 3, bodyLevel: null, reportTime: '2026-09-15 09:18:36', receiveTime: '2026-09-15 09:18:40' },
+    { id: 4, vehicle: 2, system: '转向系统', code: 'EPS-C1001', faultPart: '转向扭矩传感器', faultName: '转向扭矩传感器信号异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-15 08:56:04', receiveTime: '2026-09-15 08:56:06' },
+    { id: 5, vehicle: 3, system: '驱动系统', code: 'MOT-P0219', faultPart: '驱动电机控制器', faultName: '驱动电机控制器温度过高', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-15 08:23:51', receiveTime: '2026-09-15 08:23:54' },
+    { id: 6, vehicle: 0, system: '制动系统', code: 'EBS-C0040', faultPart: '制动压力传感器', faultName: '制动压力传感器信号异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-14 17:48:22', receiveTime: '2026-09-14 17:48:24' },
+    { id: 7, vehicle: 5, system: '上装系统', code: 'UP-0001', faultPart: '上装控制器', faultName: '上装控制器通信异常', vehicleLevel: 0, bodyLevel: 2, reportTime: '2026-09-14 16:35:47', receiveTime: '2026-09-14 16:35:50' },
+    { id: 8, vehicle: 1, system: '滚扫电机', code: 'ROLL-0002', faultPart: '滚扫电机', faultName: '滚扫电机过载', vehicleLevel: null, bodyLevel: 1, reportTime: '2026-09-14 15:09:13', receiveTime: '2026-09-14 15:09:15' },
+    { id: 9, vehicle: 3, system: '扫盘系统', code: 'SWP-0003', faultPart: '左扫盘电机', faultName: '左扫盘电机转速异常', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-14 13:27:40', receiveTime: '2026-09-14 13:27:43' },
+    { id: 10, vehicle: 0, system: '风机电机', code: 'FAN-0004', faultPart: '风机电机', faultName: '风机电机过温', vehicleLevel: null, bodyLevel: 2, reportTime: '2026-09-14 11:14:08', receiveTime: '2026-09-14 11:14:11' },
+    { id: 11, vehicle: 4, system: '上装系统', code: 'UP-0005', faultPart: '上装控制器', faultName: '上装控制器供电异常', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-13 18:52:29', receiveTime: '2026-09-13 18:52:32' },
+    { id: 12, vehicle: 2, system: '电池系统', code: 'BMS-P0AA6', faultPart: '高压系统', faultName: '高压系统绝缘电阻异常', vehicleLevel: 3, bodyLevel: null, reportTime: '2026-09-13 16:44:15', receiveTime: '2026-09-13 16:44:18' },
+    { id: 13, vehicle: 5, system: '扫盘系统', code: 'SWP-0003', faultPart: '左扫盘电机', faultName: '左扫盘电机转速异常', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-13 14:20:06', receiveTime: '2026-09-13 14:20:08' },
+    { id: 14, vehicle: 3, system: '整车', code: 'VCU-P0606', faultPart: 'VCU', faultName: '整车控制器自检异常', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-13 10:05:38', receiveTime: '2026-09-13 10:05:40' },
+    { id: 15, vehicle: 1, system: '转向系统', code: 'EPS-C1012', faultPart: '转向执行器', faultName: '转向执行器角度跟随偏差异常', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-12 17:36:42', receiveTime: '2026-09-12 17:36:45' },
+    { id: 16, vehicle: 4, system: '电池系统', code: 'BMS-P1A10', faultPart: '电池温度传感器', faultName: '电池温度传感器信号异常', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-12 15:12:54', receiveTime: '2026-09-12 15:12:56' },
+    { id: 17, vehicle: 5, system: '制动系统', code: 'EBS-C0040', faultPart: '制动压力传感器', faultName: '制动压力传感器信号异常', vehicleLevel: null, bodyLevel: null, reportTime: '2026-09-12 11:48:19', receiveTime: '2026-09-12 11:48:22' },
+    { id: 18, vehicle: 4, system: '驱动系统', code: 'MOT-P0A3C', faultPart: '驱动电机逆变器', faultName: '驱动电机逆变器过温', vehicleLevel: 2, bodyLevel: null, reportTime: '2026-09-11 16:30:11', receiveTime: '2026-09-11 16:30:13' },
+    { id: 19, vehicle: 1, system: '风机电机', code: 'FAN-0004', faultPart: '风机电机', faultName: '风机电机过温', vehicleLevel: 0, bodyLevel: 2, reportTime: '2026-09-11 14:06:33', receiveTime: '2026-09-11 14:06:36' },
+    { id: 20, vehicle: 2, system: '上装系统', code: 'UP-0099', vehicleLevel: null, bodyLevel: null, reportTime: '2026-09-11 10:29:47', receiveTime: '2026-09-11 10:29:50' },
+    { id: 21, vehicle: 0, system: '上装系统', code: null, vehicleLevel: null, bodyLevel: 2, reportTime: '2026-09-10 17:55:20', receiveTime: '2026-09-10 17:55:23' },
+    { id: 22, vehicle: 1, system: '滚扫电机', code: 'ROLL-0002', faultPart: '滚扫电机', faultName: '滚扫电机过载', vehicleLevel: 0, bodyLevel: 1, reportTime: '2026-09-10 13:18:09', receiveTime: '2026-09-10 13:18:12' },
+    { id: 23, vehicle: 5, system: '电池系统', code: 'BMS-P0A80', faultPart: '动力电池组', faultName: '动力电池组容量衰减异常', vehicleLevel: 1, bodyLevel: null, reportTime: '2026-09-09 16:42:57', receiveTime: '2026-09-09 16:43:00' },
+    { id: 24, vehicle: 3, system: '风机电机', code: 'FAN-0004', faultPart: '风机电机', faultName: '风机电机过温', vehicleLevel: null, bodyLevel: 1, reportTime: '2026-09-09 09:27:34', receiveTime: '2026-09-09 09:27:37' },
+    { id: 25, vehicle: 4, system: '整车', code: 'VCU-0099', vehicleLevel: null, bodyLevel: null, reportTime: null, receiveTime: '2026-09-09 08:15:21' }
+].map(function (item) {
+    return Object.assign({}, faultVehicles[item.vehicle], item);
+}).sort(function (a, b) {
+    return (b.reportTime || '').localeCompare(a.reportTime || '') || (b.receiveTime || '').localeCompare(a.receiveTime || '') || b.id - a.id;
+});
 
-const faultColumns = [
-    ['vin', '车架号', 'col-center ellipsis'], ['plate', '车牌号'], ['iot', '网联编号', 'col-center num'],
-    ['project', '所属项目', 'ellipsis'], ['model', '车型'], ['system', '故障系统'],
-    ['code', '故障码', 'col-center fault-code'], ['definition', '故障定义', 'fault-definition ellipsis'],
-    ['vehicleLevel', '整车故障等级', 'col-center num'], ['bodyLevel', '上装故障等级', 'col-center num'],
-    ['reportTime', '故障上报时间', 'col-center num'], ['receiveTime', '平台接收时间', 'col-center num']
-];
+const faultColumns = Array.from(document.querySelectorAll('#faultTable th[data-field]'), function (header) {
+    return { key: header.dataset.field, label: header.textContent.trim(), cellClass: header.dataset.cellClass };
+});
 
 function displayValue(value) {
     return value === null || value === undefined || String(value).trim() === '' ? '—' : String(value);
@@ -242,15 +242,15 @@ function renderTable() {
     const rows = currentPageRecords();
     const tbody = document.getElementById('faultTableBody');
     if (!rows.length) {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="13"><div class="empty-state"><span class="empty-mark" aria-hidden="true"></span><span class="empty-text">暂无符合条件的故障数据</span></div></td></tr>';
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="' + (faultColumns.length + 1) + '"><div class="empty-state"><span class="empty-mark" aria-hidden="true"></span><span class="empty-text">暂无符合条件的故障数据</span></div></td></tr>';
     } else {
         tbody.innerHTML = rows.map(function (item) {
             const checked = selectedIds.has(item.id);
             return '<tr' + (checked ? ' class="selected"' : '') + '>' +
                 '<td class="col-center"><input type="checkbox" aria-label="选择 ' + escapeHtml(item.vin) + '" data-id="' + item.id + '" ' + (checked ? 'checked' : '') + ' onchange="toggleRecord(' + item.id + ', this)"></td>' +
                 faultColumns.map(function (column) {
-                    const text = escapeHtml(displayValue(item[column[0]]));
-                    return '<td class="' + (column[2] || 'col-center') + '" title="' + text + '">' + text + '</td>';
+                    const text = escapeHtml(displayValue(item[column.key]));
+                    return '<td class="' + column.cellClass + '" title="' + text + '">' + text + '</td>';
                 }).join('') +
                 '</tr>';
         }).join('');
@@ -360,9 +360,9 @@ function downloadRecords(records, scopeText) {
     }
     exportCSV({
         filename: '车辆故障信息_' + new Date().toISOString().slice(0, 10) + '.csv',
-        headers: faultColumns.map(function (column) { return column[1]; }),
+        headers: faultColumns.map(function (column) { return column.label; }),
         rows: records.map(function (item) {
-            return faultColumns.map(function (column) { return displayValue(item[column[0]]); });
+            return faultColumns.map(function (column) { return displayValue(item[column.key]); });
         })
     });
     Common.showToast('已导出' + scopeText + '（共 ' + records.length + ' 条）', 'success');

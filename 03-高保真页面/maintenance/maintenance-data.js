@@ -1824,7 +1824,10 @@
   const legacyPlan={id:'plan-day-legacy',name:'麒麟清扫车日常维护计划',models:['麒麟清扫车'],preTrip:true,items:dayItems};
   tasks=[
     // 待开始：任务已生成，尚未开始执行，无结果与执行留痕。
+    task('WH202610180013',seeds[0],'week',v2,'2026-10-18','待开始'),
     task('WH202610170001',seeds[0],'day',v1,'2026-10-17','待开始'),
+    task('WH202610170014',seeds[0],'two-weeks',v1,'2026-10-17','待开始'),
+    task('WH202610170015',seeds[0],'month',v3,'2026-10-17','待开始'),
     // 已完成：全部检查通过，现场判定车辆可用；含核验记录与一次批量确认。
     task('WH202610170002',seeds[0],'day',v2,'2026-10-17','已完成',{
       who:'张强',role:'项目经理',started:'2026-10-17 07:05',completed:'2026-10-17 07:45',conclusion:'usable',
@@ -1864,6 +1867,8 @@
     }),
     // 已失效：日例保未在有效期内开始，任务失效且不可再次执行。
     task('WH202610160005',seeds[0],'day',v1,'2026-10-16','已失效'),
+    // 待开始：季度维护任务已生成，等待现场开始执行。
+    task('WH202610160016',seeds[0],'quarter',v2,'2026-10-16','待开始'),
     // 已完成：含两项异常已处置（其中一项无法执行）与报修单，现场判定车辆不可用。
     task('WH202610150006',seeds[0],'quarter',v1,'2026-10-15','已完成',{
       who:'李明',role:'安全员',started:'2026-10-16 14:30',completed:'2026-10-16 15:20',conclusion:'unusable',
@@ -1882,6 +1887,8 @@
               {action:'录入处置结果',note:'已提交备件申请，待到货后由售后更换。',measure:'维修',actor:'李明',at:'2026-10-16 15:10'}]}}
         ]}
     }),
+    // 待开始：三周维护任务已生成，等待现场开始执行。
+    task('WH202610150017',seeds[0],'three-weeks',v3,'2026-10-15','待开始'),
     // 逾期完成：逾期后完成执行，异常已处置并关联报修单，现场判定车辆不可用。
     task('WH202610140007',seeds[0],'two-days',v3,'2026-10-14','逾期完成',{
       who:'王芳',role:'安全员',started:'2026-10-17 08:40',completed:'2026-10-17 09:20',conclusion:'unusable',
@@ -1951,6 +1958,12 @@
   function validate(plan){
     const errors=[];
     if(!plan.name?.trim())errors.push('请填写计划名称');
+    const planModels=Array.isArray(plan.models)?plan.models:[];
+    if(!planModels.length)errors.push('请至少选择一个适用车型');
+    else if(planModels.some(x=>!models.includes(x)))errors.push('请选择有效的适用车型');
+    if(!['all','selected'].includes(plan.scope))errors.push('请选择有效的适用项目范围');
+    else if(plan.scope==='selected'&&(!Array.isArray(plan.projects)||!plan.projects.length))errors.push('请至少选择一个适用项目');
+    else if(plan.scope==='selected'&&plan.projects.some(x=>!projects.includes(x)))errors.push('请选择有效的适用项目');
     if(!Array.isArray(plan.items)||!plan.items.length)errors.push('请至少添加一个检查项');
     const groupNames=new Set(),groupIds=new Set();
     (plan.manualGroups||[]).forEach(g=>{const name=String(g.name||'').trim();if(!g.id||groupIds.has(g.id))errors.push('检查组标识重复或缺失');if(!name||groupNames.has(name))errors.push('检查组名称不能为空或重复');groupIds.add(g.id);groupNames.add(name);});
@@ -1970,15 +1983,19 @@
   }
   function readState(){
     const saved=localStorage.getItem(SPLIT_KEY);
-    if(saved!==null){const state=JSON.parse(saved);if(!Array.isArray(state.plans)||!Array.isArray(state.configs))throw new Error('维护数据格式异常，请恢复有效数据后重试');let changed=false;state.plans=state.plans.map(p=>{const next=normalizePlanArrangement(upgradeSource(clone(p)));if(next.sourceSheet!==p.sourceSheet)changed=true;if('version' in next||'versions' in next){delete next.version;delete next.versions;changed=true;}if(!Array.isArray(p.manualGroups)||next.items.some((x,i)=>x.checkStage!==p.items?.[i]?.checkStage||x.manualGroupId!==p.items?.[i]?.manualGroupId)){changed=true;}return next;});state.configs=state.configs.map(c=>{const next=clone(c);if('planVersion' in next||'planSnapshot' in next){delete next.planVersion;delete next.planSnapshot;changed=true;}return next;});if(changed)writeState(state);return state;}
+    if(saved!==null){const state=JSON.parse(saved);if(!Array.isArray(state.plans)||!Array.isArray(state.configs))throw new Error('维护数据格式异常，请恢复有效数据后重试');let changed=false;const configsByPlan=new Map(state.configs.map(c=>[c.planId,c]));state.plans=state.plans.map(p=>{const next=normalizePlanArrangement(upgradeSource(clone(p)));const hadScope=Array.isArray(next.models)||Array.isArray(next.projects)||Object.hasOwn(next,'scope');const legacyModel=next.model;if(!hadScope){const cfg=configsByPlan.get(next.id);if(cfg){next.models=clone(cfg.models||[]);next.scope=cfg.scope==='selected'?'selected':'all';next.projects=clone(cfg.projects||[]);}else{next.models=[];next.scope='selected';next.projects=[];}changed=true;}else{next.models=Array.isArray(next.models)?next.models:(legacyModel?[legacyModel]:[]);next.scope=next.scope==='selected'?'selected':'all';next.projects=Array.isArray(next.projects)?next.projects:[];}if('model' in next){delete next.model;changed=true;}if(next.sourceSheet!==p.sourceSheet)changed=true;if('version' in next||'versions' in next){delete next.version;delete next.versions;changed=true;}if(!Array.isArray(p.manualGroups)||next.items.some((x,i)=>x.checkStage!==p.items?.[i]?.checkStage||x.manualGroupId!==p.items?.[i]?.manualGroupId)){changed=true;}return next;});state.configs=state.configs.map(c=>{const next=clone(c);if('planVersion' in next||'planSnapshot' in next){delete next.planVersion;delete next.planSnapshot;changed=true;}return next;});if(changed)writeState(state);return state;}
     const raw=localStorage.getItem(KEY);
     const old=raw===null?clone(seeds):JSON.parse(raw);
     if(!Array.isArray(old))throw new Error('原维护计划数据格式异常，迁移已停止，原数据保留');
     const upgraded=old.map(p=>p.id==='plan-day'&&p.items?.length===dayItems.length&&p.items.every((x,i)=>Object.keys(dayItems[i]).every(k=>x[k]===dayItems[i][k]))?{...p,name:seeds[0].name,models:clone(seeds[0].models),items:clone(enrichX1Items(x1Items)),manualGroups:clone(x1ManualGroups),sourceFile:seeds[0].sourceFile,sourceSheet:seeds[0].sourceSheet,notes:seeds[0].notes}:p);
     const plans=upgraded.map(oldPlan=>{
       const p=normalizePlanArrangement(upgradeSource(clone(oldPlan)));
+      p.models=Array.isArray(p.models)?p.models:(p.model?[p.model]:[]);
+      p.scope=p.scope==='selected'?'selected':'all';
+      p.projects=Array.isArray(p.projects)?p.projects:[];
+      delete p.model;
       const status=validate(p).length?'draft':p.status==='disabled'?'disabled':'enabled';
-      ['models','model','scope','projects','exempt','noWork','preTrip','effectiveAt'].forEach(k=>delete p[k]);
+      ['exempt','noWork','preTrip','effectiveAt'].forEach(k=>delete p[k]);
       p.status=status;return p;
     });
     const configs=upgraded.map((p,i)=>{
@@ -1994,7 +2011,7 @@
     const state=readState(),p=cleanPlan(audit({...clone(plan),status:'draft'},null));
     state.plans.push(p);writeState(state);return clone(p);
   }
-  function cleanPlan(p){['models','model','scope','projects','exempt','noWork','preTrip','effectiveAt','version','versions'].forEach(k=>delete p[k]);normalizePlanArrangement(p);p.items=(p.items||[]).map(x=>({...x,tools:tagValues(x.tools),consumables:tagValues(x.consumables)}));return p;}
+  function cleanPlan(p){['model','exempt','noWork','preTrip','effectiveAt','version','versions'].forEach(k=>delete p[k]);normalizePlanArrangement(p);p.models=[...new Set((Array.isArray(p.models)?p.models:[]).filter(x=>models.includes(x)))];p.scope=p.scope==='selected'?'selected':'all';p.projects=p.scope==='selected'?[...new Set((Array.isArray(p.projects)?p.projects:[]).filter(x=>projects.includes(x)))]:[];p.items=(p.items||[]).map(x=>({...x,tools:tagValues(x.tools),consumables:tagValues(x.consumables)}));return p;}
   function save(plan){
     const errors=validate(plan);if(errors.length)throw new Error(errors.join('；'));
     const state=readState(),current=state.plans.find(p=>p.id===plan.id);

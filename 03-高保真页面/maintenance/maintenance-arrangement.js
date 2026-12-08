@@ -9,6 +9,18 @@
   const ordered=items=>[...items].sort((a,b)=>(a.groupOrder??0)-(b.groupOrder??0));
   const bucket=x=>x.checkStage==='manual'?'manual:'+(x.manualGroupId||'ungrouped'):'stage:'+(x.checkStage||'pending');
   const groupOptions=(plan,empty)=>'<option value="">'+empty+'</option>'+groups(plan).map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
+  // 示例视频：原型阶段仅校验 MP4 格式与 50MB 上限，文件留在当前会话，避免大文件写入本机存储。
+  const VIDEO_LIMIT=50*1024*1024;
+  const videoSession=new Map();
+  const videoSize=bytes=>bytes>=1024*1024?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';
+  function videoDialog(item) {
+    const overlay=document.createElement('div');overlay.className='modal-overlay video-modal';overlay.dataset.transient='1';
+    const url=videoSession.get(item.videoId);
+    overlay.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="videoTitle"><div class="modal-header"><h3 id="videoTitle">示例视频</h3><button class="modal-close" type="button" data-video-close aria-label="关闭">×</button></div><div class="modal-body"><div class="video-meta"><strong>${esc(item.name)}</strong><span>${esc(item.videoName)}</span><span class="muted">${videoSize(item.videoSize)}</span></div>${url?`<video class="example-video-player" controls autoplay playsinline preload="metadata" src="${esc(url)}"></video>`:'<div class="empty-state"><div>当前会话中未找到视频文件</div><div>原型阶段视频仅在本次会话内保存，刷新页面或跨页面后需重新上传。</div></div>'}</div><div class="modal-footer"><button class="btn" type="button" data-video-close>关闭</button></div></div>`;
+    overlay.querySelectorAll('[data-video-close]').forEach(button=>button.onclick=()=>Common.closeModal(overlay));
+    overlay.addEventListener('modal:close',()=>overlay.querySelector('video')?.pause());
+    document.body.append(overlay);Common.openModal(overlay);
+  }
 
   function groupDialog(plan,id,onDone) {
     const current=plan.manualGroups.find(g=>g.id===id);
@@ -34,8 +46,8 @@
   function list(plan,editable,onEdit,onSource) {
     plan.manualGroups=plan.manualGroups||[];
     const types=['日例保','短维保','中维保','长维保'].map(name=>({id:'type-'+name,name,cycles:store.cycles.filter(c=>c.type===name)}));
-    // 列宽按实际内容测算：短列贴合内容、表头不折行，部件/项目/标准/方法等长文本列留足换行空间，总宽收在 1600px 内避免横向滚动。
-    const columnWidths=editable?[44,60,120,130,200,200,88,230,88,190,130,80,200]:[60,120,130,200,200,88,230,88,190,130,80,76];
+    // 列宽按实际内容测算：短列贴合内容、表头不折行；新增“示例视频”列后压缩长文本列，详情页仍在1920宽度内完整展示。
+    const columnWidths=editable?[44,60,115,120,180,180,150,88,190,88,160,110,76,200]:[60,115,120,180,180,150,88,190,88,160,110,76,76];
     const columnMinWidth=columnWidths.reduce((sum,width)=>sum+width,0);
     let viewMode='cycle',active='all',groupMode='system',system='',keyword='',stage='',pendingOnly=false;
     const selected=new Set(),collapsed=new Set();let visible=[],shown=[],headingKeys=[];
@@ -66,22 +78,43 @@
     }
     const tagCell=value=>{const tags=store.tagValues(value);return tags.length?'<div class="item-tags">'+tags.map(x=>'<span class="item-tag">'+esc(x)+'</span>').join('')+'</div>':'—';};
     const groupName=x=>plan.manualGroups.find(g=>g.id===x.manualGroupId)?.name||'未分组';
+    function videoCell(x) {
+      if(!x.videoId)return editable?`<button type="button" class="video-upload" data-video-upload="${esc(x.id)}">＋ 上传视频</button><span class="video-limit">MP4，≤50MB</span>`:'—';
+      const head=`<div class="video-file-head"><button type="button" class="text-button" data-video-play="${esc(x.id)}">▶ 播放</button><span class="video-file-name" title="${esc(x.videoName)}">${esc(x.videoName)}</span></div>`;
+      return editable
+        ?`<div class="video-file">${head}<div class="video-file-foot"><span class="video-file-size">${videoSize(x.videoSize)}</span><span class="video-file-actions"><button type="button" class="text-button" data-video-replace="${esc(x.id)}">替换</button><button type="button" class="text-button danger" data-video-remove="${esc(x.id)}">移除</button></span></div></div>`
+        :`<div class="video-file">${head}<span class="video-file-size">${videoSize(x.videoSize)}</span></div>`;
+    }
+    const videoInput=document.createElement('input');videoInput.type='file';videoInput.accept='video/mp4,.mp4';videoInput.hidden=true;document.body.append(videoInput);
+    let videoTarget=null;
+    const pickVideo=id=>{videoTarget=id;videoInput.value='';videoInput.click();};
+    videoInput.onchange=()=>{
+      const file=videoInput.files?.[0],x=plan.items.find(i=>i.id===videoTarget);videoTarget=null;
+      if(!file||!x)return;
+      if(!/\.mp4$/i.test(file.name)||(file.type&&file.type!=='video/mp4')){videoInput.value='';Common.showToast('仅支持 MP4 格式的示例视频','error');return;}
+      if(file.size>VIDEO_LIMIT){videoInput.value='';Common.showToast('示例视频不能超过 50 MB','error');return;}
+      if(x.videoId&&videoSession.has(x.videoId))URL.revokeObjectURL(videoSession.get(x.videoId));
+      const videoId='video-'+store.uid();
+      videoSession.set(videoId,URL.createObjectURL(file));
+      x.videoId=videoId;x.videoName=file.name;x.videoSize=file.size;
+      videoInput.value='';render();Common.showToast('示例视频已上传，保存计划后生效','success');
+    };
     function row(x) {
       const cell=(v,label)=>v?esc(v):`<span class="missing-value">待补充${label}</span>`;
       const siblings=ordered(plan.items.filter(i=>bucket(i)===bucket(x))),index=siblings.findIndex(i=>i.id===x.id);
       const canSort=editable&&groupMode==='stage'&&isUnfiltered();
       const sort=canSort?`<span class="item-sort"><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="-1" aria-label="上移${esc(x.name)}" ${index===0?'disabled':''}>↑</button><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="1" aria-label="下移${esc(x.name)}" ${index===siblings.length-1?'disabled':''}>↓</button></span>`:'';
-      return `<tr data-item-row="${esc(x.id)}" class="${missing(x)?'item-incomplete':''}">${editable?`<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择${esc(x.name||'检查项')}" ${selected.has(x.id)?'checked':''}></td>`:''}<td class="num">${x.sourceNo||plan.items.indexOf(x)+1}</td><td><span class="stage-tag stage-${esc(x.checkStage||'pending')}">${esc(store.checkStageName(x.checkStage))}</span>${x.checkStage==='manual'?`<div class="item-group-caption">${esc(groupName(x))}</div>`:''}</td><td>${esc(x.system)}</td><td class="description-cell">${esc(x.part)}${x.partNumber?`<div class="part-number">件号：${esc(x.partNumber)}</div>`:''}</td><td class="description-cell">${cell(x.name,'项目')}</td><td><span class="tag tag-blue">${esc(store.cycles.find(c=>c.id===x.cycle)?.name||'—')}</span></td><td class="description-cell standard-cell">${cell(x.standard,'标准')}</td><td>${esc(x.actionType||'—')}</td><td class="description-cell">${esc(x.method||'—')}</td><td class="description-cell">${tagCell(x.tools)}</td><td class="description-cell">${tagCell(x.consumables)}</td><td class="item-actions"><span class="row-links">${sort}${editable?`<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>`:''}${x.sourceNo?`<button type="button" class="text-button" data-source="${esc(x.id)}">详情</button>`:editable?'':'—'}</span></td></tr>`;
+      return `<tr data-item-row="${esc(x.id)}" class="${missing(x)?'item-incomplete':''}">${editable?`<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择${esc(x.name||'检查项')}" ${selected.has(x.id)?'checked':''}></td>`:''}<td class="num">${x.sourceNo||plan.items.indexOf(x)+1}</td><td><span class="stage-tag stage-${esc(x.checkStage||'pending')}">${esc(store.checkStageName(x.checkStage))}</span>${x.checkStage==='manual'?`<div class="item-group-caption">${esc(groupName(x))}</div>`:''}</td><td>${esc(x.system)}</td><td class="description-cell">${esc(x.part)}${x.partNumber?`<div class="part-number">件号：${esc(x.partNumber)}</div>`:''}</td><td class="description-cell">${cell(x.name,'项目')}</td><td class="video-cell">${videoCell(x)}</td><td><span class="tag tag-blue">${esc(store.cycles.find(c=>c.id===x.cycle)?.name||'—')}</span></td><td class="description-cell standard-cell">${cell(x.standard,'标准')}</td><td>${esc(x.actionType||'—')}</td><td class="description-cell">${esc(x.method||'—')}</td><td class="description-cell">${tagCell(x.tools)}</td><td class="description-cell">${tagCell(x.consumables)}</td><td class="item-actions"><span class="row-links">${sort}${editable?`<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>`:''}${x.sourceNo?`<button type="button" class="text-button" data-source="${esc(x.id)}">详情</button>`:editable?'':'—'}</span></td></tr>`;
     }
     function heading(key,label,items,level=0,actions='',suffix='') {
       headingKeys.push(key);
-      return `<tr class="system-heading arrangement-heading level-${level}" data-heading="${esc(key)}"><td colspan="${editable?13:12}"><div class="arrangement-heading-inner"><button type="button" class="group-toggle" data-collapse="${esc(key)}" aria-expanded="${!collapsed.has(key)}"><span aria-hidden="true">${collapsed.has(key)?'▸':'▾'}</span>${esc(label)}<span class="muted">${items.length} 项${suffix}</span></button>${actions?'<div class="group-actions">'+actions+'</div>':''}</div></td></tr>`;
+      return `<tr class="system-heading arrangement-heading level-${level}" data-heading="${esc(key)}"><td colspan="${editable?14:13}"><div class="arrangement-heading-inner"><button type="button" class="group-toggle" data-collapse="${esc(key)}" aria-expanded="${!collapsed.has(key)}"><span aria-hidden="true">${collapsed.has(key)?'▸':'▾'}</span>${esc(label)}<span class="muted">${items.length} 项${suffix}</span></button>${actions?'<div class="group-actions">'+actions+'</div>':''}</div></td></tr>`;
     }
     function render() {
       const scroll=byId('itemsTable'),old={top:scroll.scrollTop,left:scroll.scrollLeft};
       byId('itemTotal').textContent=plan.items.length;
-      const configs=plan.id?store.configAll().filter(c=>c.planId===plan.id):[];
-      byId('planSummary').innerHTML=`<span>检查项：<strong class="num">${plan.items.length}</strong> 项</span><span>人工检查组：<strong class="num">${plan.manualGroups.length}</strong> 个</span><span>关联任务配置：<strong>${configs.length}</strong> 个</span>`;
+      const models=Array.isArray(plan.models)?plan.models:(plan.model?[plan.model]:[]);
+      byId('planSummary').innerHTML=`<span>适用车型：<strong>${esc(models.length?models.join('、'):'待完善')}</strong></span><span>检查项：<strong class="num">${plan.items.length}</strong> 项</span>`;
       byId('systemFilterOptions').innerHTML=store.getSystems().map(s=>`<option value="${esc(s)}"></option>`).join('');
       for(const [id,attribute,value] of [['viewModeTabs','viewMode',viewMode],['groupModeTabs','groupMode',groupMode]])byId(id).querySelectorAll('button').forEach(b=>{const yes=b.dataset[attribute]===value;b.classList.toggle('active',yes);b.setAttribute('aria-selected',String(yes));});
       const options=viewMode==='cycle'?[{id:'all',name:'全部'},...store.cycles]:[{id:'all',name:'全部类型'},...types];
@@ -109,13 +142,13 @@
             const actions=editable?`<button class="text-button" type="button" data-add-group="${esc(g.id)}">添加检查项</button><button class="text-button" type="button" data-assign-group="${esc(g.id)}">关联已有项</button><button class="text-button" type="button" data-rename-group="${esc(g.id)}">重命名</button><button class="text-button" type="button" data-move-group="${esc(g.id)}" data-direction="-1" ${!isUnfiltered()||index===0?'disabled':''}>上移</button><button class="text-button" type="button" data-move-group="${esc(g.id)}" data-direction="1" ${!isUnfiltered()||index===plan.manualGroups.length-1?'disabled':''}>下移</button><button class="text-button danger" type="button" data-dissolve-group="${esc(g.id)}">解散</button>`:'';
             body+=heading(child,g.name,members,1,actions,!isUnfiltered()?' / 组内共 '+total+' 项':'');
             addRows(child,members);
-            if(!members.length&&!collapsed.has(child))body+=`<tr class="arrangement-empty"><td colspan="${editable?13:12}">暂无检查项${editable?'，可添加检查项或关联已有项':''}</td></tr>`;
+            if(!members.length&&!collapsed.has(child))body+=`<tr class="arrangement-empty"><td colspan="${editable?14:13}">暂无检查项${editable?'，可添加检查项或关联已有项':''}</td></tr>`;
           }
           const ungrouped=items.filter(x=>!x.manualGroupId),child='manual:ungrouped';
           if(ungrouped.length||isUnfiltered()){body+=heading(child,'未分组',ungrouped,1);addRows(child,ungrouped);}
         }
       }
-      const table=`<div class="maintenance-table plan-items-table arrangement-table"><table style="min-width:${columnMinWidth}px"><colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup><thead><tr>${editable?'<th class="item-check-cell"><input type="checkbox" id="checkAllItems" aria-label="全选当前筛选下已展开检查项"></th>':''}<th>序号</th><th>检查环节 / 组</th><th>所属系统</th><th>检查部件</th><th class="description-cell">检查项目</th><th>检查周期</th><th class="description-cell">判定标准</th><th>动作类型</th><th class="description-cell">操作方法</th><th class="description-cell">使用工具</th><th class="description-cell">耗材</th><th class="item-actions">操作</th></tr></thead><tbody>${body}</tbody></table></div>`;
+      const table=`<div class="maintenance-table plan-items-table arrangement-table"><table style="min-width:${columnMinWidth}px"><colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup><thead><tr>${editable?'<th class="item-check-cell"><input type="checkbox" id="checkAllItems" aria-label="全选当前筛选下已展开检查项"></th>':''}<th>序号</th><th>检查环节 / 组</th><th>所属系统</th><th>检查部件</th><th class="description-cell">检查项目</th><th class="video-cell">示例视频</th><th>检查周期</th><th class="description-cell">判定标准</th><th>动作类型</th><th class="description-cell">操作方法</th><th class="description-cell">使用工具</th><th class="description-cell">耗材</th><th class="item-actions">操作</th></tr></thead><tbody>${body}</tbody></table></div>`;
       scroll.innerHTML=groupMode==='stage'||visible.length?table:'<div class="empty-state"><h3>暂无匹配的检查项</h3><div>请调整周期、环节、系统或关键词，或重置筛选条件。</div></div>';
       byId('itemRange').textContent=`筛选结果 ${visible.length} / 全部 ${plan.items.length} 项`;
       byId('itemsError').textContent=editable&&!plan.items.length?'请至少添加一个检查项':'';
@@ -153,7 +186,11 @@
       const b=e.target.closest('button');if(!b)return;
       if(b.dataset.collapse){const key=b.dataset.collapse;collapsed.has(key)?collapsed.delete(key):collapsed.add(key);render();}
       if(b.dataset.source)onSource?.(plan.items.find(x=>x.id===b.dataset.source));
+      if(b.dataset.videoPlay){const item=plan.items.find(x=>x.id===b.dataset.videoPlay);if(item)videoDialog(item);}
       if(!editable)return;
+      if(b.dataset.videoUpload)pickVideo(b.dataset.videoUpload);
+      if(b.dataset.videoReplace)pickVideo(b.dataset.videoReplace);
+      if(b.dataset.videoRemove){const item=plan.items.find(x=>x.id===b.dataset.videoRemove);if(item)Common.confirm({title:'移除示例视频',content:`确认移除“${esc(item.videoName)}”？保存计划后生效。`,danger:true,onOk:()=>{const url=videoSession.get(item.videoId);if(url)URL.revokeObjectURL(url);videoSession.delete(item.videoId);delete item.videoId;delete item.videoName;delete item.videoSize;render();}});}
       if(b.dataset.editItem)onEdit(b.dataset.editItem);
       if(b.dataset.addStage!==undefined)onEdit(null,{checkStage:b.dataset.addStage});
       if(b.dataset.addGroup)onEdit(null,{checkStage:'manual',manualGroupId:b.dataset.addGroup});

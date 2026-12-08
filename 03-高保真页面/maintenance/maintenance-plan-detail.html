@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>维护计划详情 - 车辆管理系统</title><link rel="icon" href="data:,"><link rel="stylesheet" href="../components/common.css"><link rel="stylesheet" href="../components/fixed-table.css"><link rel="stylesheet" href="maintenance.css"></head>
-<!-- 页面用途：只读查看计划基本信息、按具体周期分组的检查项目与关联任务配置。 -->
+<!-- 页面用途：只读查看计划基本信息（含适用车型、适用项目）、按具体周期分组的检查项目与关联任务配置。 -->
 <body data-page="plan-detail"><div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="main-area"><div id="header"></div><main class="content plan-content"><section class="page-container plan-workspace" id="pageContent"><div class="detail-bar"><div class="plan-detail-heading"><div class="plan-title-line"><h2 id="planName">维护计划详情</h2><span id="planState"></span></div><div id="planSummary" class="plan-summary"></div></div><div class="inline-actions"><a class="btn" href="maintenance-plan-list.html">返回列表</a><button type="button" class="btn" id="togglePlan" hidden>启用</button><a class="btn btn-primary" id="editPlan" href="maintenance-plan-edit.html">编辑计划</a></div></div>
 <div class="plan-main"><div class="plan-tabs" role="tablist" aria-label="计划内容">
 <button type="button" role="tab" id="configTab" aria-selected="true" aria-controls="configPanel" tabindex="0">基本信息</button>

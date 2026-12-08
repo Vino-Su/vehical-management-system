@@ -5,6 +5,8 @@
   const byId = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const missing = x => ['system','part','name','standard'].some(key => !String(x[key] || '').trim()) || !store.cycles.some(c => c.id === x.cycle) || !store.checkStages.some(s => s.id === x.checkStage);
+  const planModels = p => Array.isArray(p.models) ? p.models : (p.model ? [p.model] : []);
+  const scopeText = p => p.scope === 'all' ? '全部项目' : ((p.projects || []).length ? p.projects.join('、') : '待完善');
   const partCell = x => `${esc(x.part)}${x.partNumber ? `<div class="part-number">件号：${esc(x.partNumber)}</div>` : ''}`;
   const tagCell = value => {const tags=store.tagValues(value);return tags.length?`<div class="item-tags">${tags.map(x=>`<span class="item-tag">${esc(x)}</span>`).join('')}</div>`:'—';};
 
@@ -53,8 +55,8 @@
 
   function summary(plan) {
     byId('itemTotal').textContent = plan.items.length;
-    const configs=plan.id?store.configAll().filter(x=>x.planId===plan.id):[];
-    byId('planSummary').innerHTML=`<span>检查项：<strong class="num">${plan.items.length}</strong> 项</span><span>关联任务配置：<strong>${configs.length}</strong> 个</span>`;
+    const models=planModels(plan);
+    byId('planSummary').innerHTML=`<span>适用车型：<strong>${esc(models.length?models.join('、'):'待完善')}</strong></span><span>检查项：<strong class="num">${plan.items.length}</strong> 项</span>`;
   }
 
   function sourceDialog(x) {
@@ -88,7 +90,7 @@
     if(!p){byId('pageContent').innerHTML='<div class="empty-state"><h3>未找到维护计划</h3><a class="btn" href="maintenance-plan-list.html">返回列表</a></div>';return;}
     byId('planName').textContent=p.name;byId('editPlan').href='maintenance-plan-edit.html?id='+encodeURIComponent(p.id);
     const cells=values=>values.map(([label,value,span='',numeric=false])=>`<div class="plan-description-item ${span}"><dt>${esc(label)}</dt><dd${numeric?' class="num"':''}>${esc(value||'—')}</dd></div>`).join('');
-    byId('planInfo').innerHTML=cells([['计划名称',p.name,'wide'],['计划状态',MaintenanceLifecycle.label(p)],['检查项数',p.items.length+' 项','',true],['创建人',p.createdBy],['创建时间',p.createdAt,'',true],['更新人',p.updatedBy],['更新时间',p.updatedAt,'',true],['备注',p.notes,'full']]);
+    byId('planInfo').innerHTML=cells([['计划名称',p.name,'wide'],['计划状态',MaintenanceLifecycle.label(p)],['适用车型',planModels(p).join('、')||'待完善','full'],['适用项目',scopeText(p),'full'],['检查项数',p.items.length+' 项','',true],['创建人',p.createdBy],['创建时间',p.createdAt,'',true],['更新人',p.updatedBy],['更新时间',p.updatedAt,'',true],['备注',p.notes,'full']]);
     byId('editPlan').textContent=p.status==='draft'?'继续完善':'编辑计划';
     byId('planState').innerHTML=`<span class="tag tag-${p.status==='enabled'?'green':p.status==='draft'?'orange':'default'}">${esc(MaintenanceLifecycle.label(p))}</span>`;
     const toggle=byId('togglePlan');toggle.hidden=p.status==='draft';toggle.textContent=p.status==='enabled'?'停用':'恢复可用';toggle.onclick=()=>MaintenanceLifecycle[p.status==='enabled'?'disable':'enable'](p.id,()=>location.reload());
@@ -100,17 +102,35 @@
 
   function edit() {
     const context=init();if(!context)return;
-    const current=context.plan,state=store.clone(current||{id:null,name:'',items:[],manualGroups:[],notes:''});
+    const current=context.plan,state=store.clone(current||{id:null,name:'',models:[],scope:'all',projects:[],items:[],manualGroups:[],notes:''});
     state.manualGroups=state.manualGroups||[];
+    state.models=planModels(state);
+    state.scope=state.scope==='selected'?'selected':'all';
+    state.projects=Array.isArray(state.projects)?state.projects:[];
     const activate=tabs();activate('configTab');
     byId('editorTitle').textContent=current?'编辑维护计划':'新增维护计划';
     byId('backEditor').textContent=current?'返回详情':'返回列表';
     if(current)byId('planState').innerHTML=`<span class="tag tag-${current.status==='enabled'?'green':current.status==='draft'?'orange':'default'}">${esc(MaintenanceLifecycle.label(current))}</span>`;
     byId('saveDraft').hidden=!!current;
-    byId('saveHint').textContent=current?'修改后直接更新当前维护计划；已生成任务保留原检查内容。':'草稿仅要求计划名称；正常保存后可被任务配置关联。';
+    byId('saveHint').textContent=current?'修改后直接更新当前维护计划；已生成任务保留原检查内容。':'草稿仅要求计划名称；正式保存前请补全适用车型与适用项目。';
     byId('plan-name').value=state.name;byId('plan-notes').value=state.notes;
     byId('plan-name').oninput=event=>state.name=event.target.value;
     byId('plan-notes').oninput=event=>state.notes=event.target.value;
+    const modelSelect=SearchSelect.init({container:'#planModelSelect',multiple:true,placeholder:'搜索并选择车型',items:store.models.map(x=>({value:x,label:x})),getValue:x=>x.value,getLabel:x=>x.label,matchText:x=>x.label,onChange:v=>{state.models=v;byId('planModelError').textContent='';}});
+    modelSelect.setValues(state.models);
+    byId('planModelSelect').querySelector('input')?.setAttribute('aria-labelledby','planModelLabel');
+    const ALL_PROJECTS='__all__';
+    const projectSelect=SearchSelect.init({container:'#planProjectSelect',multiple:true,placeholder:'搜索并选择项目',items:[{value:ALL_PROJECTS,label:'全部项目'},...store.projects.map(x=>({value:x,label:x}))],getValue:x=>x.value,getLabel:x=>x.label,matchText:x=>x.label,onChange:(values,items,meta)=>{
+      let next=values.slice();
+      if((meta?.added||[]).includes(ALL_PROJECTS))next=[ALL_PROJECTS];
+      else if(next.includes(ALL_PROJECTS)&&next.length>1)next=next.filter(x=>x!==ALL_PROJECTS);
+      state.scope=next.includes(ALL_PROJECTS)?'all':'selected';state.projects=next.includes(ALL_PROJECTS)?[]:next;
+      if(JSON.stringify(next)!==JSON.stringify(values))projectSelect.setValues(next);
+      byId('planProjectError').textContent='';
+    }});
+    projectSelect.setValues(state.scope==='all'?[ALL_PROJECTS]:state.projects);
+    byId('planProjectSelect').querySelector('input')?.setAttribute('aria-labelledby','planProjectLabel');
+    const syncScope=()=>{state.models=modelSelect.getValues();const values=projectSelect.getValues();state.scope=values.includes(ALL_PROJECTS)?'all':'selected';state.projects=state.scope==='all'?[]:values;};
 
     let editingId=null;
     const groupInput=byId('item-group');
@@ -195,18 +215,27 @@
     const cancel=()=>Common.confirm({title:'放弃本次修改？',content:'确认后将放弃未保存的计划内容和检查项。',okText:'放弃修改',onOk:()=>location.href=current?'maintenance-plan-detail.html?id='+encodeURIComponent(current.id):'maintenance-plan-list.html'});
     byId('backEditor').onclick=cancel;byId('cancelEditor').onclick=cancel;
     byId('saveDraft').onclick=()=>{
-      state.name=byId('plan-name').value.trim();state.notes=byId('plan-notes').value.trim();
+      state.name=byId('plan-name').value.trim();state.notes=byId('plan-notes').value.trim();syncScope();
+      byId('planModelError').textContent='';byId('planProjectError').textContent='';
       if(!state.name){activate('configTab');byId('nameError').textContent='保存草稿前请填写计划名称';byId('plan-name').focus();return;}
       try{const saved=store.saveDraft(state);Common.showToast('草稿已保存，不生成任务','success');location.href='maintenance-plan-detail.html?id='+encodeURIComponent(saved.id);}catch(error){byId('planErrors').textContent=error.message;byId('planErrors').focus();}
     };
     byId('planForm').onsubmit=event=>{
-      event.preventDefault();state.name=byId('plan-name').value.trim();state.notes=byId('plan-notes').value.trim();
+      event.preventDefault();state.name=byId('plan-name').value.trim();state.notes=byId('plan-notes').value.trim();syncScope();
       const errors=store.validate(state), firstMissing=state.items.find(missing), duplicateKeys=new Set();
       const duplicate=state.items.find(x=>{const key=store.itemKey(x);if(duplicateKeys.has(key))return true;duplicateKeys.add(key);return false;});
+      const modelsMissing=!state.models.length, projectsMissing=state.scope==='selected'&&!state.projects.length;
       byId('nameError').textContent=state.name?'':'请填写计划名称';
+      byId('planModelError').textContent=modelsMissing?'请至少选择一个适用车型':'';
+      byId('planProjectError').textContent=projectsMissing?'请至少选择一个适用项目':'';
       byId('planErrors').innerHTML=errors.map(x=>`<div>${esc(x)}</div>`).join('');
       if(errors.length){
-        if(!state.name){activate('configTab');byId('plan-name').focus();}
+        if(!state.name||modelsMissing||projectsMissing){
+          activate('configTab');
+          if(!state.name)byId('plan-name').focus();
+          else if(modelsMissing)byId('planModelSelect').querySelector('input')?.focus();
+          else byId('planProjectSelect').querySelector('input')?.focus();
+        }
         else {activate('itemsTab');if(firstMissing||duplicate)list.locate((firstMissing||duplicate).id);byId('planErrors').focus();}
         return;
       }
