@@ -4,7 +4,7 @@
  */
 const Common = {
   // ===== 导航配置（严格按 01-需求文档/页面框架.md 的三级结构） =====
-  // 顶部为一级模块，侧栏展示该模块的二级和三级菜单；disabled 表示页面尚未实现。
+  // 顶部为一级模块，侧栏展示该模块的二级和三级菜单；disabled 表示页面尚未实现，hidden 表示入口隐藏但页面文件保留。
   menuConfig: [
     { id: 'vehicle', label: '车辆管理', symbol: '车', groups: [
       { label: '车辆管理', symbol: '车', items: [
@@ -48,8 +48,8 @@ const Common = {
       ]},
       { label: '日常维护管理', symbol: '日', items: [
         { label: '整体维护计划', id: 'maintenance-plan', href: 'maintenance/maintenance-plan-list.html' },
-        { label: '维护任务配置', id: 'maintenance-config', href: 'maintenance/maintenance-task-config-list.html' },
-        { label: '维护任务台账', id: 'maintenance-task', href: 'maintenance/maintenance-task-list.html' },
+        { label: '维护任务配置', id: 'maintenance-config', href: 'maintenance/maintenance-task-config-list.html', hidden: true },
+        { label: '维护任务台账', id: 'maintenance-task', href: 'maintenance/maintenance-task-list.html', hidden: true },
       ]},
       { label: '保养管理', symbol: '保', items: [
         { label: '保养任务清单', id: 'maintain-task', disabled: true },
@@ -177,7 +177,7 @@ const Common = {
     const module = this.menuConfig.find(item => item.id === moduleId);
     if (!module) return null;
     for (const group of module.groups) {
-      const item = group.items.find(menuItem => !menuItem.disabled && menuItem.href);
+      const item = group.items.find(menuItem => !menuItem.disabled && !menuItem.hidden && menuItem.href);
       if (item) return item;
     }
     return null;
@@ -198,6 +198,7 @@ const Common = {
       html += `<button class="side-group-toggle" type="button" onclick="Common.toggleMenuGroup(this)" title="${group.label}"><span class="side-group-symbol">${group.symbol}</span><span class="side-group-label">${group.label}</span><span class="group-arrow">⌄</span></button>`;
       html += '<div class="side-group-items">';
       group.items.forEach(item => {
+        if (item.hidden) return;
         const isDisabled = item.disabled;
         const cls = ['side-menu-item', item.id === activeMenuId ? 'active' : '', isDisabled ? 'disabled' : ''].filter(Boolean).join(' ');
         const href = !isDisabled && item.href ? (this._basePath + item.href) : 'javascript:;';
