@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="../components/fixed-table.css">
     <!--
       车辆建档 - 新增页
-      页面用途：录入车辆档案信息（基础/归属/证照/车型/整车/底盘/发动机/上装/硬件/软件/摄像头/功能配置/标签等分组）
+      页面用途：录入车辆档案信息（基础/归属/证照/车型/整车与部件参数/硬件/软件/摄像头/功能配置/标签等分组）
       核心功能：分组表单（标签左置外置）、照片与铭牌上传、多组动态表格增删行、提交校验与错误提示
       交互逻辑：底部固定操作栏（取消/确定）；校验失败在控件下方显示红色错误文字；保存成功 Toast 后返回列表页
     -->
@@ -26,6 +26,18 @@
         }
         /* 两列表单栅格内由 grid gap 控制间距，避免与 .form-row 的下边距叠加（表单项垂直间距 16px） */
         .form-grid .form-row { margin-bottom: 0; }
+        /* 合并分组内的二级标题：整车 / 底盘 / 主发动机 / 副发动机 / 变速箱 / 上装 */
+        .form-subsection { margin-bottom: 24px; }
+        .form-subsection:last-child { margin-bottom: 0; }
+        .form-subsection-title {
+            display: flex; align-items: center; gap: 8px;
+            margin-bottom: 16px; color: var(--text-primary);
+            font-size: 14px; font-weight: 600; line-height: 22px;
+        }
+        .form-subsection-title::before {
+            content: ''; display: inline-block; width: 3px; height: 12px;
+            border-radius: 1px; background: var(--primary); opacity: .65;
+        }
         /* 辅助提示文字 12px（规范一.2 Body-Prompt） */
         .hint { font-size: 12px; color: var(--text-disabled); margin-top: 2px; }
         .radio-group { display: flex; align-items: center; gap: 20px; height: 32px; }
@@ -96,42 +108,7 @@
                             <div class="form-row"><label>出厂编号</label><div class="control"><input type="text" id="f_factory" placeholder="请输入出厂编号"></div></div>
                             <div class="form-row"><label><span class="required">*</span>是否为测试车</label><div class="control"><div class="radio-group"><label><input type="radio" name="isTest" value="1"> 是</label><label><input type="radio" name="isTest" value="0" checked> 否</label></div></div></div>
                             <div class="form-row"><label><span class="required">*</span>是否支持联网</label><div class="control"><div class="radio-group"><label><input type="radio" name="isNetwork" value="1" checked> 是</label><label><input type="radio" name="isNetwork" value="0"> 否</label></div></div></div>
-                            <div class="form-row"><label>网联编号</label><div class="control"><input type="text" id="f_iot" placeholder="请输入网联编号"></div></div>
-                        </div>
-                    </div>
-
-                    <!-- 归属信息 -->
-                    <div class="form-section">
-                        <div class="section-title">归属信息</div>
-                        <div class="form-grid">
-                            <div class="form-row"><label>所在城市</label><div class="control"><input type="text" id="f_city" placeholder="请输入所在城市"></div></div>
-                            <div class="form-row"><label><span class="required">*</span>归属项目</label><div class="control"><select id="f_project"><option value="">请选择</option><option>嘉定研发</option><option>椒北街道</option><option>经开东区项目</option><option>镜湖区项目</option><option>鸠江江北项目</option><option>鸠江开发区项目</option><option>鸠江项目</option><option>陵水项目</option></select></div></div>
-                            <div class="form-row"><label><span class="required">*</span>运营负责人</label><div class="control"><input type="text" id="f_operator" placeholder="请输入运营负责人"></div></div>
-                            <div class="form-row"><label><span class="required">*</span>资产来源</label><div class="control"><select id="f_source"><option value="">请选择</option><option>外购</option><option>租赁</option><option>融资租赁</option><option>借用</option><option>自研</option></select></div></div>
-                            <div class="form-row"><label><span class="required">*</span>资产分类</label><div class="control"><select id="f_class"><option value="">请选择</option><option>固定资产</option></select></div></div>
-                            <div class="form-row"><label>合同主体</label><div class="control"><select id="f_entity"><option value="">请选择</option><option>北京XXX科技有限公司</option><option>上海XXX信息技术有限公司</option></select></div></div>
-                            <div class="form-row"><label>固定资产编码</label><div class="control"><input type="text" id="f_asset_code" placeholder="请输入"></div></div>
-                            <div class="form-row"><label><span class="required">*</span>资产属性</label><div class="control"><select id="f_attr"><option value="">请选择</option><option>非机动车</option><option>运营车辆-电动</option><option>运营车辆-油动</option><option>运营车辆-气动</option><option>智能驾驶设备</option><option>运输设备</option><option>乘用车</option></select></div></div>
-                        </div>
-                    </div>
-
-                    <!-- 车辆照片 -->
-                    <div class="form-section">
-                        <div class="section-title">车辆照片</div>
-                        <div class="form-grid">
-                            <div class="form-row"><label>车辆正面</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row"><label>车头45°</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                        </div>
-                    </div>
-
-                    <!-- 行驶证信息 -->
-                    <div class="form-section">
-                        <div class="section-title">行驶证信息</div>
-                        <div class="form-grid">
-                            <div class="form-row"><label>行驶证正面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div><div class="hint">支持jpg/png，单文件不超过5MB</div></div></div>
-                            <div class="form-row"><label>行驶证背面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div><div class="hint">支持jpg/png，单文件不超过5MB</div></div></div>
-                            <div class="form-row"><label>注册日期</label><div class="control"><input type="date" id="f_reg_date"></div></div>
-                            <div class="form-row"><label>车龄</label><div class="control"><input type="text" id="f_car_age" readonly class="readonly" placeholder="根据注册日期自动计算，精确到月"></div></div>
+                            <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" id="f_iot" placeholder="请输入车辆编号"></div></div>
                         </div>
                     </div>
 
@@ -158,63 +135,91 @@
                         </div>
                     </div>
 
-                    <!-- 整车信息 -->
+                    <!-- 归属信息 -->
                     <div class="form-section">
-                        <div class="section-title">整车信息</div>
+                        <div class="section-title">归属信息</div>
                         <div class="form-grid">
-                            <div class="form-row form-row--wide"><label>整车铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row"><label>整车制造日期</label><div class="control"><input type="date" id="f_whole_date"></div></div>
+                            <div class="form-row"><label>所在城市</label><div class="control"><input type="text" id="f_city" placeholder="请输入所在城市"></div></div>
+                            <div class="form-row"><label>归属项目</label><div class="control"><select id="f_project"><option value="">请选择</option><option>嘉定研发</option><option>椒北街道</option><option>经开东区项目</option><option>镜湖区项目</option><option>鸠江江北项目</option><option>鸠江开发区项目</option><option>鸠江项目</option><option>陵水项目</option></select></div></div>
+                            <div class="form-row"><label>运营负责人</label><div class="control"><input type="text" id="f_operator" placeholder="请输入运营负责人"></div></div>
+                            <div class="form-row"><label>资产来源</label><div class="control"><select id="f_source"><option value="">请选择</option><option>外购</option><option>租赁</option><option>融资租赁</option><option>借用</option><option>自研</option></select></div></div>
+                            <div class="form-row"><label>资产分类</label><div class="control"><select id="f_class"><option value="">请选择</option><option>固定资产</option></select></div></div>
+                            <div class="form-row"><label>合同主体</label><div class="control"><select id="f_entity"><option value="">请选择</option><option>北京XXX科技有限公司</option><option>上海XXX信息技术有限公司</option></select></div></div>
+                            <div class="form-row"><label>固定资产编码</label><div class="control"><input type="text" id="f_asset_code" placeholder="请输入"></div></div>
+                            <div class="form-row"><label>资产属性</label><div class="control"><select id="f_attr"><option value="">请选择</option><option>非机动车</option><option>运营车辆-电动</option><option>运营车辆-油动</option><option>运营车辆-气动</option><option>智能驾驶设备</option><option>运输设备</option><option>乘用车</option></select></div></div>
                         </div>
                     </div>
 
-                    <!-- 底盘信息 -->
+                    <!-- 车辆照片 -->
                     <div class="form-section">
-                        <div class="section-title">底盘信息</div>
+                        <div class="section-title">车辆照片</div>
                         <div class="form-grid">
-                            <div class="form-row form-row--wide"><label>底盘铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row"><label>轮胎型号</label><div class="control"><input type="text" id="f_tire_model" placeholder="请输入轮胎型号"></div></div>
+                            <div class="form-row"><label>车辆正面</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                            <div class="form-row"><label>车头45°</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
                         </div>
                     </div>
 
-                    <!-- 主发动机信息 -->
+                    <!-- 行驶证信息 -->
                     <div class="form-section">
-                        <div class="section-title">主发动机信息</div>
-                        <div class="form-grid form-grid--full" style="max-width:400px">
-                            <div class="form-row form-row--wide"><label>主发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                        <div class="section-title">行驶证信息</div>
+                        <div class="form-grid">
+                            <div class="form-row"><label>行驶证正面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div><div class="hint">支持jpg/png，单文件不超过5MB</div></div></div>
+                            <div class="form-row"><label>行驶证背面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div><div class="hint">支持jpg/png，单文件不超过5MB</div></div></div>
+                            <div class="form-row"><label>注册日期</label><div class="control"><input type="date" id="f_reg_date"></div></div>
+                            <div class="form-row"><label>车龄</label><div class="control"><input type="text" id="f_car_age" readonly class="readonly" placeholder="根据注册日期自动计算，精确到月"></div></div>
                         </div>
                     </div>
 
-                    <!-- 副发动机信息 -->
+                    <!-- 整车与部件参数（原整车/底盘/主发动机/副发动机/变速箱/上装 6 个分组合并） -->
                     <div class="form-section">
-                        <div class="section-title">副发动机信息</div>
-                        <div class="form-grid">
-                            <div class="form-row form-row--wide"><label>副发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row"><label>副发动机厂家</label><div class="control"><input type="text" id="f_sub_eng_mfr" placeholder="请输入副发动机厂家"></div></div>
-                            <div class="form-row"><label>副发动机型号</label><div class="control"><input type="text" id="f_sub_eng_model" placeholder="请输入副发动机型号"></div></div>
-                            <div class="form-row form-row--wide"><label>副发动机功率（KW）</label><div class="control"><input type="number" id="f_sub_eng_power" placeholder="请输入功率" min="0"></div></div>
+                        <div class="section-title">整车与部件参数</div>
+                        <div class="form-subsection">
+                            <div class="form-subsection-title">整车</div>
+                            <div class="form-grid">
+                                <div class="form-row form-row--wide"><label>整车铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                                <div class="form-row"><label>整车制造日期</label><div class="control"><input type="date" id="f_whole_date"></div></div>
+                            </div>
                         </div>
-                    </div>
-
-                    <!-- 变速箱信息 -->
-                    <div class="form-section">
-                        <div class="section-title">变速箱信息</div>
-                        <div class="form-grid">
-                            <div class="form-row"><label>变速箱铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row"><label>变速箱厂家</label><div class="control"><input type="text" id="f_gear_mfr" placeholder="请输入变速箱厂家"></div></div>
-                            <div class="form-row"><label>变速箱型号</label><div class="control"><input type="text" id="f_gear_model" placeholder="请输入变速箱型号"></div></div>
+                        <div class="form-subsection">
+                            <div class="form-subsection-title">底盘</div>
+                            <div class="form-grid">
+                                <div class="form-row form-row--wide"><label>底盘铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                                <div class="form-row"><label>轮胎型号</label><div class="control"><input type="text" id="f_tire_model" placeholder="请输入轮胎型号"></div></div>
+                            </div>
                         </div>
-                    </div>
-
-                    <!-- 上装信息 -->
-                    <div class="form-section">
-                        <div class="section-title">上装信息</div>
-                        <div class="form-grid">
-                            <div class="form-row"><label>风机铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row"><label>风机型号/厂家</label><div class="control"><input type="text" id="f_fan_model" placeholder="请输入风机型号/厂家"></div></div>
-                            <div class="form-row"><label>高压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row form-row--wide"><label>高压水泵型号/厂家</label><div class="control"><input type="text" id="f_hp_pump" placeholder="请输入高压水泵型号/厂家"></div></div>
-                            <div class="form-row"><label>低压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-                            <div class="form-row form-row--wide"><label>低压水泵型号/厂家</label><div class="control"><input type="text" id="f_lp_pump" placeholder="请输入低压水泵型号/厂家"></div></div>
+                        <div class="form-subsection">
+                            <div class="form-subsection-title">主发动机</div>
+                            <div class="form-grid">
+                                <div class="form-row form-row--wide"><label>主发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                            </div>
+                        </div>
+                        <div class="form-subsection">
+                            <div class="form-subsection-title">副发动机</div>
+                            <div class="form-grid">
+                                <div class="form-row form-row--wide"><label>副发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                                <div class="form-row"><label>副发动机厂家</label><div class="control"><input type="text" id="f_sub_eng_mfr" placeholder="请输入副发动机厂家"></div></div>
+                                <div class="form-row"><label>副发动机型号</label><div class="control"><input type="text" id="f_sub_eng_model" placeholder="请输入副发动机型号"></div></div>
+                                <div class="form-row form-row--wide"><label>副发动机功率（KW）</label><div class="control"><input type="number" id="f_sub_eng_power" placeholder="请输入功率" min="0"></div></div>
+                            </div>
+                        </div>
+                        <div class="form-subsection">
+                            <div class="form-subsection-title">变速箱</div>
+                            <div class="form-grid">
+                                <div class="form-row"><label>变速箱铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                                <div class="form-row"><label>变速箱厂家</label><div class="control"><input type="text" id="f_gear_mfr" placeholder="请输入变速箱厂家"></div></div>
+                                <div class="form-row"><label>变速箱型号</label><div class="control"><input type="text" id="f_gear_model" placeholder="请输入变速箱型号"></div></div>
+                            </div>
+                        </div>
+                        <div class="form-subsection">
+                            <div class="form-subsection-title">上装</div>
+                            <div class="form-grid">
+                                <div class="form-row"><label>风机铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                                <div class="form-row"><label>风机型号/厂家</label><div class="control"><input type="text" id="f_fan_model" placeholder="请输入风机型号/厂家"></div></div>
+                                <div class="form-row"><label>高压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                                <div class="form-row form-row--wide"><label>高压水泵型号/厂家</label><div class="control"><input type="text" id="f_hp_pump" placeholder="请输入高压水泵型号/厂家"></div></div>
+                                <div class="form-row"><label>低压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+                                <div class="form-row form-row--wide"><label>低压水泵型号/厂家</label><div class="control"><input type="text" id="f_lp_pump" placeholder="请输入低压水泵型号/厂家"></div></div>
+                            </div>
                         </div>
                     </div>
 
@@ -445,8 +450,6 @@ function doSave() {
     const vinEl = document.getElementById('f_vin');
     const vin = vinEl.value.trim();
     if (!vin) { setFieldError(vinEl, '请输入车架号'); Common.showToast('请输入车架号', 'error'); vinEl.focus(); return; }
-    const projectEl = document.getElementById('f_project');
-    if (!projectEl.value) { setFieldError(projectEl, '请选择归属项目'); Common.showToast('请选择归属项目', 'error'); projectEl.focus(); return; }
     const modelEl = document.getElementById('f_model_name');
     if (!modelEl.value) { setFieldError(modelEl, '请选择车型名称'); Common.showToast('请选择车型名称', 'error'); modelEl.focus(); return; }
     const versionEl = document.getElementById('f_model_ver');
@@ -588,6 +591,23 @@ function syncRegisterTagProject() {
 }
 document.getElementById('f_project').addEventListener('change', syncRegisterTagProject);
 renderRegisterTagEditor();
+
+// ===== 车型别名选项：与车型管理别名字典保持一致（PRD 4.7）=====
+// 候选 = 字典 + 存量车型历史值 + 当前建档 mock 中出现的别名，保证自动填充的历史值可正常回显
+function renderAliasOptions() {
+    const select = document.getElementById('f_alias');
+    if (!select) return;
+    const current = select.value;
+    const values = ModelStore.aliasOptionsWithHistory();
+    registerModels.forEach(item => {
+        const value = item.model_alias ? String(item.model_alias).trim() : '';
+        if (value && !values.some(exist => exist.toLowerCase() === value.toLowerCase())) values.push(value);
+    });
+    select.replaceChildren(new Option('请选择', ''));
+    values.forEach(value => select.add(new Option(value, value)));
+    if (current) select.value = current;
+}
+renderAliasOptions();
 </script>
 </body>
 </html>

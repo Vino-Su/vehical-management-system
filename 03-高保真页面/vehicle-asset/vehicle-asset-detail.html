@@ -876,6 +876,94 @@
 .bom-table-wrapper th.col-center,.bom-table-wrapper td.col-center { text-align: center; }
 .table-wrapper th.col-right,     .table-wrapper td.col-right,
 .bom-table-wrapper th.col-right, .bom-table-wrapper td.col-right { text-align: right; }
+
+/* === 车辆档案分块编辑 === */
+.archive-block { margin-bottom: 28px; scroll-margin-top: 148px; }
+.archive-block-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color);
+}
+.archive-block-title {
+  display: flex; align-items: center; gap: 8px;
+  color: var(--text-primary); font-size: 15px; font-weight: 600;
+}
+.archive-block-title::before {
+  display: inline-block; width: 3px; height: 16px; border-radius: 2px;
+  background: var(--primary); content: "";
+}
+.archive-block-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; flex: 0 1 auto; }
+/* 规范二.2：主按钮与次按钮间距 12px（组内已含 8px gap，再补 4px） */
+.archive-block-actions .btn-primary { margin-left: 4px; }
+.archive-block.is-editing {
+  margin-left: -16px; margin-right: -16px; padding: 16px;
+  border: 1px solid #91caff; border-radius: var(--radius); background: #f7fbff;
+}
+.archive-block.is-editing .archive-block-head { border-bottom-color: #bae0ff; }
+.archive-block .form-grid { margin-bottom: 0; }
+.archive-block .form-row { margin-bottom: 0; }
+.archive-block .table-wrapper { margin-top: 0; }
+/* 合并分组内的二级标题：整车 / 底盘 / 主发动机 / 副发动机 / 变速箱 / 上装 */
+.archive-subsection { margin-top: 24px; }
+.archive-subsection:first-child { margin-top: 0; }
+.archive-subsection-title {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 14px; color: var(--text-primary);
+  font-size: 14px; font-weight: 600; line-height: 22px;
+}
+.archive-subsection-title::before {
+  content: ''; display: inline-block; width: 3px; height: 12px;
+  border-radius: 1px; background: var(--primary); opacity: .65;
+}
+.archive-subsection .info-grid { margin-bottom: 0; }
+.archive-row-actions { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.archive-row-actions .btn-primary { margin-left: 4px; }
+.archive-row-actions .btn-link { padding: 0; border: 0; background: transparent; font-size: 13px; }
+.archive-row-actions .link-danger { color: var(--error); }
+.archive-row-actions .link-danger:hover { color: #ff7875; }
+.inline-edit-row td { background: #f7fbff; }
+.inline-imsi-wrap { display: flex; flex-direction: column; gap: 2px; }
+.inline-imsi-wrap .hardware-sim-link { font-size: 11px; }
+.table-empty { padding: 24px 12px !important; color: var(--text-disabled); text-align: center; font-size: 13px; }
+.archive-block-tip { margin-top: 8px; color: var(--text-secondary); font-size: 12px; line-height: 18px; }
+
+/* === 车辆档案行编辑弹窗 === */
+.archive-row-modal { width: 800px; max-width: 90vw; }
+.archive-row-modal .modal-body { max-height: 60vh; }
+.archive-modal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+.archive-modal-grid .form-row { margin-bottom: 0; }
+.archive-modal-grid .form-row > label { flex: 0 0 96px; width: 96px; }
+.archive-modal-grid .form-row--full { grid-column: 1 / -1; }
+@media (max-width: 720px) {
+  .archive-modal-grid { grid-template-columns: 1fr; }
+  .archive-modal-grid .form-row--full { grid-column: auto; }
+}
+
+/* === 摄像头信息复制配置弹窗 === */
+.copy-camera-modal { width: 800px; max-width: 90vw; }
+.copy-camera-modal .modal-body { max-height: 62vh; overflow-y: auto; }
+.copy-camera-body { display: flex; flex-direction: column; gap: 16px; }
+.copy-camera-current { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-hover); color: var(--text-secondary); font-size: 13px; line-height: 20px; }
+.copy-camera-current strong { color: var(--text-primary); font-family: var(--font-number); font-weight: 600; }
+.copy-camera-search { position: relative; }
+.copy-camera-search input { width: 100%; height: 32px; padding: 0 32px 0 12px; border: 1px solid var(--border-color); border-radius: var(--radius); color: var(--text-primary); font-size: 14px; outline: none; }
+.copy-camera-search input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22, 119, 255, .1); }
+.copy-camera-clear { position: absolute; top: 50%; right: 8px; display: none; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: var(--text-disabled); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; transform: translateY(-50%); }
+.copy-camera-clear.is-visible { display: inline-flex; }
+.copy-camera-list-wrap { border: 1px solid var(--border-color); border-radius: var(--radius); overflow-x: auto; }
+.copy-camera-table { margin-bottom: 0; }
+.copy-camera-table thead th { padding: 10px 12px; }
+.copy-camera-table tbody td { padding: 10px 12px; }
+.copy-camera-table tbody tr { cursor: pointer; }
+.copy-camera-table tbody tr:hover { background: var(--bg-hover); }
+.copy-camera-table tbody tr.is-selected { background: #e6f4ff; }
+.copy-camera-table tbody tr.is-disabled { cursor: not-allowed; }
+.copy-camera-table tbody tr.is-disabled:hover { background: transparent; }
+.copy-camera-table tbody tr.is-disabled td { color: var(--text-disabled); }
+.copy-camera-empty-tip { color: var(--text-disabled); font-size: 12px; }
+.copy-camera-summary { min-height: 20px; color: var(--text-secondary); font-size: 13px; line-height: 20px; }
+.copy-camera-summary strong { color: var(--text-primary); font-family: var(--font-number); font-weight: 600; }
+.copy-camera-summary.is-selected { color: var(--primary); }
+.copy-camera-pagination { padding-top: 0; }
 </style>
 </head>
 <body>
@@ -1017,8 +1105,7 @@
               <div class="archive-directory-list" id="archiveDirectoryList"></div>
             </aside>
             <div class="archive-content">
-              <div id="basicViewMode"></div>
-              <div id="basicEditMode" style="display:none"></div>
+              <div id="archiveBlocks"></div>
             </div>
           </div>
         </div>
@@ -1375,12 +1462,12 @@
               <div class="control">
                 <select id="logFieldFilter">
                   <option value="">请选择</option>
-                  <option value="车辆状态">车辆状态</option>
+                  <option value="车辆资产状态">车辆资产状态</option>
                   <option value="归属项目">归属项目</option>
                   <option value="运营负责人">运营负责人</option>
                   <option value="资产来源">资产来源</option>
                   <option value="备注">备注</option>
-                  <option value="网联编号">网联编号</option>
+                  <option value="车辆编号">车辆编号</option>
                 </select>
               </div>
             </div>
@@ -1437,6 +1524,7 @@
 </div>
 
 <script src="../components/common.js"></script>
+<script src="../components/vehicle-model-store.js"></script>
 <script src="../components/export-component.js"></script>
 <script src="../components/pagination-component.js"></script>
 <script src="../components/filter-component.js"></script>
@@ -1467,7 +1555,7 @@ const vehicleData = {
   creator_id: 'U-1008', creator_name: '王强', created_at: '2025-03-15 10:30:00', create_type: '单个录入',
   updater_name: '王强', updated_at: '2025-05-20 10:15:00',
   asset_class: '固定资产', contract_entity: '北京XXX科技有限公司', fixed_asset_code: 'FA-2025-0001',
-  asset_attr: '运营车辆-电动', vehicle_status: '在库-正常使用',
+  asset_attr: '运营车辆-电动', asset_status: '在役',
   photo_front: true, photo_45: true,
   license_front: true, license_back: true, reg_date: '2025-03-15', car_age: '1年2个月',
   model_name: '麒麟清扫车', model_version: 'V1.0', model_code: 'QL-QJ01',
@@ -1497,6 +1585,76 @@ const vehicleData = {
   is_parallel: '否', max_speed: '', max_steer: '',
   labels: ['l1','l7','l10']
 };
+
+// ===== 摄像头信息复制配置：源车辆演示数据 =====
+// 与车辆资产列表保持同一批车辆口径；当前车辆在弹窗中动态排除。
+const COPY_CAMERA_PRESETS = {
+  full: {
+    cameras: [
+      ['前视摄像头', '1', '2', '8', '否', '30', '1920x1080', '高', '均支持'],
+      ['后视摄像头', '2', '2', '8', '否', '30', '1920x1080', '高', '均支持'],
+      ['左前侧视摄像头', '3', '1', '4', '否', '25', '1280x720', '中', '自动驾驶'],
+      ['右前侧视摄像头', '4', '1', '4', '否', '25', '1280x720', '中', '自动驾驶']
+    ],
+    images: [
+      ['前视摄像头', '1', '是', '80', '是', '90', '是', '85', '否', '—'],
+      ['后视摄像头', '2', '是', '75', '否', '—', '否', '—', '否', '—'],
+      ['左前侧视摄像头', '3', '是', '70', '是', '80', '否', '—', '是', '75'],
+      ['右前侧视摄像头', '4', '是', '70', '是', '80', '否', '—', '是', '75']
+    ]
+  },
+  standard: {
+    cameras: [
+      ['前视摄像头', '1', '2', '8', '否', '30', '1920x1080', '高', '均支持'],
+      ['后视摄像头', '2', '2', '8', '否', '30', '1920x1080', '高', '均支持']
+    ],
+    images: [
+      ['前视摄像头', '1', '是', '80', '是', '90', '是', '85', '否', '—'],
+      ['后视摄像头', '2', '是', '75', '否', '—', '否', '—', '否', '—']
+    ]
+  },
+  basic: {
+    cameras: [
+      ['前视摄像头', '1', '2', '8', '否', '30', '1920x1080', '高', '均支持']
+    ],
+    images: [
+      ['前视摄像头', '1', '是', '80', '是', '90', '是', '85', '否', '—']
+    ]
+  },
+  empty: { cameras: [], images: [] }
+};
+
+function makeCopyCameraVehicle(vin, iotCode, modelName, preset) {
+  const config = COPY_CAMERA_PRESETS[preset] || COPY_CAMERA_PRESETS.empty;
+  return {
+    vin,
+    iot_code: iotCode,
+    model_name: modelName,
+    cam_list: config.cameras.map(row => ({
+      name: row[0], tid: row[1], minbr: row[2], maxbr: row[3], fixed: row[4],
+      fps: row[5], res: row[6], pri: row[7], platform: row[8]
+    })),
+    cam_img_list: config.images.map(row => ({
+      name: row[0], tid: row[1], support_history: row[2], history_quality: row[3],
+      support_perception: row[4], perception_quality: row[5], support_cloud: row[6],
+      cloud_quality: row[7], support_vehicle: row[8], vehicle_quality: row[9]
+    }))
+  };
+}
+
+const copyCameraVehicles = [
+  makeCopyCameraVehicle('LSVAU2A39EN000002', '11527', '爱瑞特纯电动高压冲洗车', 'standard'),
+  makeCopyCameraVehicle('LSVAU2A39EN000003', '14158', '中联清洗车', 'full'),
+  makeCopyCameraVehicle('LSVAU2A39EN000004', '11530', '泰坦智能驾驶洒水车', 'basic'),
+  makeCopyCameraVehicle('LSVAU2A39EN000005', '14159', '三力洒水车', 'standard'),
+  makeCopyCameraVehicle('LSVAU2A39EN000006', '11532', '独角兽', 'full'),
+  makeCopyCameraVehicle('LSVAU2A39EN000007', '14160', '麒麟无人化扫地车', 'basic'),
+  makeCopyCameraVehicle('LSVAU2A39EN000008', '11535', '长城多用途货车', 'standard'),
+  makeCopyCameraVehicle('LSVAU2A39EN000009', '14161', '麒麟清扫车', 'full'),
+  makeCopyCameraVehicle('LSVAU2A39EN000010', '11538', '爱瑞特纯电动高压冲洗车', 'standard'),
+  makeCopyCameraVehicle('LSVAU2A39EN000011', '14162', '中联清洗车', 'basic'),
+  makeCopyCameraVehicle('LSVAU2A39EN000012', '11540', '三力洒水车', 'empty')
+];
 
 // ===== 标签数据（与标签管理模块保持一致） =====
 const labelGroups = [
@@ -1532,9 +1690,9 @@ function renderDetailTagEditor() {
 
 // ===== 状态标签映射 =====
 const statusTagMap = {
-  '在库-正常使用': 'tag-green', '在库-闲置留用': 'tag-blue', '在库-闲置可调出': 'tag-orange',
-  '在库-维修': 'tag-red', '在库-保养中': 'tag-orange', '在库-待报废': 'tag-default',
-  '待分配': 'tag-default', '已报废': 'tag-default', '已处置': 'tag-default'
+  '待分配': 'tag-purple', '待部署': 'tag-blue', '在役': 'tag-green',
+  '待报废': 'tag-orange', '已报废': 'tag-default', '待处置': 'tag-yellow',
+  '已处置': 'tag-default', '调拨中': 'tag-blue', '禁用': 'tag-red'
 };
 
 // ===== Tab切换 =====
@@ -1632,6 +1790,7 @@ function switchTab(tab) {
     return;
   }
   if (isEditing && tab !== currentTab) { Common.showToast('请先保存或取消编辑', 'error'); return; }
+  if (tab !== currentTab && getActiveArchiveEditor()) { guardArchiveEditor(() => switchTab(tab)); return; }
   currentTab = tab;
   document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
   document.querySelectorAll('.tab-item').forEach(el => el.classList.remove('active'));
@@ -1670,8 +1829,8 @@ function showBusinessUnavailable(name) {
 function updateEditButton() {
   const editBtn = document.getElementById('editBtn');
   if (editBtn) {
+    // 车辆档案 Tab 使用分块编辑，顶部不再提供整页「编辑」入口；售后信息 Tab 保持原统一编辑。
     if (isEditing) { editBtn.style.display = 'none'; }
-    else if (currentTab === 'archive') { editBtn.style.display = ''; }
     else if (currentTab === 'business' && currentBusinessTab === 'aftersales' && currentAfterSalesSubTab === 'warranty-info') { editBtn.style.display = ''; }
     else { editBtn.style.display = 'none'; }
   }
@@ -1931,7 +2090,7 @@ function renderVehicleGlobalInfo() {
       <div class="vehicle-global-main">
         <span class="vehicle-global-vin">${value(d.vin)}</span>
         <span class="vehicle-global-model">${value(d.model_name)}</span>
-        <span class="tag ${statusTagMap[d.vehicle_status] || 'tag-default'}">${value(d.vehicle_status)}</span>
+        <span class="tag ${statusTagMap[d.asset_status] || 'tag-default'}">${value(d.asset_status)}</span>
       </div>
       <div class="vehicle-global-meta">
         <span class="vehicle-global-value">${value(d.plate_no)}</span>
@@ -2025,23 +2184,16 @@ function applyLifecycleDateRange() {
   renderLifecycleEvents();
 }
 
-// 档案目录根据当前查看态/编辑态的实际分组自动生成，并同步滚动高亮。
+// 档案目录基于固定的 15 个分组块生成，单块编辑切换时仅重绘块内内容，不重建目录。
 let archiveDirectoryBound = false;
 function refreshArchiveDirectory() {
   const list = document.getElementById('archiveDirectoryList');
   if (!list) return;
-  const mode = document.getElementById('basicEditMode').style.display === 'none' ? document.getElementById('basicViewMode') : document.getElementById('basicEditMode');
-  const sections = Array.from(mode.querySelectorAll('.info-section, .form-section'));
-  sections.forEach((section, index) => {
-    const titleEl = section.querySelector('.info-section-title, .section-title');
+  const blocks = Array.from(document.querySelectorAll('#archiveBlocks .archive-block'));
+  list.innerHTML = blocks.map((block, index) => {
+    const titleEl = block.querySelector('.archive-block-title');
     const title = titleEl ? titleEl.textContent.trim() : `分组 ${index + 1}`;
-    section.id = mode.id + '-section-' + index;
-    section.classList.add('archive-section');
-  });
-  list.innerHTML = sections.map((section, index) => {
-    const titleEl = section.querySelector('.info-section-title, .section-title');
-    const title = titleEl ? titleEl.textContent.trim() : `分组 ${index + 1}`;
-    return `<button class="archive-directory-item${index === 0 ? ' active' : ''}" type="button" data-target="${section.id}" title="${escapeHtml(title)}">${escapeHtml(title)}</button>`;
+    return `<button class="archive-directory-item${index === 0 ? ' active' : ''}" type="button" data-target="${block.id}" title="${escapeHtml(title)}">${escapeHtml(title)}</button>`;
   }).join('');
   list.querySelectorAll('.archive-directory-item').forEach(item => item.addEventListener('click', () => {
     const target = document.getElementById(item.dataset.target);
@@ -2058,17 +2210,1413 @@ function refreshArchiveDirectory() {
 }
 
 function updateArchiveDirectoryActive() {
-  const mode = document.getElementById('basicEditMode').style.display === 'none' ? document.getElementById('basicViewMode') : document.getElementById('basicEditMode');
-  const sections = Array.from(mode.querySelectorAll('.archive-section'));
+  const sections = Array.from(document.querySelectorAll('#archiveBlocks .archive-block'));
   const list = document.getElementById('archiveDirectoryList');
   if (!sections.length || !list) return;
-  const threshold = 160;
+  const sticky = document.querySelector('.vehicle-detail-sticky');
+  const threshold = sticky ? sticky.getBoundingClientRect().bottom + 24 : 160;
   let active = sections[0];
   sections.forEach(section => { if (section.getBoundingClientRect().top <= threshold) active = section; });
   list.querySelectorAll('.archive-directory-item').forEach(item => item.classList.toggle('active', item.dataset.target === active.id));
 }
 
-// ===== 基础信息 - 查看态 =====
+// =====================================================================
+// 车辆档案分块编辑：每个信息分组独立查看/编辑/保存，表格分组支持行级维护
+// =====================================================================
+let archiveEditingKey = null;
+let archiveSnapshot = null;
+let archiveDirty = false;
+let inlineRowEditor = null;
+let inlineRowDirty = false;
+
+const ARCHIVE_BLOCK_DEFS = [
+  { key:'basic',     title:'车辆基础信息', kind:'form', view: basicViewHtml,     edit: basicEditHtml },
+  { key:'model',     title:'车型信息',     kind:'form', view: modelViewHtml,     edit: modelEditHtml },
+  { key:'ownership', title:'归属信息',     kind:'form', view: ownershipViewHtml, edit: ownershipEditHtml },
+  { key:'photos',    title:'车辆照片',     kind:'form', view: photosViewHtml,    edit: photosEditHtml },
+  { key:'license',   title:'行驶证信息',   kind:'form', view: licenseViewHtml,   edit: licenseEditHtml },
+  { key:'vehicleParams', title:'整车与部件参数', kind:'form', view: vehicleParamsViewHtml, edit: vehicleParamsEditHtml },
+  { key:'other',     title:'其他',         kind:'form', view: otherViewHtml,     edit: otherEditHtml },
+  { key:'hardware',  title:'硬件信息',     kind:'table', view: hardwareViewHtml },
+  { key:'software',  title:'软件信息',     kind:'table', view: softwareViewHtml },
+  { key:'camera',    title:'摄像头信息',   kind:'table', view: cameraViewHtml },
+  { key:'camImg',    title:'摄像头图片配置', kind:'table', view: camImgViewHtml },
+  { key:'function',  title:'车辆功能配置', kind:'form', view: functionViewHtml,  edit: functionEditHtml },
+  { key:'parallel',  title:'平行驾驶配置', kind:'form', view: parallelViewHtml,  edit: parallelEditHtml },
+  { key:'tags',      title:'车辆标签',     kind:'tags', view: tagsViewHtml,      edit: tagsEditHtml },
+  { key:'audit',     title:'档案维护信息', kind:'audit', view: auditViewHtml }
+];
+
+function getArchiveBlock(key) { return ARCHIVE_BLOCK_DEFS.find(block => block.key === key); }
+function archiveValue(value) { return escapeHtml(value || '—'); }
+function archiveUploaded(has) { return has ? '<span style="color:var(--primary);cursor:pointer">已上传</span>' : '<span style="color:var(--text-disabled)">—</span>'; }
+function archiveSel(value, options) { return options.map(option => `<option ${String(option) === String(value) ? 'selected' : ''}>${option}</option>`).join(''); }
+
+function renderArchiveBlocks() {
+  const host = document.getElementById('archiveBlocks');
+  if (!host) return;
+  host.innerHTML = ARCHIVE_BLOCK_DEFS.map(block => archiveBlockHtml(block)).join('');
+  refreshArchiveDirectory();
+}
+
+function archiveBlockHtml(block) {
+  const editing = archiveEditingKey === block.key;
+  const body = editing && block.edit ? block.edit() : block.view();
+  return `<section class="archive-block${editing ? ' is-editing' : ''}" id="archive-block-${block.key}">
+    <div class="archive-block-head">
+      <div class="archive-block-title">${block.title}</div>
+      <div class="archive-block-actions">${archiveBlockActions(block, editing)}</div>
+    </div>
+    ${body}
+  </section>`;
+}
+
+function archiveBlockActions(block, editing) {
+  if (block.kind === 'audit') return '';
+  if (block.kind === 'table') {
+    const addActions = {
+      hardware: '<button class="btn btn-sm" type="button" onclick="addHwRow()">＋ 新增</button>',
+      software: '<button class="btn btn-sm" type="button" onclick="addSwRow()">＋ 新增</button>',
+      camera: '<button class="btn btn-sm" type="button" onclick="openCopyCameraModal()">复制配置</button><button class="btn btn-sm" type="button" onclick="openCamRowModal(null)">＋ 新增</button>',
+      camImg: '<button class="btn btn-sm" type="button" onclick="openCamImgRowModal(null)">＋ 新增</button>'
+    };
+    return addActions[block.key] || '';
+  }
+  if (editing) {
+    return '<button class="btn btn-sm" type="button" onclick="cancelBlockEdit(\'' + block.key + '\')">取消</button>' +
+      '<button class="btn btn-primary btn-sm" type="button" onclick="saveBlockEdit(\'' + block.key + '\')">保存</button>';
+  }
+  return '<button class="btn btn-sm" type="button" onclick="enterBlockEdit(\'' + block.key + '\')">编辑</button>';
+}
+
+function renderArchiveBlock(key) {
+  const block = getArchiveBlock(key);
+  const host = document.getElementById('archive-block-' + key);
+  if (block && host) host.outerHTML = archiveBlockHtml(block);
+}
+
+// ===== 分块编辑状态 =====
+function getActiveArchiveEditor() {
+  if (archiveEditingKey) return { type: 'block', key: archiveEditingKey, dirty: archiveDirty };
+  if (inlineRowEditor) return { type: 'row', table: inlineRowEditor.table, dirty: inlineRowDirty };
+  return null;
+}
+
+function discardActiveArchiveEditor() {
+  if (archiveEditingKey) {
+    const key = archiveEditingKey;
+    archiveEditingKey = null;
+    archiveSnapshot = null;
+    archiveDirty = false;
+    renderArchiveBlock(key);
+  }
+  if (inlineRowEditor) {
+    const editor = inlineRowEditor;
+    if (editor.isNew) {
+      const list = editor.table === 'hw' ? vehicleData.hw_list : vehicleData.sw_list;
+      list.splice(editor.index, 1);
+    }
+    inlineRowEditor = null;
+    inlineRowDirty = false;
+    renderArchiveBlock(editor.table === 'hw' ? 'hardware' : 'software');
+  }
+}
+
+function guardArchiveEditor(action) {
+  const editor = getActiveArchiveEditor();
+  if (!editor) { action(); return; }
+  if (!editor.dirty) { discardActiveArchiveEditor(); action(); return; }
+  Common.confirm({
+    title: '提示',
+    content: '当前内容有未保存修改，是否放弃？',
+    okText: '放弃',
+    danger: true,
+    onOk: () => { discardActiveArchiveEditor(); action(); }
+  });
+}
+
+function enterBlockEdit(key) {
+  if (archiveEditingKey === key) return;
+  if (getActiveArchiveEditor()) { guardArchiveEditor(() => enterBlockEdit(key)); return; }
+  const block = getArchiveBlock(key);
+  if (!block || !block.edit) return;
+  archiveEditingKey = key;
+  archiveSnapshot = JSON.parse(JSON.stringify(vehicleData));
+  archiveDirty = false;
+  renderArchiveBlock(key);
+}
+
+function exitBlockEditor(key) {
+  archiveEditingKey = null;
+  archiveSnapshot = null;
+  archiveDirty = false;
+  if (key) renderArchiveBlock(key);
+}
+
+function cancelBlockEdit(key) {
+  if (!archiveDirty) { exitBlockEditor(key); return; }
+  Common.confirm({
+    title: '提示',
+    content: '当前分组有未保存修改，确认取消？',
+    okText: '确认取消',
+    onOk: () => exitBlockEditor(key)
+  });
+}
+
+function clearArchiveFieldError(row) {
+  if (!row) return;
+  row.classList.remove('has-error');
+  const tip = row.querySelector('.field-error');
+  if (tip) tip.remove();
+}
+
+function validateArchiveBlock(key) {
+  const host = document.getElementById('archive-block-' + key);
+  if (!host) return null;
+  let firstError = null;
+  host.querySelectorAll('.form-row[data-required]').forEach(row => {
+    clearArchiveFieldError(row);
+    const label = row.dataset.label || '';
+    const radio = row.querySelector('.control input[type="radio"]');
+    const control = row.querySelector('.control input:not([type="radio"]), .control select, .control textarea');
+    const empty = radio ? !row.querySelector('.control input[type="radio"]:checked') : !(control && control.value.trim());
+    if (empty) {
+      row.classList.add('has-error');
+      const tip = document.createElement('div');
+      tip.className = 'field-error';
+      const isPick = radio || (control && control.tagName === 'SELECT');
+      tip.textContent = (isPick ? '请选择' : '请输入') + label;
+      const wrap = row.querySelector('.control');
+      if (wrap) wrap.appendChild(tip);
+      if (!firstError) firstError = row;
+    }
+  });
+  return firstError;
+}
+
+function archiveFieldLabel(element) {
+  if (!element) return '';
+  const row = element.closest('.form-row');
+  const label = row && row.querySelector('label');
+  return label ? label.textContent.replace(/\*/g, '').trim() : (element.dataset.field || '');
+}
+
+function saveBlockEdit(key) {
+  const block = getArchiveBlock(key);
+  if (!block) return;
+  if (block.kind === 'tags') { saveTagsBlock(); return; }
+  const firstError = validateArchiveBlock(key);
+  if (firstError) {
+    Common.showToast('请先完善必填项', 'error');
+    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  const host = document.getElementById('archive-block-' + key);
+  if (!host) return;
+  const values = {};
+  const labels = {};
+  host.querySelectorAll('[data-field]').forEach(element => {
+    const field = element.dataset.field;
+    if (element.type === 'radio') {
+      if (!element.checked) return;
+      const wrap = element.closest('label');
+      values[field] = wrap ? wrap.textContent.trim() : element.value;
+      labels[field] = archiveFieldLabel(element);
+    } else {
+      values[field] = element.value.trim();
+      labels[field] = archiveFieldLabel(element);
+    }
+  });
+  const changes = [];
+  Object.keys(values).forEach(field => {
+    const before = archiveSnapshot ? archiveSnapshot[field] : undefined;
+    if (String(before == null ? '' : before) !== String(values[field])) {
+      changes.push({ field, label: labels[field], before, after: values[field] });
+    }
+  });
+  if (!changes.length) {
+    exitBlockEditor(key);
+    Common.showToast('未做修改', 'info');
+    return;
+  }
+  changes.forEach(change => { vehicleData[change.field] = change.after; });
+  touchArchiveAudit();
+  changes.forEach(change => appendArchiveLog(change.label, change.before, change.after));
+  exitBlockEditor(key);
+  renderArchiveBlock(key);
+  afterArchiveChange();
+  Common.showToast('保存成功', 'success');
+}
+
+function saveTagsBlock() {
+  const host = document.getElementById('archive-block-tags');
+  if (!host) return;
+  const selected = Array.from(host.querySelectorAll('input[type="checkbox"]:checked')).map(element => element.value);
+  const before = (archiveSnapshot && archiveSnapshot.labels) || [];
+  if (JSON.stringify(before) !== JSON.stringify(selected)) {
+    vehicleData.labels = selected;
+    touchArchiveAudit();
+    appendArchiveLog('车辆标签', archiveLabelText(before), archiveLabelText(selected));
+    exitBlockEditor('tags');
+    renderArchiveBlock('tags');
+    afterArchiveChange();
+    Common.showToast('保存成功', 'success');
+  } else {
+    exitBlockEditor('tags');
+    Common.showToast('未做修改', 'info');
+  }
+}
+
+function archiveLabelText(ids) {
+  return (ids || []).map(id => {
+    for (const group of labelGroups) {
+      const label = group.labels.find(item => item.id === id);
+      if (label) return group.name + '/' + label.name;
+    }
+    return '';
+  }).filter(Boolean).join('、');
+}
+
+function currentArchiveUserName() {
+  const element = document.querySelector('#header .user-name');
+  return element ? element.textContent.trim() : '当前用户';
+}
+
+function archiveNowText() {
+  const now = new Date();
+  const pad = value => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
+function touchArchiveAudit() {
+  vehicleData.updater_name = currentArchiveUserName();
+  vehicleData.updated_at = archiveNowText();
+}
+
+function appendArchiveLog(field, before, after) {
+  logData.unshift({
+    type: '修改',
+    field: field || '车辆档案',
+    before: before == null || before === '' ? '—' : String(before),
+    after: after == null || after === '' ? '—' : String(after),
+    user: currentArchiveUserName(),
+    time: archiveNowText(),
+    source: 'Web端'
+  });
+  logData.forEach((item, index) => { item.id = 'LOG' + String(index + 1).padStart(3, '0'); });
+  refreshLogFieldOptions();
+}
+
+function afterArchiveChange() {
+  renderVehicleGlobalInfo();
+  updateEditButton();
+  initBomTab();
+  renderArchiveBlock('audit');
+  refreshLogFieldOptions();
+}
+
+function tableEmptyRow(colspan) {
+  return `<tr><td class="table-empty" colspan="${colspan}">暂无数据</td></tr>`;
+}
+
+// ===== 查看态模板 =====
+function basicViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">车架号</span><span class="field-value">${archiveValue(d.vin)}</span></div>
+    <div class="info-field"><span class="field-label">国标车架号</span><span class="field-value">${archiveValue(d.gbt_vin)}</span></div>
+    <div class="info-field"><span class="field-label">车牌号</span><span class="field-value">${archiveValue(d.plate_no)}</span></div>
+    <div class="info-field"><span class="field-label">出厂编号</span><span class="field-value">${archiveValue(d.factory_no)}</span></div>
+    <div class="info-field"><span class="field-label">是否为测试车</span><span class="field-value">${archiveValue(d.is_test)}</span></div>
+    <div class="info-field"><span class="field-label">是否支持联网</span><span class="field-value">${archiveValue(d.is_network)}</span></div>
+    <div class="info-field"><span class="field-label">车辆编号</span><span class="field-value">${archiveValue(d.iot_code)}</span></div>
+    <div class="info-field"><span class="field-label">车载WIFI密码</span><span class="field-value">${escapeHtml(d.wifi_password || '—')}</span></div>
+  </div>`;
+}
+
+function modelViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">车型名称（中）</span><span class="field-value">${archiveValue(d.model_name)}</span></div>
+    <div class="info-field"><span class="field-label">车型版本</span><span class="field-value">${archiveValue(d.model_version)}</span></div>
+    <div class="info-field"><span class="field-label">车型编码</span><span class="field-value">${archiveValue(d.model_code)}</span></div>
+    <div class="info-field"><span class="field-label">车辆类别</span><span class="field-value">${archiveValue(d.vehicle_category)}</span></div>
+    <div class="info-field"><span class="field-label">车型别名</span><span class="field-value">${archiveValue(d.model_alias)}</span></div>
+    <div class="info-field"><span class="field-label">车型分类</span><span class="field-value">${archiveValue(d.model_class)}</span></div>
+    <div class="info-field"><span class="field-label">动力类别</span><span class="field-value">${archiveValue(d.power_type)}</span></div>
+    <div class="info-field"><span class="field-label">排放标准</span><span class="field-value">${archiveValue(d.emission)}</span></div>
+    <div class="info-field"><span class="field-label">总质量（KG）</span><span class="field-value">${archiveValue(d.total_weight)}</span></div>
+    <div class="info-field"><span class="field-label">整备质量（KG）</span><span class="field-value">${archiveValue(d.curb_weight)}</span></div>
+    <div class="info-field"><span class="field-label">整车厂商</span><span class="field-value">${archiveValue(d.vehicle_mfr)}</span></div>
+    <div class="info-field"><span class="field-label">整车型号</span><span class="field-value">${archiveValue(d.vehicle_model_no)}</span></div>
+    <div class="info-field"><span class="field-label">底盘厂家</span><span class="field-value">${archiveValue(d.chassis_mfr)}</span></div>
+    <div class="info-field"><span class="field-label">底盘型号</span><span class="field-value">${archiveValue(d.chassis_model_no)}</span></div>
+    <div class="info-field"><span class="field-label">主发动机厂家</span><span class="field-value">${archiveValue(d.engine_mfr)}</span></div>
+    <div class="info-field"><span class="field-label">主发动机型号/驱动电机型号</span><span class="field-value">${archiveValue(d.engine_model)}</span></div>
+    <div class="info-field"><span class="field-label">驱动电机峰值功率 (KW)</span><span class="field-value">${archiveValue(d.motor_power)}</span></div>
+  </div>`;
+}
+
+function ownershipViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">所在城市</span><span class="field-value">${archiveValue(d.city)}</span></div>
+    <div class="info-field"><span class="field-label">归属项目</span><span class="field-value">${archiveValue(d.project)}</span></div>
+    <div class="info-field"><span class="field-label">运营负责人</span><span class="field-value">${archiveValue(d.operator)}</span></div>
+    <div class="info-field"><span class="field-label">资产来源</span><span class="field-value">${archiveValue(d.asset_source)}</span></div>
+    <div class="info-field"><span class="field-label">资产分类</span><span class="field-value">${archiveValue(d.asset_class)}</span></div>
+    <div class="info-field"><span class="field-label">合同主体</span><span class="field-value">${archiveValue(d.contract_entity)}</span></div>
+    <div class="info-field"><span class="field-label">固定资产编码</span><span class="field-value">${archiveValue(d.fixed_asset_code)}</span></div>
+    <div class="info-field"><span class="field-label">资产属性</span><span class="field-value">${archiveValue(d.asset_attr)}</span></div>
+    <div class="info-field"><span class="field-label">车辆资产状态</span><span class="field-value"><span class="tag ${statusTagMap[d.asset_status] || 'tag-default'}">${archiveValue(d.asset_status)}</span></span></div>
+  </div>`;
+}
+
+function photosViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">车辆正面</span><span class="field-value">${archiveUploaded(d.photo_front)}</span></div>
+    <div class="info-field"><span class="field-label">车头45°</span><span class="field-value">${archiveUploaded(d.photo_45)}</span></div>
+  </div>`;
+}
+
+function licenseViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">行驶证正面照片</span><span class="field-value">${archiveUploaded(d.license_front)}</span></div>
+    <div class="info-field"><span class="field-label">行驶证背面照片</span><span class="field-value">${archiveUploaded(d.license_back)}</span></div>
+    <div class="info-field"><span class="field-label">注册日期</span><span class="field-value">${archiveValue(d.reg_date)}</span></div>
+    <div class="info-field"><span class="field-label">车龄</span><span class="field-value">${archiveValue(d.car_age)}</span></div>
+  </div>`;
+}
+
+function archiveSubsection(title, body) {
+  return `<div class="archive-subsection"><div class="archive-subsection-title">${title}</div>${body}</div>`;
+}
+
+function vehicleParamsViewHtml() {
+  const d = vehicleData;
+  return [
+    archiveSubsection('整车', `<div class="info-grid">
+      <div class="info-field"><span class="field-label">整车铭牌/合格证照片</span><span class="field-value">${archiveUploaded(d.whole_vehicle_photo)}</span></div>
+      <div class="info-field"><span class="field-label">整车制造日期</span><span class="field-value">${archiveValue(d.whole_vehicle_date)}</span></div>
+    </div>`),
+    archiveSubsection('底盘', `<div class="info-grid">
+      <div class="info-field"><span class="field-label">底盘铭牌/合格证照片</span><span class="field-value">${archiveUploaded(d.chassis_photo)}</span></div>
+      <div class="info-field"><span class="field-label">轮胎型号</span><span class="field-value">${archiveValue(d.tire_model)}</span></div>
+    </div>`),
+    archiveSubsection('主发动机', `<div class="info-grid">
+      <div class="info-field"><span class="field-label">主发动机铭牌照片</span><span class="field-value">${archiveUploaded(d.main_engine_photo)}</span></div>
+    </div>`),
+    archiveSubsection('副发动机', `<div class="info-grid">
+      <div class="info-field"><span class="field-label">副发动机铭牌照片</span><span class="field-value">${archiveUploaded(d.sub_engine_photo)}</span></div>
+      <div class="info-field"><span class="field-label">副发动机厂家</span><span class="field-value">${archiveValue(d.sub_engine_mfr)}</span></div>
+      <div class="info-field"><span class="field-label">副发动机型号</span><span class="field-value">${archiveValue(d.sub_engine_model)}</span></div>
+      <div class="info-field"><span class="field-label">副发动机功率（KW）</span><span class="field-value">${archiveValue(d.sub_engine_power)}</span></div>
+    </div>`),
+    archiveSubsection('变速箱', `<div class="info-grid">
+      <div class="info-field"><span class="field-label">变速箱铭牌</span><span class="field-value">${archiveUploaded(d.gearbox_photo)}</span></div>
+      <div class="info-field"><span class="field-label">变速箱厂家</span><span class="field-value">${archiveValue(d.gearbox_mfr)}</span></div>
+      <div class="info-field"><span class="field-label">变速箱型号</span><span class="field-value">${archiveValue(d.gearbox_model)}</span></div>
+    </div>`),
+    archiveSubsection('上装', `<div class="info-grid">
+      <div class="info-field"><span class="field-label">风机铭牌</span><span class="field-value">${archiveUploaded(d.fan_photo)}</span></div>
+      <div class="info-field"><span class="field-label">风机型号/厂家</span><span class="field-value">${archiveValue(d.fan_model)}</span></div>
+      <div class="info-field"><span class="field-label">高压水泵铭牌</span><span class="field-value">${archiveUploaded(d.hp_pump_photo)}</span></div>
+      <div class="info-field"><span class="field-label">高压水泵型号/厂家</span><span class="field-value">${archiveValue(d.hp_pump_model)}</span></div>
+      <div class="info-field"><span class="field-label">低压水泵铭牌</span><span class="field-value">${archiveUploaded(d.lp_pump_photo)}</span></div>
+      <div class="info-field"><span class="field-label">低压水泵型号/厂家</span><span class="field-value">${archiveValue(d.lp_pump_model)}</span></div>
+    </div>`)
+  ].join('');
+}
+
+function otherViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">其他配置</span><span class="field-value">${archiveUploaded(d.other_config)}</span></div>
+    <div class="info-field"><span class="field-label">备注</span><span class="field-value">${archiveValue(d.remark)}</span></div>
+  </div>`;
+}
+
+function functionViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">历史图片</span><span class="field-value">${archiveValue(d.history_img)}</span></div>
+    <div class="info-field"><span class="field-label">历史视频</span><span class="field-value">${archiveValue(d.history_video)}</span></div>
+    <div class="info-field"><span class="field-label">实时视频</span><span class="field-value">${archiveValue(d.realtime_video)}</span></div>
+    <div class="info-field"><span class="field-label">平行驾驶座舱通话</span><span class="field-value">${archiveValue(d.parallel_cockpit)}</span></div>
+    <div class="info-field"><span class="field-label">网联协议</span><span class="field-value">${archiveValue(d.network_protocol)}</span></div>
+    <div class="info-field"><span class="field-label">推拉流类型</span><span class="field-value">${archiveValue(d.stream_type)}</span></div>
+    <div class="info-field"><span class="field-label">绑定对讲机</span><span class="field-value">${archiveValue(d.intercom_bound)}</span></div>
+  </div>`;
+}
+
+function parallelViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">是否平行驾驶</span><span class="field-value">${archiveValue(d.is_parallel)}</span></div>
+    <div class="info-field"><span class="field-label">最大车速（km/h）</span><span class="field-value">${archiveValue(d.max_speed)}</span></div>
+    <div class="info-field"><span class="field-label">最大转向角</span><span class="field-value">${archiveValue(d.max_steer)}</span></div>
+  </div>`;
+}
+
+function tagsViewHtml() {
+  return `<div class="info-grid cols-1">
+    <div class="info-field"><span class="field-label">当前标签</span><span class="field-value">${renderDetailTags()}</span></div>
+  </div>`;
+}
+
+function tagsEditHtml() {
+  return `<div style="padding:4px 0">${renderDetailTagEditor()}</div>`;
+}
+
+function auditViewHtml() {
+  const d = vehicleData;
+  return `<div class="info-grid">
+    <div class="info-field"><span class="field-label">创建人</span><span class="field-value">${archiveValue(d.creator_name)}</span></div>
+    <div class="info-field"><span class="field-label">创建时间</span><span class="field-value">${archiveValue(d.created_at)}</span></div>
+    <div class="info-field"><span class="field-label">创建方式</span><span class="field-value">${archiveValue(d.create_type)}</span></div>
+    <div class="info-field"><span class="field-label">更新人</span><span class="field-value">${archiveValue(d.updater_name)}</span></div>
+    <div class="info-field"><span class="field-label">更新时间</span><span class="field-value">${archiveValue(d.updated_at)}</span></div>
+  </div>`;
+}
+
+// ===== 编辑态模板 =====
+function basicEditHtml() {
+  const d = vehicleData;
+  return `<div class="form-grid">
+    <div class="form-row" data-required="1" data-label="车架号"><label><span class="required">*</span>车架号</label><div class="control"><input type="text" data-field="vin" value="${escapeHtml(d.vin)}" maxlength="17"></div></div>
+    <div class="form-row"><label>国标车架号</label><div class="control"><input type="text" data-field="gbt_vin" value="${escapeHtml(d.gbt_vin)}"></div></div>
+    <div class="form-row"><label>车牌号</label><div class="control"><input type="text" data-field="plate_no" value="${escapeHtml(d.plate_no)}"></div></div>
+    <div class="form-row"><label>出厂编号</label><div class="control"><input type="text" data-field="factory_no" value="${escapeHtml(d.factory_no)}"></div></div>
+    <div class="form-row" data-required="1" data-label="是否为测试车"><label><span class="required">*</span>是否为测试车</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsTest" data-field="is_test" value="1" ${d.is_test === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsTest" data-field="is_test" value="0" ${d.is_test === '否' ? 'checked' : ''}> 否</label></div></div></div>
+    <div class="form-row" data-required="1" data-label="是否支持联网"><label><span class="required">*</span>是否支持联网</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="1" ${d.is_network === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="0" ${d.is_network === '否' ? 'checked' : ''}> 否</label></div></div></div>
+    <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" data-field="iot_code" value="${escapeHtml(d.iot_code)}"></div></div>
+    <div class="form-row"><label>车载WIFI密码</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.wifi_password || '—')}" autocomplete="off"></div></div>
+  </div>`;
+}
+
+function modelEditHtml() {
+  const d = vehicleData;
+  const aliasOptions = (current) => {
+    const list = ModelStore.aliasOptionsWithHistory();
+    const value = current ? String(current).trim() : '';
+    if (value && !list.some(item => item.toLowerCase() === value.toLowerCase())) list.push(value);
+    return list;
+  };
+  return `<div class="form-grid">
+    <div class="form-row" data-required="1" data-label="车型名称（中）"><label><span class="required">*</span>车型名称（中）</label><div class="control"><select data-field="model_name"><option value="">请选择</option>${archiveSel(d.model_name, ['爱瑞特纯电动高压冲洗车','长城多用途货车','独角兽','麒麟清扫车','麒麟无人化扫地车','三力洒水车','泰坦智能驾驶洒水车','中联清洗车'])}</select></div></div>
+    <div class="form-row"><label>车型版本</label><div class="control"><select data-field="model_version"><option value="">请选择</option>${archiveSel(d.model_version, ['V1.0','V2.0','V3.0'])}</select></div></div>
+    <div class="form-row"><label>车辆类别</label><div class="control"><input type="text" value="${escapeHtml(d.vehicle_category)}" readonly></div></div>
+    <div class="form-row"><label>车型别名</label><div class="control"><select data-field="model_alias"><option value="">请选择</option>${archiveSel(d.model_alias, aliasOptions(d.model_alias))}</select></div></div>
+    <div class="form-row"><label>车型分类</label><div class="control"><input type="text" value="${escapeHtml(d.model_class)}" readonly></div></div>
+    <div class="form-row"><label>动力类别</label><div class="control"><input type="text" value="${escapeHtml(d.power_type)}" readonly></div></div>
+    <div class="form-row"><label>排放标准</label><div class="control"><input type="text" value="${escapeHtml(d.emission)}" readonly></div></div>
+    <div class="form-row"><label>总质量（KG）</label><div class="control"><input type="text" value="${escapeHtml(d.total_weight)}" readonly></div></div>
+    <div class="form-row"><label>整备质量（KG）</label><div class="control"><input type="text" value="${escapeHtml(d.curb_weight)}" readonly></div></div>
+    <div class="form-row"><label>整车厂商</label><div class="control"><input type="text" value="${escapeHtml(d.vehicle_mfr)}" readonly></div></div>
+    <div class="form-row"><label>整车型号</label><div class="control"><input type="text" value="${escapeHtml(d.vehicle_model_no)}" readonly></div></div>
+    <div class="form-row"><label>底盘厂家</label><div class="control"><input type="text" value="${escapeHtml(d.chassis_mfr)}" readonly></div></div>
+    <div class="form-row"><label>底盘型号</label><div class="control"><input type="text" value="${escapeHtml(d.chassis_model_no)}" readonly></div></div>
+    <div class="form-row"><label>主发动机厂家</label><div class="control"><input type="text" value="${escapeHtml(d.engine_mfr)}" readonly></div></div>
+    <div class="form-row"><label>主发动机型号/驱动电机型号</label><div class="control"><input type="text" value="${escapeHtml(d.engine_model)}" readonly></div></div>
+    <div class="form-row"><label>驱动电机峰值功率 (KW)</label><div class="control"><input type="text" value="${escapeHtml(d.motor_power)}" readonly></div></div>
+  </div>`;
+}
+
+function ownershipEditHtml() {
+  const d = vehicleData;
+  return `<div class="form-grid">
+    <div class="form-row"><label>所在城市</label><div class="control"><input type="text" data-field="city" value="${escapeHtml(d.city)}"></div></div>
+    <div class="form-row"><label>归属项目</label><div class="control"><select data-field="project"><option value="">请选择</option>${archiveSel(d.project, ['嘉定研发','椒北街道','经开东区项目','镜湖区项目','鸠江江北项目','鸠江开发区项目','鸠江项目','陵水项目'])}</select></div></div>
+    <div class="form-row"><label>运营负责人</label><div class="control"><input type="text" data-field="operator" value="${escapeHtml(d.operator)}"></div></div>
+    <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${archiveSel(d.asset_source, ['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
+    <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${archiveSel(d.asset_class, ['固定资产'])}</select></div></div>
+    <div class="form-row"><label>合同主体</label><div class="control"><select data-field="contract_entity"><option value="">请选择</option>${archiveSel(d.contract_entity, ['北京XXX科技有限公司','上海XXX信息技术有限公司'])}</select></div></div>
+    <div class="form-row"><label>固定资产编码</label><div class="control"><input type="text" data-field="fixed_asset_code" value="${escapeHtml(d.fixed_asset_code)}"></div></div>
+    <div class="form-row"><label>资产属性</label><div class="control"><select data-field="asset_attr"><option value="">请选择</option>${archiveSel(d.asset_attr, ['非机动车','运营车辆-电动','运营车辆-油动','运营车辆-气动','智能驾驶设备','运输设备','乘用车'])}</select></div></div>
+    <div class="form-row"><label>车辆资产状态</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.asset_status || '—')}"><div class="hint">资产状态由状态变更流程维护，不支持在此直接编辑</div></div></div>
+  </div>`;
+}
+
+function uploadEditRow(label, text) {
+  return `<div class="form-row"><label>${label}</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">${text || '上传照片'}</span></div></div></div></div>`;
+}
+
+function photosEditHtml() {
+  return `<div class="form-grid">${uploadEditRow('车辆正面')}${uploadEditRow('车头45°')}</div>`;
+}
+
+function licenseEditHtml() {
+  const d = vehicleData;
+  return `<div class="form-grid">
+    ${uploadEditRow('行驶证正面照片')}
+    ${uploadEditRow('行驶证背面照片')}
+    <div class="form-row"><label>注册日期</label><div class="control"><input type="date" data-field="reg_date" value="${escapeHtml(d.reg_date)}"></div></div>
+    <div class="form-row"><label>车龄</label><div class="control"><input type="text" value="${escapeHtml(d.car_age)}" readonly></div></div>
+  </div>`;
+}
+
+function vehicleParamsEditHtml() {
+  const d = vehicleData;
+  return [
+    archiveSubsection('整车', `<div class="form-grid">
+      ${uploadEditRow('整车铭牌/合格证照片')}
+      <div class="form-row"><label>整车制造日期</label><div class="control"><input type="date" data-field="whole_vehicle_date" value="${escapeHtml(d.whole_vehicle_date)}"></div></div>
+    </div>`),
+    archiveSubsection('底盘', `<div class="form-grid">
+      ${uploadEditRow('底盘铭牌/合格证照片')}
+      <div class="form-row"><label>轮胎型号</label><div class="control"><input type="text" data-field="tire_model" value="${escapeHtml(d.tire_model)}"></div></div>
+    </div>`),
+    archiveSubsection('主发动机', `<div class="form-grid">
+      ${uploadEditRow('主发动机铭牌照片')}
+    </div>`),
+    archiveSubsection('副发动机', `<div class="form-grid">
+      ${uploadEditRow('副发动机铭牌照片')}
+      <div class="form-row"><label>副发动机厂家</label><div class="control"><input type="text" data-field="sub_engine_mfr" value="${escapeHtml(d.sub_engine_mfr)}"></div></div>
+      <div class="form-row"><label>副发动机型号</label><div class="control"><input type="text" data-field="sub_engine_model" value="${escapeHtml(d.sub_engine_model)}"></div></div>
+      <div class="form-row"><label>副发动机功率（KW）</label><div class="control"><input type="number" data-field="sub_engine_power" value="${escapeHtml(d.sub_engine_power)}" min="0"></div></div>
+    </div>`),
+    archiveSubsection('变速箱', `<div class="form-grid">
+      ${uploadEditRow('变速箱铭牌')}
+      <div class="form-row"><label>变速箱厂家</label><div class="control"><input type="text" data-field="gearbox_mfr" value="${escapeHtml(d.gearbox_mfr)}"></div></div>
+      <div class="form-row"><label>变速箱型号</label><div class="control"><input type="text" data-field="gearbox_model" value="${escapeHtml(d.gearbox_model)}"></div></div>
+    </div>`),
+    archiveSubsection('上装', `<div class="form-grid">
+      ${uploadEditRow('风机铭牌')}
+      <div class="form-row"><label>风机型号/厂家</label><div class="control"><input type="text" data-field="fan_model" value="${escapeHtml(d.fan_model)}"></div></div>
+      ${uploadEditRow('高压水泵铭牌')}
+      <div class="form-row"><label>高压水泵型号/厂家</label><div class="control"><input type="text" data-field="hp_pump_model" value="${escapeHtml(d.hp_pump_model)}"></div></div>
+      ${uploadEditRow('低压水泵铭牌')}
+      <div class="form-row"><label>低压水泵型号/厂家</label><div class="control"><input type="text" data-field="lp_pump_model" value="${escapeHtml(d.lp_pump_model)}"></div></div>
+    </div>`)
+  ].join('');
+}
+
+function otherEditHtml() {
+  const d = vehicleData;
+  return `<div class="form-grid">
+    <div class="form-row"><label>其他配置</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传文件</span></div></div><div class="hint">支持jpg/png/pdf，单文件不超过10MB，可上传多个</div></div></div>
+    <div class="form-row"><label>备注</label><div class="control"><textarea data-field="remark" maxlength="500">${escapeHtml(d.remark)}</textarea></div></div>
+  </div>`;
+}
+
+function functionEditHtml() {
+  const d = vehicleData;
+  return `<div class="form-grid">
+    <div class="form-row"><label>历史图片</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveHistoryImg" data-field="history_img" value="1" ${d.history_img === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveHistoryImg" data-field="history_img" value="0" ${d.history_img === '否' ? 'checked' : ''}> 否</label></div></div></div>
+    <div class="form-row"><label>历史视频</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveHistoryVideo" data-field="history_video" value="1" ${d.history_video === '有' ? 'checked' : ''}> 有</label><label><input type="radio" name="archiveHistoryVideo" data-field="history_video" value="0" ${d.history_video === '无' ? 'checked' : ''}> 无</label></div></div></div>
+    <div class="form-row"><label>实时视频</label><div class="control"><select data-field="realtime_video"><option value="">请选择</option>${archiveSel(d.realtime_video, ['腾讯云','WebRTC','GB28181','新GB28181','无'])}</select></div></div>
+    <div class="form-row"><label>平行驾驶座舱通话</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveParallelCockpit" data-field="parallel_cockpit" value="1" ${d.parallel_cockpit === '有' ? 'checked' : ''}> 有</label><label><input type="radio" name="archiveParallelCockpit" data-field="parallel_cockpit" value="0" ${d.parallel_cockpit === '无' ? 'checked' : ''}> 无</label></div></div></div>
+    <div class="form-row"><label>网联协议</label><div class="control"><select data-field="network_protocol"><option value="">请选择</option>${archiveSel(d.network_protocol, ['新网联','旧网联','无'])}</select></div></div>
+    <div class="form-row"><label>推拉流类型</label><div class="control"><select data-field="stream_type"><option value="">请选择</option>${archiveSel(d.stream_type, ['WebRTC','ZLMediaKit','其他'])}</select></div></div>
+    <div class="form-row"><label>绑定对讲机</label><div class="control"><div class="radio-group" role="radiogroup" aria-label="绑定对讲机"><label><input type="radio" name="archiveIntercomBound" data-field="intercom_bound" value="有" ${d.intercom_bound === '有' ? 'checked' : ''}> 有</label><label><input type="radio" name="archiveIntercomBound" data-field="intercom_bound" value="无" ${d.intercom_bound === '无' ? 'checked' : ''}> 无</label></div></div></div>
+  </div>`;
+}
+
+function parallelEditHtml() {
+  const d = vehicleData;
+  return `<div class="form-grid">
+    <div class="form-row"><label>是否平行驾驶</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsParallel" data-field="is_parallel" value="1" ${d.is_parallel === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsParallel" data-field="is_parallel" value="0" ${d.is_parallel === '否' ? 'checked' : ''}> 否</label></div></div></div>
+    <div class="form-row"><label>最大车速（km/h）</label><div class="control"><input type="number" data-field="max_speed" value="${escapeHtml(d.max_speed || '')}" min="0"></div></div>
+    <div class="form-row"><label>最大转向角</label><div class="control"><input type="number" data-field="max_steer" value="${escapeHtml(d.max_steer || '')}" min="0"></div></div>
+  </div>`;
+}
+
+// ===== 表格分组：查看态与行级维护 =====
+function hwRowHtml(hardware, index) {
+  const imsi = hardware.imsi
+    ? `<a class="btn-link" href="../sim-card/sim-card-detail.html?imsi=${encodeURIComponent(hardware.imsi)}">${escapeHtml(hardware.imsi)}</a>`
+    : '—';
+  return `<tr>
+    <td>${escapeHtml(hardware.name || '—')}</td>
+    <td>${escapeHtml(hardware.type || '—')}</td>
+    <td>${escapeHtml(hardware.code || '—')}</td>
+    <td>${escapeHtml(hardware.has_sim || '暂未录入')}</td>
+    <td>${imsi}</td>
+    <td>${escapeHtml(hardware.status || '—')}</td>
+    <td class="col-center"><span class="archive-row-actions">
+      <button class="btn-link" type="button" onclick="enterHwRowEdit(${index})">编辑</button>
+      <button class="btn-link link-danger" type="button" onclick="deleteHwRow(${index})">删除</button>
+    </span></td>
+  </tr>`;
+}
+
+function hwInlineRowHtml(hardware, index) {
+  const typeOptions = [['', '请选择'], ['T-Box', 'T-Box'], ['DTU', 'DTU'], ['视频盒子', '视频盒子'], ['ADU', 'ADU'], ['OBU', 'OBU'], ['其他', '其他']]
+    .map(([value, label]) => `<option value="${value}" ${value === (hardware.type || '') ? 'selected' : ''}>${label}</option>`).join('');
+  const simOptions = [['', '暂不录入'], ['有', '有'], ['无', '无']]
+    .map(([value, label]) => `<option value="${value}" ${value === (hardware.has_sim || '') ? 'selected' : ''}>${label}</option>`).join('');
+  const hasSim = hardware.has_sim === '有';
+  const imsiValid = /^\d{15}$/.test(hardware.imsi || '');
+  const imsiLink = imsiValid ? `../sim-card/sim-card-detail.html?imsi=${encodeURIComponent(hardware.imsi)}` : '#';
+  return `<tr class="inline-edit-row">
+    <td><input data-inline="name" type="text" value="${escapeHtml(hardware.name)}" placeholder="请输入硬件名称"></td>
+    <td><select data-inline="type">${typeOptions}</select></td>
+    <td><input data-inline="code" type="text" value="${escapeHtml(hardware.code)}" placeholder="请输入识别码"></td>
+    <td><select data-inline="has_sim" onchange="syncInlineHwSim(this)">${simOptions}</select></td>
+    <td><div class="inline-imsi-wrap"><input class="inline-imsi" data-inline="imsi" type="text" inputmode="numeric" maxlength="15" value="${escapeHtml(hardware.imsi)}" ${hasSim ? '' : 'disabled'} placeholder="${hasSim ? '请输入15位IMSI' : '选择“有”后录入'}" oninput="updateInlineHwSimLink(this)"><a class="hardware-sim-link" href="${imsiLink}" style="display:${imsiValid ? 'inline-block' : 'none'}">查看台账</a></div></td>
+    <td><input data-inline="status" type="text" value="${escapeHtml(hardware.status)}" placeholder="请输入状态"></td>
+    <td class="col-center"><span class="archive-row-actions">
+      <button class="btn btn-sm" type="button" onclick="cancelHwRow()">取消</button>
+      <button class="btn btn-primary btn-sm" type="button" onclick="saveHwRow()">保存</button>
+    </span></td>
+  </tr>`;
+}
+
+function hwRowsHtml() {
+  if (!vehicleData.hw_list.length) return tableEmptyRow(7);
+  return vehicleData.hw_list.map((hardware, index) => {
+    const editing = inlineRowEditor && inlineRowEditor.table === 'hw' && inlineRowEditor.index === index;
+    return editing ? hwInlineRowHtml(hardware, index) : hwRowHtml(hardware, index);
+  }).join('');
+}
+
+function hardwareViewHtml() {
+  return `<div class="table-wrapper fixed-table" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="1280">
+    <table class="dynamic-table">
+      <thead><tr><th>硬件名称</th><th>硬件类型</th><th>识别码</th><th>是否有SIM卡</th><th>IMSI</th><th>状态</th><th class="col-center" style="width:120px">操作</th></tr></thead>
+      <tbody>${hwRowsHtml()}</tbody>
+    </table>
+  </div>`;
+}
+
+function swRowHtml(software, index) {
+  return `<tr>
+    <td>${escapeHtml(software.name || '—')}</td>
+    <td>${escapeHtml(software.value || '—')}</td>
+    <td class="col-center"><span class="archive-row-actions">
+      <button class="btn-link" type="button" onclick="enterSwRowEdit(${index})">编辑</button>
+      <button class="btn-link link-danger" type="button" onclick="deleteSwRow(${index})">删除</button>
+    </span></td>
+  </tr>`;
+}
+
+function swInlineRowHtml(software, index) {
+  return `<tr class="inline-edit-row">
+    <td><input data-inline="name" type="text" value="${escapeHtml(software.name)}" placeholder="请输入软件名称"></td>
+    <td><input data-inline="value" type="text" value="${escapeHtml(software.value)}" placeholder="请输入具体值"></td>
+    <td class="col-center"><span class="archive-row-actions">
+      <button class="btn btn-sm" type="button" onclick="cancelSwRow()">取消</button>
+      <button class="btn btn-primary btn-sm" type="button" onclick="saveSwRow()">保存</button>
+    </span></td>
+  </tr>`;
+}
+
+function swRowsHtml() {
+  if (!vehicleData.sw_list.length) return tableEmptyRow(3);
+  return vehicleData.sw_list.map((software, index) => {
+    const editing = inlineRowEditor && inlineRowEditor.table === 'sw' && inlineRowEditor.index === index;
+    return editing ? swInlineRowHtml(software, index) : swRowHtml(software, index);
+  }).join('');
+}
+
+function softwareViewHtml() {
+  return `<div class="table-wrapper">
+    <table class="dynamic-table">
+      <thead><tr><th style="width:45%">软件名称</th><th style="width:45%">具体值</th><th class="col-center" style="width:120px">操作</th></tr></thead>
+      <tbody>${swRowsHtml()}</tbody>
+    </table>
+  </div>`;
+}
+
+function camRowHtml(camera, index) {
+  return `<tr>
+    <td>${escapeHtml(camera.name || '—')}</td>
+    <td>${escapeHtml(camera.tid || '—')}</td>
+    <td>${escapeHtml(camera.minbr || '—')}</td>
+    <td>${escapeHtml(camera.maxbr || '—')}</td>
+    <td>${escapeHtml(camera.fixed || '—')}</td>
+    <td>${escapeHtml(camera.fps || '—')}</td>
+    <td>${escapeHtml(camera.res || '—')}</td>
+    <td>${escapeHtml(camera.pri || '—')}</td>
+    <td>${escapeHtml(camera.platform || '—')}</td>
+    <td class="col-center"><span class="archive-row-actions">
+      <button class="btn-link" type="button" onclick="openCamRowModal(${index})">编辑</button>
+      <button class="btn-link link-danger" type="button" onclick="deleteCamRow(${index})">删除</button>
+    </span></td>
+  </tr>`;
+}
+
+function cameraViewHtml() {
+  const rows = vehicleData.cam_list.length ? vehicleData.cam_list.map(camRowHtml).join('') : tableEmptyRow(10);
+  return `<div class="table-wrapper">
+    <table class="dynamic-table">
+      <thead><tr><th>名称</th><th>Track_ID</th><th>最小码率</th><th>最大码率</th><th>是否固定码率</th><th>帧率</th><th>分辨率</th><th>优先级</th><th>应用平台</th><th class="col-center" style="width:120px">操作</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function camImgRowHtml(config, index) {
+  return `<tr>
+    <td>${escapeHtml(config.name || '—')}</td>
+    <td>${escapeHtml(config.tid || '—')}</td>
+    <td>${escapeHtml(config.support_history || '—')}</td>
+    <td>${escapeHtml(config.history_quality || '—')}</td>
+    <td>${escapeHtml(config.support_perception || '—')}</td>
+    <td>${escapeHtml(config.perception_quality || '—')}</td>
+    <td>${escapeHtml(config.support_cloud || '—')}</td>
+    <td>${escapeHtml(config.cloud_quality || '—')}</td>
+    <td>${escapeHtml(config.support_vehicle || '—')}</td>
+    <td>${escapeHtml(config.vehicle_quality || '—')}</td>
+    <td class="col-center"><span class="archive-row-actions">
+      <button class="btn-link" type="button" onclick="openCamImgRowModal(${index})">编辑</button>
+      <button class="btn-link link-danger" type="button" onclick="deleteCamImgRow(${index})">删除</button>
+    </span></td>
+  </tr>`;
+}
+
+function camImgViewHtml() {
+  const rows = vehicleData.cam_img_list.length ? vehicleData.cam_img_list.map(camImgRowHtml).join('') : tableEmptyRow(11);
+  return `<div class="table-wrapper">
+    <table class="dynamic-table">
+      <thead><tr><th>名称</th><th>Track_ID</th><th>是否支持历史图片</th><th>历史图片质量</th><th>是否支持感知标记</th><th>感知标记图片质量</th><th>是否支持云端打标</th><th>云端打标图片质量</th><th>是否支持车端打标</th><th>车端打标图片质量</th><th class="col-center" style="width:120px">操作</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function hwSummary(hardware) {
+  return [hardware.name, hardware.type, hardware.code].filter(Boolean).join(' / ') || '硬件信息';
+}
+
+function swSummary(software) {
+  return [software.name, software.value].filter(Boolean).join(' / ') || '软件信息';
+}
+
+function camSummary(camera) {
+  return [camera.name, camera.tid ? 'Track_ID ' + camera.tid : ''].filter(Boolean).join(' / ') || '摄像头信息';
+}
+
+const archiveKnownSimCards = {
+  '460041234567890': 'TBX-2026-001',
+  '460011234567891': 'VBX-2026-018',
+  '460011234567897': ''
+};
+
+function updateInlineHwSimLink(input) {
+  const link = input.parentElement.querySelector('.hardware-sim-link');
+  if (!link) return;
+  const imsi = input.value.trim();
+  const valid = /^\d{15}$/.test(imsi);
+  link.style.display = valid ? 'inline-block' : 'none';
+  if (valid) link.href = '../sim-card/sim-card-detail.html?imsi=' + encodeURIComponent(imsi);
+}
+
+function syncInlineHwSim(select) {
+  const row = select.closest('tr');
+  const input = row.querySelector('.inline-imsi');
+  const hasSim = select.value === '有';
+  input.disabled = !hasSim;
+  input.placeholder = hasSim ? '请输入15位IMSI' : '选择“有”后录入';
+  if (!hasSim) input.value = '';
+  updateInlineHwSimLink(input);
+}
+
+function readInlineHwRow() {
+  const row = document.querySelector('#archive-block-hardware .inline-edit-row');
+  if (!row) return null;
+  const value = name => {
+    const element = row.querySelector('[data-inline="' + name + '"]');
+    return element ? element.value.trim() : '';
+  };
+  const hasSim = value('has_sim');
+  return { name: value('name'), type: value('type'), code: value('code'), has_sim: hasSim, imsi: hasSim === '有' ? value('imsi') : '', status: value('status') };
+}
+
+function validateHwRow(row, index) {
+  if (row.has_sim !== '有') return '';
+  if (!row.type || !row.code || !/^\d{15}$/.test(row.imsi || '')) return '绑定SIM卡时须填写硬件类型、识别码和15位IMSI';
+  const otherRows = vehicleData.hw_list.filter((item, itemIndex) => itemIndex !== index && item.has_sim === '有');
+  if (otherRows.some(item => item.imsi === row.imsi)) return '同一张SIM卡不能绑定多个硬件';
+  if (!(row.imsi in archiveKnownSimCards)) return '该IMSI未在SIM卡台账中登记';
+  if (archiveKnownSimCards[row.imsi] && archiveKnownSimCards[row.imsi] !== row.code) return '该SIM卡已绑定其他硬件';
+  return '';
+}
+
+function addHwRow() {
+  if (getActiveArchiveEditor()) { guardArchiveEditor(addHwRow); return; }
+  const index = vehicleData.hw_list.length;
+  vehicleData.hw_list.push({ name: '', type: '', code: '', has_sim: '', imsi: '', status: '' });
+  inlineRowEditor = { table: 'hw', index, isNew: true };
+  inlineRowDirty = false;
+  renderArchiveBlock('hardware');
+}
+
+function enterHwRowEdit(index) {
+  if (inlineRowEditor && inlineRowEditor.table === 'hw' && inlineRowEditor.index === index) return;
+  if (getActiveArchiveEditor()) { guardArchiveEditor(() => enterHwRowEdit(index)); return; }
+  inlineRowEditor = { table: 'hw', index, isNew: false };
+  inlineRowDirty = false;
+  renderArchiveBlock('hardware');
+}
+
+function saveHwRow() {
+  const editor = inlineRowEditor;
+  if (!editor || editor.table !== 'hw') return;
+  const row = readInlineHwRow();
+  if (!row) return;
+  const error = validateHwRow(row, editor.index);
+  if (error) { Common.showToast(error, 'error'); return; }
+  const before = editor.isNew ? null : vehicleData.hw_list[editor.index];
+  vehicleData.hw_list[editor.index] = row;
+  touchArchiveAudit();
+  appendArchiveLog('硬件信息', before ? hwSummary(before) : '—', hwSummary(row));
+  inlineRowEditor = null;
+  inlineRowDirty = false;
+  renderArchiveBlock('hardware');
+  afterArchiveChange();
+  Common.showToast('保存成功', 'success');
+}
+
+function cancelHwRow() {
+  const editor = inlineRowEditor;
+  if (!editor || editor.table !== 'hw') return;
+  if (inlineRowDirty) {
+    Common.confirm({ title: '提示', content: '当前内容有未保存修改，确认取消？', okText: '确认取消', onOk: doCancelHwRow });
+    return;
+  }
+  doCancelHwRow();
+}
+
+function doCancelHwRow() {
+  const editor = inlineRowEditor;
+  if (!editor || editor.table !== 'hw') return;
+  if (editor.isNew) vehicleData.hw_list.splice(editor.index, 1);
+  inlineRowEditor = null;
+  inlineRowDirty = false;
+  renderArchiveBlock('hardware');
+}
+
+function deleteHwRow(index) {
+  if (inlineRowEditor && inlineRowEditor.table === 'hw') { Common.showToast('请先保存或取消当前行编辑', 'error'); return; }
+  Common.confirm({
+    title: '删除确认',
+    content: '确认删除该行数据？删除后立即生效。',
+    okText: '删除',
+    danger: true,
+    onOk: () => {
+      const removed = vehicleData.hw_list.splice(index, 1)[0];
+      touchArchiveAudit();
+      appendArchiveLog('硬件信息', hwSummary(removed), '—');
+      renderArchiveBlock('hardware');
+      afterArchiveChange();
+      Common.showToast('删除成功', 'success');
+    }
+  });
+}
+
+function readInlineSwRow() {
+  const row = document.querySelector('#archive-block-software .inline-edit-row');
+  if (!row) return null;
+  const value = name => {
+    const element = row.querySelector('[data-inline="' + name + '"]');
+    return element ? element.value.trim() : '';
+  };
+  return { name: value('name'), value: value('value') };
+}
+
+function addSwRow() {
+  if (getActiveArchiveEditor()) { guardArchiveEditor(addSwRow); return; }
+  const index = vehicleData.sw_list.length;
+  vehicleData.sw_list.push({ name: '', value: '' });
+  inlineRowEditor = { table: 'sw', index, isNew: true };
+  inlineRowDirty = false;
+  renderArchiveBlock('software');
+}
+
+function enterSwRowEdit(index) {
+  if (inlineRowEditor && inlineRowEditor.table === 'sw' && inlineRowEditor.index === index) return;
+  if (getActiveArchiveEditor()) { guardArchiveEditor(() => enterSwRowEdit(index)); return; }
+  inlineRowEditor = { table: 'sw', index, isNew: false };
+  inlineRowDirty = false;
+  renderArchiveBlock('software');
+}
+
+function saveSwRow() {
+  const editor = inlineRowEditor;
+  if (!editor || editor.table !== 'sw') return;
+  const row = readInlineSwRow();
+  if (!row) return;
+  const before = editor.isNew ? null : vehicleData.sw_list[editor.index];
+  vehicleData.sw_list[editor.index] = row;
+  touchArchiveAudit();
+  appendArchiveLog('软件信息', before ? swSummary(before) : '—', swSummary(row));
+  inlineRowEditor = null;
+  inlineRowDirty = false;
+  renderArchiveBlock('software');
+  afterArchiveChange();
+  Common.showToast('保存成功', 'success');
+}
+
+function cancelSwRow() {
+  const editor = inlineRowEditor;
+  if (!editor || editor.table !== 'sw') return;
+  if (inlineRowDirty) {
+    Common.confirm({ title: '提示', content: '当前内容有未保存修改，确认取消？', okText: '确认取消', onOk: doCancelSwRow });
+    return;
+  }
+  doCancelSwRow();
+}
+
+function doCancelSwRow() {
+  const editor = inlineRowEditor;
+  if (!editor || editor.table !== 'sw') return;
+  if (editor.isNew) vehicleData.sw_list.splice(editor.index, 1);
+  inlineRowEditor = null;
+  inlineRowDirty = false;
+  renderArchiveBlock('software');
+}
+
+function deleteSwRow(index) {
+  if (inlineRowEditor && inlineRowEditor.table === 'sw') { Common.showToast('请先保存或取消当前行编辑', 'error'); return; }
+  Common.confirm({
+    title: '删除确认',
+    content: '确认删除该行数据？删除后立即生效。',
+    okText: '删除',
+    danger: true,
+    onOk: () => {
+      const removed = vehicleData.sw_list.splice(index, 1)[0];
+      touchArchiveAudit();
+      appendArchiveLog('软件信息', swSummary(removed), '—');
+      renderArchiveBlock('software');
+      afterArchiveChange();
+      Common.showToast('删除成功', 'success');
+    }
+  });
+}
+
+// ===== 摄像头/摄像头图片配置：行编辑弹窗 =====
+let camRowModalState = null;
+let camRowModalDirty = false;
+let camImgRowModalState = null;
+let camImgRowModalDirty = false;
+let suppressCamRowModalGuard = false;
+let suppressCamImgRowModalGuard = false;
+
+function archiveModalField(label, field, control) {
+  return `<div class="form-row" data-modal-field="${field}"><label>${label}</label><div class="control">${control}</div></div>`;
+}
+
+function archiveModalSelect(value, options) {
+  return `<select data-field="${options.field}"><option value="">请选择</option>${options.items.map(item => `<option ${item === value ? 'selected' : ''}>${item}</option>`).join('')}</select>`;
+}
+
+function clearArchiveModalErrors(formId) {
+  document.querySelectorAll('#' + formId + ' .form-row.has-error').forEach(row => {
+    row.classList.remove('has-error');
+    const tip = row.querySelector('.field-error');
+    if (tip) tip.remove();
+  });
+}
+
+function setArchiveModalError(formId, field, message) {
+  const row = document.querySelector('#' + formId + ' [data-modal-field="' + field + '"]');
+  if (!row) return false;
+  row.classList.add('has-error');
+  const control = row.querySelector('.control');
+  let tip = control.querySelector('.field-error');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'field-error';
+    control.appendChild(tip);
+  }
+  tip.textContent = message;
+  return true;
+}
+
+function camFormHtml(camera) {
+  const c = camera || {};
+  return `<div class="archive-modal-grid">
+    ${archiveModalField('名称', 'name', `<input type="text" data-field="name" value="${escapeHtml(c.name || '')}" placeholder="请输入名称">`)}
+    ${archiveModalField('Track_ID', 'tid', `<input type="number" data-field="tid" min="1" value="${escapeHtml(c.tid || '')}" placeholder="请输入正整数">`)}
+    ${archiveModalField('最小码率', 'minbr', `<input type="number" data-field="minbr" min="0" value="${escapeHtml(c.minbr || '')}" placeholder="请输入正数">`)}
+    ${archiveModalField('最大码率', 'maxbr', `<input type="number" data-field="maxbr" min="0" value="${escapeHtml(c.maxbr || '')}" placeholder="请输入正数">`)}
+    ${archiveModalField('是否固定码率', 'fixed', archiveModalSelect(c.fixed, { field: 'fixed', items: ['是', '否'] }))}
+    ${archiveModalField('帧率', 'fps', `<input type="number" data-field="fps" min="0" value="${escapeHtml(c.fps || '')}" placeholder="请输入正数">`)}
+    ${archiveModalField('分辨率', 'res', `<input type="text" data-field="res" value="${escapeHtml(c.res || '')}" placeholder="请输入分辨率">`)}
+    ${archiveModalField('优先级', 'pri', `<input type="text" data-field="pri" value="${escapeHtml(c.pri || '')}" placeholder="请输入优先级">`)}
+    ${archiveModalField('应用平台', 'platform', archiveModalSelect(c.platform, { field: 'platform', items: ['均支持', '云平台', '自动驾驶'] }))}
+  </div>`;
+}
+
+function camImgFormHtml(config) {
+  const c = config || {};
+  const support = (field, value) => archiveModalSelect(value, { field, items: ['是', '否'] });
+  return `<div class="archive-modal-grid">
+    ${archiveModalField('名称', 'name', `<input type="text" data-field="name" value="${escapeHtml(c.name || '')}" placeholder="请输入名称">`)}
+    ${archiveModalField('Track_ID', 'tid', `<input type="number" data-field="tid" min="1" value="${escapeHtml(c.tid || '')}" placeholder="须与摄像头信息一致">`)}
+    ${archiveModalField('是否支持历史图片', 'support_history', support('support_history', c.support_history))}
+    ${archiveModalField('历史图片质量', 'history_quality', `<input type="number" data-field="history_quality" min="0" value="${escapeHtml(c.history_quality || '')}" placeholder="请输入非负数">`)}
+    ${archiveModalField('是否支持感知标记', 'support_perception', support('support_perception', c.support_perception))}
+    ${archiveModalField('感知标记图片质量', 'perception_quality', `<input type="number" data-field="perception_quality" min="0" value="${escapeHtml(c.perception_quality || '')}" placeholder="请输入非负数">`)}
+    ${archiveModalField('是否支持云端打标', 'support_cloud', support('support_cloud', c.support_cloud))}
+    ${archiveModalField('云端打标图片质量', 'cloud_quality', `<input type="number" data-field="cloud_quality" min="0" value="${escapeHtml(c.cloud_quality || '')}" placeholder="请输入非负数">`)}
+    ${archiveModalField('是否支持车端打标', 'support_vehicle', support('support_vehicle', c.support_vehicle))}
+    ${archiveModalField('车端打标图片质量', 'vehicle_quality', `<input type="number" data-field="vehicle_quality" min="0" value="${escapeHtml(c.vehicle_quality || '')}" placeholder="请输入非负数">`)}
+  </div>`;
+}
+
+function openCamRowModal(index) {
+  const isEdit = typeof index === 'number';
+  if (getActiveArchiveEditor()) { guardArchiveEditor(() => openCamRowModal(index)); return; }
+  if (camRowModalState) { requestCloseCamRowModal(() => openCamRowModal(index)); return; }
+  camRowModalState = { index: isEdit ? index : null };
+  camRowModalDirty = false;
+  document.getElementById('camRowModalTitle').textContent = isEdit ? '编辑摄像头' : '新增摄像头';
+  document.getElementById('camRowModalBody').innerHTML = camFormHtml(isEdit ? vehicleData.cam_list[index] : null);
+  Common.openModal('camRowModal');
+}
+
+function doCloseCamRowModal() {
+  suppressCamRowModalGuard = true;
+  Common.closeModal('camRowModal');
+  camRowModalState = null;
+  camRowModalDirty = false;
+}
+
+function requestCloseCamRowModal(afterClose) {
+  const close = () => { doCloseCamRowModal(); if (afterClose) afterClose(); };
+  if (!camRowModalDirty) { close(); return; }
+  Common.confirm({ title: '提示', content: '当前内容有未保存修改，是否放弃？', okText: '放弃', danger: true, onOk: close });
+}
+
+function readArchiveModalValues(formId) {
+  const values = {};
+  document.querySelectorAll('#' + formId + ' [data-field]').forEach(element => { values[element.dataset.field] = element.value.trim(); });
+  return values;
+}
+
+function isPositiveNumber(value) {
+  return value !== '' && Number(value) > 0;
+}
+
+function saveCamRow() {
+  clearArchiveModalErrors('camRowModal');
+  const values = readArchiveModalValues('camRowModal');
+  let valid = true;
+  const tid = Number(values.tid);
+  if (values.tid !== '' && (!Number.isInteger(tid) || tid <= 0)) { setArchiveModalError('camRowModal', 'tid', '请输入正整数'); valid = false; }
+  [['minbr', '最小码率'], ['maxbr', '最大码率'], ['fps', '帧率']].forEach(([field, label]) => {
+    if (values[field] && !isPositiveNumber(values[field])) { setArchiveModalError('camRowModal', field, label + '须为正数'); valid = false; }
+  });
+  if (!valid) return;
+  const row = {
+    name: values.name,
+    tid: String(tid),
+    minbr: values.minbr,
+    maxbr: values.maxbr,
+    fixed: values.fixed,
+    fps: values.fps,
+    res: values.res,
+    pri: values.pri,
+    platform: values.platform
+  };
+  const index = camRowModalState ? camRowModalState.index : null;
+  const before = index === null ? null : vehicleData.cam_list[index];
+  if (index === null) vehicleData.cam_list.push(row);
+  else vehicleData.cam_list[index] = row;
+  touchArchiveAudit();
+  appendArchiveLog('摄像头信息', before ? camSummary(before) : '—', camSummary(row));
+  renderArchiveBlock('camera');
+  afterArchiveChange();
+  doCloseCamRowModal();
+  Common.showToast('保存成功', 'success');
+}
+
+function deleteCamRow(index) {
+  Common.confirm({
+    title: '删除确认',
+    content: '确认删除该行数据？删除后立即生效。',
+    okText: '删除',
+    danger: true,
+    onOk: () => {
+      const removed = vehicleData.cam_list.splice(index, 1)[0];
+      touchArchiveAudit();
+      appendArchiveLog('摄像头信息', camSummary(removed), '—');
+      renderArchiveBlock('camera');
+      afterArchiveChange();
+      Common.showToast('删除成功', 'success');
+    }
+  });
+}
+
+function openCamImgRowModal(index) {
+  const isEdit = typeof index === 'number';
+  if (getActiveArchiveEditor()) { guardArchiveEditor(() => openCamImgRowModal(index)); return; }
+  if (camImgRowModalState) { requestCloseCamImgRowModal(() => openCamImgRowModal(index)); return; }
+  camImgRowModalState = { index: isEdit ? index : null };
+  camImgRowModalDirty = false;
+  document.getElementById('camImgRowModalTitle').textContent = isEdit ? '编辑摄像头图片配置' : '新增摄像头图片配置';
+  document.getElementById('camImgRowModalBody').innerHTML = camImgFormHtml(isEdit ? vehicleData.cam_img_list[index] : null);
+  Common.openModal('camImgRowModal');
+}
+
+function doCloseCamImgRowModal() {
+  suppressCamImgRowModalGuard = true;
+  Common.closeModal('camImgRowModal');
+  camImgRowModalState = null;
+  camImgRowModalDirty = false;
+}
+
+function requestCloseCamImgRowModal(afterClose) {
+  const close = () => { doCloseCamImgRowModal(); if (afterClose) afterClose(); };
+  if (!camImgRowModalDirty) { close(); return; }
+  Common.confirm({ title: '提示', content: '当前内容有未保存修改，是否放弃？', okText: '放弃', danger: true, onOk: close });
+}
+
+function saveCamImgRow() {
+  clearArchiveModalErrors('camImgRowModal');
+  const values = readArchiveModalValues('camImgRowModal');
+  let valid = true;
+  const tid = Number(values.tid);
+  if (values.tid !== '') {
+    if (!Number.isInteger(tid) || tid <= 0) {
+      setArchiveModalError('camImgRowModal', 'tid', '请输入正整数');
+      valid = false;
+    } else if (!vehicleData.cam_list.some(camera => String(camera.tid) === String(values.tid))) {
+      setArchiveModalError('camImgRowModal', 'tid', 'Track_ID 必须与摄像头信息中的 Track_ID 一致');
+      valid = false;
+    }
+  }
+  ['history_quality', 'perception_quality', 'cloud_quality', 'vehicle_quality'].forEach(field => {
+    if (values[field] !== '' && Number(values[field]) < 0) {
+      setArchiveModalError('camImgRowModal', field, '质量须为非负数');
+      valid = false;
+    }
+  });
+  if (!valid) return;
+  const row = {
+    name: values.name,
+    tid: values.tid,
+    support_history: values.support_history,
+    history_quality: values.history_quality,
+    support_perception: values.support_perception,
+    perception_quality: values.perception_quality,
+    support_cloud: values.support_cloud,
+    cloud_quality: values.cloud_quality,
+    support_vehicle: values.support_vehicle,
+    vehicle_quality: values.vehicle_quality
+  };
+  const index = camImgRowModalState ? camImgRowModalState.index : null;
+  const before = index === null ? null : vehicleData.cam_img_list[index];
+  if (index === null) vehicleData.cam_img_list.push(row);
+  else vehicleData.cam_img_list[index] = row;
+  touchArchiveAudit();
+  appendArchiveLog('摄像头图片配置', before ? camSummary(before) : '—', camSummary(row));
+  renderArchiveBlock('camImg');
+  afterArchiveChange();
+  doCloseCamImgRowModal();
+  Common.showToast('保存成功', 'success');
+}
+
+function deleteCamImgRow(index) {
+  Common.confirm({
+    title: '删除确认',
+    content: '确认删除该行数据？删除后立即生效。',
+    okText: '删除',
+    danger: true,
+    onOk: () => {
+      const removed = vehicleData.cam_img_list.splice(index, 1)[0];
+      touchArchiveAudit();
+      appendArchiveLog('摄像头图片配置', camSummary(removed), '—');
+      renderArchiveBlock('camImg');
+      afterArchiveChange();
+      Common.showToast('删除成功', 'success');
+    }
+  });
+}
+
+// ===== 摄像头信息复制配置 =====
+let copyCameraState = { keyword: '', page: 1, pageSize: 10, selectedVin: null };
+
+function getCopyCameraSources() {
+  return copyCameraVehicles.filter(vehicle => vehicle.vin !== vehicleData.vin);
+}
+
+function getFilteredCopyCameraSources() {
+  const keyword = copyCameraState.keyword.trim().toLowerCase();
+  return getCopyCameraSources().filter(vehicle => {
+    if (!keyword) return true;
+    return vehicle.vin.toLowerCase().includes(keyword) ||
+      String(vehicle.iot_code || '').toLowerCase().includes(keyword);
+  });
+}
+
+function openCopyCameraModal() {
+  if (getActiveArchiveEditor()) { guardArchiveEditor(() => openCopyCameraModal()); return; }
+  if (camRowModalState) { requestCloseCamRowModal(() => openCopyCameraModal()); return; }
+  if (camImgRowModalState) { requestCloseCamImgRowModal(() => openCopyCameraModal()); return; }
+  copyCameraState = { keyword: '', page: 1, pageSize: 10, selectedVin: null };
+  const input = document.getElementById('copyCameraKeyword');
+  if (input) input.value = '';
+  const current = document.getElementById('copyCameraCurrent');
+  if (current) {
+    current.innerHTML = `当前车辆：<strong>${escapeHtml(vehicleData.vin)}</strong>` +
+      `<span>车辆编号 ${escapeHtml(vehicleData.iot_code || '—')}</span>` +
+      `<span>摄像头信息 ${vehicleData.cam_list.length} 条、图片配置 ${vehicleData.cam_img_list.length} 条</span>`;
+  }
+  toggleCopyCameraClear();
+  renderCopyCameraModal();
+  Common.openModal('copyCameraModal');
+  setTimeout(() => { if (input) input.focus(); }, 0);
+}
+
+function closeCopyCameraModal() {
+  Common.closeModal('copyCameraModal');
+}
+
+function copyCameraRowHtml(vehicle) {
+  const disabled = !vehicle.cam_list.length;
+  const selected = copyCameraState.selectedVin === vehicle.vin;
+  const rowClass = [selected ? 'is-selected' : '', disabled ? 'is-disabled' : ''].filter(Boolean).join(' ');
+  const rowAction = disabled ? '' : ` onclick="selectCopyCameraSource('${vehicle.vin}')"`;
+  const radioAction = disabled ? '' : ` onclick="event.stopPropagation(); selectCopyCameraSource('${vehicle.vin}')"`;
+  return `<tr class="${rowClass}"${rowAction}>
+    <td class="col-center"><input type="radio" name="copyCameraSource" value="${vehicle.vin}" ${selected ? 'checked' : ''} ${disabled ? 'disabled' : ''}${radioAction}></td>
+    <td class="col-center">${escapeHtml(vehicle.vin)}</td>
+    <td class="col-center">${escapeHtml(vehicle.iot_code || '—')}</td>
+    <td>${escapeHtml(vehicle.model_name || '—')}</td>
+    <td class="col-center">${disabled ? '<span class="copy-camera-empty-tip">暂无摄像头配置</span>' : vehicle.cam_list.length + ' 条'}</td>
+  </tr>`;
+}
+
+function renderCopyCameraModal() {
+  const sourceList = getFilteredCopyCameraSources();
+  const totalPages = Math.max(1, Math.ceil(sourceList.length / copyCameraState.pageSize));
+  if (copyCameraState.page > totalPages) copyCameraState.page = totalPages;
+  const start = (copyCameraState.page - 1) * copyCameraState.pageSize;
+  const pageData = sourceList.slice(start, start + copyCameraState.pageSize);
+  const tbody = document.getElementById('copyCameraTableBody');
+  if (tbody) tbody.innerHTML = pageData.length ? pageData.map(copyCameraRowHtml).join('') : tableEmptyRow(5);
+  Common.renderPagination({
+    total: sourceList.length,
+    currentPage: copyCameraState.page,
+    pageSize: copyCameraState.pageSize,
+    containerId: 'copyCameraPagination',
+    infoId: 'copyCameraTotal',
+    pageInfoId: 'copyCameraPageInfo',
+    onPageChange: page => { copyCameraState.page = page; renderCopyCameraModal(); }
+  });
+  updateCopyCameraSummary();
+  updateCopyCameraConfirmState();
+}
+
+function selectCopyCameraSource(vin) {
+  const source = getCopyCameraSources().find(vehicle => vehicle.vin === vin);
+  if (!source || !source.cam_list.length) return;
+  copyCameraState.selectedVin = vin;
+  renderCopyCameraModal();
+}
+
+function onCopyCameraSearch() {
+  const input = document.getElementById('copyCameraKeyword');
+  copyCameraState.keyword = input ? input.value : '';
+  copyCameraState.page = 1;
+  copyCameraState.selectedVin = null;
+  toggleCopyCameraClear();
+  renderCopyCameraModal();
+}
+
+function clearCopyCameraSearch() {
+  const input = document.getElementById('copyCameraKeyword');
+  if (input) input.value = '';
+  onCopyCameraSearch();
+  if (input) input.focus();
+}
+
+function toggleCopyCameraClear() {
+  const input = document.getElementById('copyCameraKeyword');
+  const clear = document.getElementById('copyCameraClear');
+  if (clear) clear.classList.toggle('is-visible', !!(input && input.value));
+}
+
+function updateCopyCameraSummary() {
+  const summary = document.getElementById('copyCameraSummary');
+  if (!summary) return;
+  const source = getCopyCameraSources().find(vehicle => vehicle.vin === copyCameraState.selectedVin);
+  if (!source) {
+    summary.classList.remove('is-selected');
+    summary.innerHTML = '请选择一台源车辆，确认后将覆盖当前车辆的摄像头信息与摄像头图片配置。';
+    return;
+  }
+  const currentCam = vehicleData.cam_list.length;
+  const currentImg = vehicleData.cam_img_list.length;
+  const hasCurrent = currentCam > 0 || currentImg > 0;
+  summary.classList.add('is-selected');
+  summary.innerHTML = `将复制源车辆 <strong>${escapeHtml(source.vin)}</strong> 的 ` +
+    `<strong>${source.cam_list.length}</strong> 条摄像头信息、<strong>${source.cam_img_list.length}</strong> 条图片配置` +
+    (hasCurrent ? `，覆盖当前车辆的 ${currentCam} 条摄像头信息、${currentImg} 条图片配置。` : '。');
+}
+
+function updateCopyCameraConfirmState() {
+  const button = document.getElementById('copyCameraConfirmBtn');
+  if (button) button.disabled = !copyCameraState.selectedVin;
+}
+
+function confirmCopyCamera() {
+  if (!document.getElementById('copyCameraModal').classList.contains('active')) return;
+  const source = getCopyCameraSources().find(vehicle => vehicle.vin === copyCameraState.selectedVin);
+  if (!source) { Common.showToast('请先选择源车辆', 'info'); return; }
+  if (!source.cam_list.length) { Common.showToast('源车辆暂无摄像头配置', 'error'); return; }
+  const hasCurrent = vehicleData.cam_list.length > 0 || vehicleData.cam_img_list.length > 0;
+  if (!hasCurrent) { performCopyCamera(source); return; }
+  Common.confirm({
+    title: '覆盖确认',
+    content: `将用源车辆「${source.vin}」的 ${source.cam_list.length} 条摄像头信息、${source.cam_img_list.length} 条图片配置覆盖当前车辆现有配置，覆盖后不可撤销。是否继续？`,
+    okText: '覆盖复制',
+    danger: true,
+    onOk: () => performCopyCamera(source)
+  });
+}
+
+function performCopyCamera(source) {
+  const camRows = JSON.parse(JSON.stringify(source.cam_list));
+  const camImgRows = JSON.parse(JSON.stringify(source.cam_img_list));
+  const beforeCam = vehicleData.cam_list.length;
+  const beforeImg = vehicleData.cam_img_list.length;
+  copyCameraState.selectedVin = null;
+  vehicleData.cam_list = camRows;
+  vehicleData.cam_img_list = camImgRows;
+  touchArchiveAudit();
+  appendArchiveLog('摄像头信息', beforeCam ? `${beforeCam} 条配置` : '—', `复制自 ${source.vin}（${camRows.length} 条配置）`);
+  appendArchiveLog('摄像头图片配置', beforeImg ? `${beforeImg} 条配置` : '—', `复制自 ${source.vin}（${camImgRows.length} 条配置）`);
+  renderArchiveBlock('camera');
+  renderArchiveBlock('camImg');
+  afterArchiveChange();
+  closeCopyCameraModal();
+  Common.showToast(`复制成功，已复制 ${camRows.length} 条摄像头信息、${camImgRows.length} 条图片配置`, 'success');
+}
+
+function refreshLogFieldOptions() {
+  const select = document.getElementById('logFieldFilter');
+  if (!select) return;
+  const current = select.value;
+  const fields = Array.from(new Set(logData.map(item => item.field).filter(field => field && field !== '—')));
+  select.innerHTML = '<option value="">请选择</option>' + fields.map(field => `<option value="${escapeHtml(field)}">${escapeHtml(field)}</option>`).join('');
+  select.value = fields.includes(current) ? current : '';
+}
+
+// 遮罩/ESC 关闭弹窗时先拦截未保存修改
+function bindArchiveModalCloseGuards() {
+  const camModal = document.getElementById('camRowModal');
+  if (camModal) camModal.addEventListener('modal:close', () => {
+    if (suppressCamRowModalGuard) { suppressCamRowModalGuard = false; return; }
+    if (!camRowModalDirty) { camRowModalState = null; return; }
+    Common.openModal('camRowModal');
+    Common.confirm({ title: '提示', content: '当前内容有未保存修改，是否放弃？', okText: '放弃', danger: true, onOk: doCloseCamRowModal });
+  });
+  const camImgModal = document.getElementById('camImgRowModal');
+  if (camImgModal) camImgModal.addEventListener('modal:close', () => {
+    if (suppressCamImgRowModalGuard) { suppressCamImgRowModalGuard = false; return; }
+    if (!camImgRowModalDirty) { camImgRowModalState = null; return; }
+    Common.openModal('camImgRowModal');
+    Common.confirm({ title: '提示', content: '当前内容有未保存修改，是否放弃？', okText: '放弃', danger: true, onOk: doCloseCamImgRowModal });
+  });
+}
+
+// ===== 基础信息 - 查看态（旧整页实现保留兼容，不再使用） =====
 function renderBasicView() {
   const d = vehicleData;
   const v = (val) => val || '—';
@@ -2086,32 +3634,8 @@ function renderBasicView() {
       <div class="info-field"><span class="field-label">出厂编号</span><span class="field-value">${v(d.factory_no)}</span></div>
       <div class="info-field"><span class="field-label">是否为测试车</span><span class="field-value">${v(d.is_test)}</span></div>
       <div class="info-field"><span class="field-label">是否支持联网</span><span class="field-value">${v(d.is_network)}</span></div>
-      <div class="info-field"><span class="field-label">网联编号</span><span class="field-value">${v(d.iot_code)}</span></div>
+      <div class="info-field"><span class="field-label">车辆编号</span><span class="field-value">${v(d.iot_code)}</span></div>
       <div class="info-field"><span class="field-label">车载WIFI密码</span><span class="field-value">${escapeHtml(v(d.wifi_password))}</span></div>
-    </div></div>
-
-    <div class="info-section"><div class="info-section-title">归属信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">所在城市</span><span class="field-value">${v(d.city)}</span></div>
-      <div class="info-field"><span class="field-label">归属项目</span><span class="field-value">${v(d.project)}</span></div>
-      <div class="info-field"><span class="field-label">运营负责人</span><span class="field-value">${v(d.operator)}</span></div>
-      <div class="info-field"><span class="field-label">资产来源</span><span class="field-value">${v(d.asset_source)}</span></div>
-      <div class="info-field"><span class="field-label">资产分类</span><span class="field-value">${v(d.asset_class)}</span></div>
-      <div class="info-field"><span class="field-label">合同主体</span><span class="field-value">${v(d.contract_entity)}</span></div>
-      <div class="info-field"><span class="field-label">固定资产编码</span><span class="field-value">${v(d.fixed_asset_code)}</span></div>
-      <div class="info-field"><span class="field-label">资产属性</span><span class="field-value">${v(d.asset_attr)}</span></div>
-      <div class="info-field"><span class="field-label">车辆状态</span><span class="field-value">${tag(d.vehicle_status, statusTagMap[d.vehicle_status])}</span></div>
-    </div></div>
-
-    <div class="info-section"><div class="info-section-title">车辆照片</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">车辆正面</span><span class="field-value">${uploaded(d.photo_front)}</span></div>
-      <div class="info-field"><span class="field-label">车头45°</span><span class="field-value">${uploaded(d.photo_45)}</span></div>
-    </div></div>
-
-    <div class="info-section"><div class="info-section-title">行驶证信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">行驶证正面照片</span><span class="field-value">${uploaded(d.license_front)}</span></div>
-      <div class="info-field"><span class="field-label">行驶证背面照片</span><span class="field-value">${uploaded(d.license_back)}</span></div>
-      <div class="info-field"><span class="field-label">注册日期</span><span class="field-value">${v(d.reg_date)}</span></div>
-      <div class="info-field"><span class="field-label">车龄</span><span class="field-value">${v(d.car_age)}</span></div>
     </div></div>
 
     <div class="info-section"><div class="info-section-title">车型信息</div><div class="info-grid">
@@ -2134,41 +3658,62 @@ function renderBasicView() {
       <div class="info-field"><span class="field-label">驱动电机峰值功率 (KW)</span><span class="field-value">${v(d.motor_power)}</span></div>
     </div></div>
 
-    <div class="info-section"><div class="info-section-title">整车信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">整车铭牌/合格证照片</span><span class="field-value">${uploaded(d.whole_vehicle_photo)}</span></div>
-      <div class="info-field"><span class="field-label">整车制造日期</span><span class="field-value">${v(d.whole_vehicle_date)}</span></div>
+    <div class="info-section"><div class="info-section-title">归属信息</div><div class="info-grid">
+      <div class="info-field"><span class="field-label">所在城市</span><span class="field-value">${v(d.city)}</span></div>
+      <div class="info-field"><span class="field-label">归属项目</span><span class="field-value">${v(d.project)}</span></div>
+      <div class="info-field"><span class="field-label">运营负责人</span><span class="field-value">${v(d.operator)}</span></div>
+      <div class="info-field"><span class="field-label">资产来源</span><span class="field-value">${v(d.asset_source)}</span></div>
+      <div class="info-field"><span class="field-label">资产分类</span><span class="field-value">${v(d.asset_class)}</span></div>
+      <div class="info-field"><span class="field-label">合同主体</span><span class="field-value">${v(d.contract_entity)}</span></div>
+      <div class="info-field"><span class="field-label">固定资产编码</span><span class="field-value">${v(d.fixed_asset_code)}</span></div>
+      <div class="info-field"><span class="field-label">资产属性</span><span class="field-value">${v(d.asset_attr)}</span></div>
+      <div class="info-field"><span class="field-label">车辆资产状态</span><span class="field-value">${tag(d.asset_status, statusTagMap[d.asset_status])}</span></div>
     </div></div>
 
-    <div class="info-section"><div class="info-section-title">底盘信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">底盘铭牌/合格证照片</span><span class="field-value">${uploaded(d.chassis_photo)}</span></div>
-      <div class="info-field"><span class="field-label">轮胎型号</span><span class="field-value">${v(d.tire_model)}</span></div>
+    <div class="info-section"><div class="info-section-title">车辆照片</div><div class="info-grid">
+      <div class="info-field"><span class="field-label">车辆正面</span><span class="field-value">${uploaded(d.photo_front)}</span></div>
+      <div class="info-field"><span class="field-label">车头45°</span><span class="field-value">${uploaded(d.photo_45)}</span></div>
     </div></div>
 
-    <div class="info-section"><div class="info-section-title">主发动机信息</div><div class="info-grid cols-1" style="max-width:400px">
-      <div class="info-field"><span class="field-label">主发动机铭牌照片</span><span class="field-value">${uploaded(d.main_engine_photo)}</span></div>
+    <div class="info-section"><div class="info-section-title">行驶证信息</div><div class="info-grid">
+      <div class="info-field"><span class="field-label">行驶证正面照片</span><span class="field-value">${uploaded(d.license_front)}</span></div>
+      <div class="info-field"><span class="field-label">行驶证背面照片</span><span class="field-value">${uploaded(d.license_back)}</span></div>
+      <div class="info-field"><span class="field-label">注册日期</span><span class="field-value">${v(d.reg_date)}</span></div>
+      <div class="info-field"><span class="field-label">车龄</span><span class="field-value">${v(d.car_age)}</span></div>
     </div></div>
 
-    <div class="info-section"><div class="info-section-title">副发动机信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">副发动机铭牌照片</span><span class="field-value">${uploaded(d.sub_engine_photo)}</span></div>
-      <div class="info-field"><span class="field-label">副发动机厂家</span><span class="field-value">${v(d.sub_engine_mfr)}</span></div>
-      <div class="info-field"><span class="field-label">副发动机型号</span><span class="field-value">${v(d.sub_engine_model)}</span></div>
-      <div class="info-field"><span class="field-label">副发动机功率（KW）</span><span class="field-value">${v(d.sub_engine_power)}</span></div>
-    </div></div>
-
-    <div class="info-section"><div class="info-section-title">变速箱信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">变速箱铭牌</span><span class="field-value">${uploaded(d.gearbox_photo)}</span></div>
-      <div class="info-field"><span class="field-label">变速箱厂家</span><span class="field-value">${v(d.gearbox_mfr)}</span></div>
-      <div class="info-field"><span class="field-label">变速箱型号</span><span class="field-value">${v(d.gearbox_model)}</span></div>
-    </div></div>
-
-    <div class="info-section"><div class="info-section-title">上装信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">风机铭牌</span><span class="field-value">${uploaded(d.fan_photo)}</span></div>
-      <div class="info-field"><span class="field-label">风机型号/厂家</span><span class="field-value">${v(d.fan_model)}</span></div>
-      <div class="info-field"><span class="field-label">高压水泵铭牌</span><span class="field-value">${uploaded(d.hp_pump_photo)}</span></div>
-      <div class="info-field"><span class="field-label">高压水泵型号/厂家</span><span class="field-value">${v(d.hp_pump_model)}</span></div>
-      <div class="info-field"><span class="field-label">低压水泵铭牌</span><span class="field-value">${uploaded(d.lp_pump_photo)}</span></div>
-      <div class="info-field"><span class="field-label">低压水泵型号/厂家</span><span class="field-value">${v(d.lp_pump_model)}</span></div>
-    </div></div>
+    <div class="info-section"><div class="info-section-title">整车与部件参数</div>
+      <div class="archive-subsection"><div class="archive-subsection-title">整车</div><div class="info-grid">
+        <div class="info-field"><span class="field-label">整车铭牌/合格证照片</span><span class="field-value">${uploaded(d.whole_vehicle_photo)}</span></div>
+        <div class="info-field"><span class="field-label">整车制造日期</span><span class="field-value">${v(d.whole_vehicle_date)}</span></div>
+      </div></div>
+      <div class="archive-subsection"><div class="archive-subsection-title">底盘</div><div class="info-grid">
+        <div class="info-field"><span class="field-label">底盘铭牌/合格证照片</span><span class="field-value">${uploaded(d.chassis_photo)}</span></div>
+        <div class="info-field"><span class="field-label">轮胎型号</span><span class="field-value">${v(d.tire_model)}</span></div>
+      </div></div>
+      <div class="archive-subsection"><div class="archive-subsection-title">主发动机</div><div class="info-grid">
+        <div class="info-field"><span class="field-label">主发动机铭牌照片</span><span class="field-value">${uploaded(d.main_engine_photo)}</span></div>
+      </div></div>
+      <div class="archive-subsection"><div class="archive-subsection-title">副发动机</div><div class="info-grid">
+        <div class="info-field"><span class="field-label">副发动机铭牌照片</span><span class="field-value">${uploaded(d.sub_engine_photo)}</span></div>
+        <div class="info-field"><span class="field-label">副发动机厂家</span><span class="field-value">${v(d.sub_engine_mfr)}</span></div>
+        <div class="info-field"><span class="field-label">副发动机型号</span><span class="field-value">${v(d.sub_engine_model)}</span></div>
+        <div class="info-field"><span class="field-label">副发动机功率（KW）</span><span class="field-value">${v(d.sub_engine_power)}</span></div>
+      </div></div>
+      <div class="archive-subsection"><div class="archive-subsection-title">变速箱</div><div class="info-grid">
+        <div class="info-field"><span class="field-label">变速箱铭牌</span><span class="field-value">${uploaded(d.gearbox_photo)}</span></div>
+        <div class="info-field"><span class="field-label">变速箱厂家</span><span class="field-value">${v(d.gearbox_mfr)}</span></div>
+        <div class="info-field"><span class="field-label">变速箱型号</span><span class="field-value">${v(d.gearbox_model)}</span></div>
+      </div></div>
+      <div class="archive-subsection"><div class="archive-subsection-title">上装</div><div class="info-grid">
+        <div class="info-field"><span class="field-label">风机铭牌</span><span class="field-value">${uploaded(d.fan_photo)}</span></div>
+        <div class="info-field"><span class="field-label">风机型号/厂家</span><span class="field-value">${v(d.fan_model)}</span></div>
+        <div class="info-field"><span class="field-label">高压水泵铭牌</span><span class="field-value">${uploaded(d.hp_pump_photo)}</span></div>
+        <div class="info-field"><span class="field-label">高压水泵型号/厂家</span><span class="field-value">${v(d.hp_pump_model)}</span></div>
+        <div class="info-field"><span class="field-label">低压水泵铭牌</span><span class="field-value">${uploaded(d.lp_pump_photo)}</span></div>
+        <div class="info-field"><span class="field-label">低压水泵型号/厂家</span><span class="field-value">${v(d.lp_pump_model)}</span></div>
+      </div></div>
+    </div>
 
     <div class="info-section"><div class="info-section-title">其他</div><div class="info-grid">
       <div class="info-field"><span class="field-label">其他配置</span><span class="field-value">${uploaded(d.other_config)}</span></div>
@@ -2210,7 +3755,7 @@ function renderBasicView() {
       <div class="info-field"><span class="field-label">当前标签</span><span class="field-value">${renderDetailTags()}</span></div>
     </div></div>
 
-    <div class="info-section"><div class="info-section-title">维护信息</div><div class="info-grid">
+    <div class="info-section"><div class="info-section-title">档案维护信息</div><div class="info-grid">
       <div class="info-field"><span class="field-label">创建人</span><span class="field-value">${v(d.creator_name)}</span></div>
       <div class="info-field"><span class="field-label">创建时间</span><span class="field-value">${v(d.created_at)}</span></div>
       <div class="info-field"><span class="field-label">创建方式</span><span class="field-value">${v(d.create_type)}</span></div>
@@ -2224,6 +3769,13 @@ function renderBasicView() {
 function renderBasicEdit() {
   const d = vehicleData;
   const sel = (val, options) => options.map(o => `<option ${o===val?'selected':''}>${o}</option>`).join('');
+  // 车型别名候选：与车型管理别名字典保持一致，并保留当前车辆的历史别名
+  const aliasOptions = (current) => {
+    const list = ModelStore.aliasOptionsWithHistory();
+    const value = current ? String(current).trim() : '';
+    if (value && !list.some(item => item.toLowerCase() === value.toLowerCase())) list.push(value);
+    return list;
+  };
   document.getElementById('basicEditMode').innerHTML = `
     <form id="editForm" onsubmit="return false">
       <div class="form-section"><div class="section-title">车辆基础信息</div><div class="form-grid">
@@ -2233,39 +3785,15 @@ function renderBasicEdit() {
         <div class="form-row"><label>出厂编号</label><div class="control"><input type="text" data-field="factory_no" value="${d.factory_no}"></div></div>
         <div class="form-row" data-required="1" data-label="是否为测试车"><label><span class="required">*</span>是否为测试车</label><div class="control"><div class="radio-group"><label><input type="radio" name="isTest" data-field="is_test" value="1" ${d.is_test==='是'?'checked':''}> 是</label><label><input type="radio" name="isTest" data-field="is_test" value="0" ${d.is_test==='否'?'checked':''}> 否</label></div></div></div>
         <div class="form-row" data-required="1" data-label="是否支持联网"><label><span class="required">*</span>是否支持联网</label><div class="control"><div class="radio-group"><label><input type="radio" name="isNetwork" data-field="is_network" value="1" ${d.is_network==='是'?'checked':''}> 是</label><label><input type="radio" name="isNetwork" data-field="is_network" value="0" ${d.is_network==='否'?'checked':''}> 否</label></div></div></div>
-        <div class="form-row"><label>网联编号</label><div class="control"><input type="text" data-field="iot_code" value="${d.iot_code}"></div></div>
+        <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" data-field="iot_code" value="${d.iot_code}"></div></div>
         <div class="form-row"><label for="vehicleWifiPassword">车载WIFI密码</label><div class="control"><input id="vehicleWifiPassword" type="text" readonly class="readonly" value="${escapeHtml(d.wifi_password || '—')}" autocomplete="off"></div></div>
-      </div></div>
-
-      <div class="form-section"><div class="section-title">归属信息</div><div class="form-grid">
-        <div class="form-row"><label>所在城市</label><div class="control"><input type="text" data-field="city" value="${d.city}"></div></div>
-        <div class="form-row" data-required="1" data-label="归属项目"><label><span class="required">*</span>归属项目</label><div class="control"><select data-field="project"><option value="">请选择</option>${sel(d.project,['嘉定研发','椒北街道','经开东区项目','镜湖区项目','鸠江江北项目','鸠江开发区项目','鸠江项目','陵水项目'])}</select></div></div>
-        <div class="form-row" data-required="1" data-label="运营负责人"><label><span class="required">*</span>运营负责人</label><div class="control"><input type="text" data-field="operator" value="${d.operator}"></div></div>
-        <div class="form-row" data-required="1" data-label="资产来源"><label><span class="required">*</span>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${sel(d.asset_source,['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
-        <div class="form-row" data-required="1" data-label="资产分类"><label><span class="required">*</span>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${sel(d.asset_class,['固定资产'])}</select></div></div>
-        <div class="form-row"><label>合同主体</label><div class="control"><select data-field="contract_entity"><option value="">请选择</option>${sel(d.contract_entity,['北京XXX科技有限公司','上海XXX信息技术有限公司'])}</select></div></div>
-        <div class="form-row"><label>固定资产编码</label><div class="control"><input type="text" data-field="fixed_asset_code" value="${d.fixed_asset_code}"></div></div>
-        <div class="form-row" data-required="1" data-label="资产属性"><label><span class="required">*</span>资产属性</label><div class="control"><select data-field="asset_attr"><option value="">请选择</option>${sel(d.asset_attr,['非机动车','运营车辆-电动','运营车辆-油动','运营车辆-气动','智能驾驶设备','运输设备','乘用车'])}</select></div></div>
-        <div class="form-row" data-required="1" data-label="车辆状态"><label><span class="required">*</span>车辆状态</label><div class="control"><select data-field="vehicle_status"><option value="">请选择</option>${sel(d.vehicle_status,['在库-正常使用','在库-闲置留用','在库-闲置可调出','在库-维修','在库-保养中','在库-待报废','待分配','已报废','已处置'])}</select></div></div>
-      </div></div>
-
-      <div class="form-section"><div class="section-title">车辆照片</div><div class="form-grid">
-        <div class="form-row"><label>车辆正面</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>车头45°</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-      </div></div>
-
-      <div class="form-section"><div class="section-title">行驶证信息</div><div class="form-grid">
-        <div class="form-row"><label>行驶证正面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>行驶证背面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>注册日期</label><div class="control"><input type="date" data-field="reg_date" value="${d.reg_date}"></div></div>
-        <div class="form-row"><label>车龄</label><div class="control"><input type="text" value="${d.car_age}" readonly></div></div>
       </div></div>
 
       <div class="form-section"><div class="section-title">车型信息</div><div class="form-grid">
         <div class="form-row" data-required="1" data-label="车型名称（中）"><label><span class="required">*</span>车型名称（中）</label><div class="control"><select data-field="model_name"><option value="">请选择</option>${sel(d.model_name,['爱瑞特纯电动高压冲洗车','长城多用途货车','独角兽','麒麟清扫车','麒麟无人化扫地车','三力洒水车','泰坦智能驾驶洒水车','中联清洗车'])}</select></div></div>
         <div class="form-row"><label>车型版本</label><div class="control"><select data-field="model_version"><option value="">请选择</option>${sel(d.model_version,['V1.0','V2.0','V3.0'])}</select></div></div>
         <div class="form-row"><label>车辆类别</label><div class="control"><input type="text" value="${d.vehicle_category}" readonly></div></div>
-        <div class="form-row"><label>车型别名</label><div class="control"><select data-field="model_alias"><option value="">请选择</option>${sel(d.model_alias,['扫路车','运输车','小型清洗机','小型扫路机','皮卡'])}</select></div></div>
+        <div class="form-row"><label>车型别名</label><div class="control"><select data-field="model_alias"><option value="">请选择</option>${sel(d.model_alias, aliasOptions(d.model_alias))}</select></div></div>
         <div class="form-row"><label>车型分类</label><div class="control"><input type="text" value="${d.model_class}" readonly></div></div>
         <div class="form-row"><label>动力类别</label><div class="control"><input type="text" value="${d.power_type}" readonly></div></div>
         <div class="form-row"><label>排放标准</label><div class="control"><input type="text" value="${d.emission}" readonly></div></div>
@@ -2280,41 +3808,62 @@ function renderBasicEdit() {
         <div class="form-row"><label>驱动电机峰值功率 (KW)</label><div class="control"><input type="text" value="${d.motor_power}" readonly></div></div>
       </div></div>
 
-      <div class="form-section"><div class="section-title">整车信息</div><div class="form-grid">
-        <div class="form-row"><label>整车铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>整车制造日期</label><div class="control"><input type="date" data-field="whole_vehicle_date" value="${d.whole_vehicle_date}"></div></div>
+      <div class="form-section"><div class="section-title">归属信息</div><div class="form-grid">
+        <div class="form-row"><label>所在城市</label><div class="control"><input type="text" data-field="city" value="${d.city}"></div></div>
+        <div class="form-row"><label>归属项目</label><div class="control"><select data-field="project"><option value="">请选择</option>${sel(d.project,['嘉定研发','椒北街道','经开东区项目','镜湖区项目','鸠江江北项目','鸠江开发区项目','鸠江项目','陵水项目'])}</select></div></div>
+        <div class="form-row"><label>运营负责人</label><div class="control"><input type="text" data-field="operator" value="${d.operator}"></div></div>
+        <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${sel(d.asset_source,['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
+        <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${sel(d.asset_class,['固定资产'])}</select></div></div>
+        <div class="form-row"><label>合同主体</label><div class="control"><select data-field="contract_entity"><option value="">请选择</option>${sel(d.contract_entity,['北京XXX科技有限公司','上海XXX信息技术有限公司'])}</select></div></div>
+        <div class="form-row"><label>固定资产编码</label><div class="control"><input type="text" data-field="fixed_asset_code" value="${d.fixed_asset_code}"></div></div>
+        <div class="form-row"><label>资产属性</label><div class="control"><select data-field="asset_attr"><option value="">请选择</option>${sel(d.asset_attr,['非机动车','运营车辆-电动','运营车辆-油动','运营车辆-气动','智能驾驶设备','运输设备','乘用车'])}</select></div></div>
+        <div class="form-row"><label>车辆资产状态</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.asset_status || '—')}"><div class="hint">资产状态由状态变更流程维护，不支持在此直接编辑</div></div></div>
       </div></div>
 
-      <div class="form-section"><div class="section-title">底盘信息</div><div class="form-grid">
-        <div class="form-row"><label>底盘铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>轮胎型号</label><div class="control"><input type="text" data-field="tire_model" value="${d.tire_model}"></div></div>
+      <div class="form-section"><div class="section-title">车辆照片</div><div class="form-grid">
+        <div class="form-row"><label>车辆正面</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+        <div class="form-row"><label>车头45°</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
       </div></div>
 
-      <div class="form-section"><div class="section-title">主发动机信息</div><div class="form-grid cols-1" style="max-width:400px">
-        <div class="form-row"><label>主发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+      <div class="form-section"><div class="section-title">行驶证信息</div><div class="form-grid">
+        <div class="form-row"><label>行驶证正面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+        <div class="form-row"><label>行驶证背面照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+        <div class="form-row"><label>注册日期</label><div class="control"><input type="date" data-field="reg_date" value="${d.reg_date}"></div></div>
+        <div class="form-row"><label>车龄</label><div class="control"><input type="text" value="${d.car_age}" readonly></div></div>
       </div></div>
 
-      <div class="form-section"><div class="section-title">副发动机信息</div><div class="form-grid">
-        <div class="form-row"><label>副发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>副发动机厂家</label><div class="control"><input type="text" data-field="sub_engine_mfr" value="${d.sub_engine_mfr}"></div></div>
-        <div class="form-row"><label>副发动机型号</label><div class="control"><input type="text" data-field="sub_engine_model" value="${d.sub_engine_model}"></div></div>
-        <div class="form-row"><label>副发动机功率（KW）</label><div class="control"><input type="number" data-field="sub_engine_power" value="${d.sub_engine_power}" min="0"></div></div>
-      </div></div>
-
-      <div class="form-section"><div class="section-title">变速箱信息</div><div class="form-grid">
-        <div class="form-row"><label>变速箱铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>变速箱厂家</label><div class="control"><input type="text" data-field="gearbox_mfr" value="${d.gearbox_mfr}"></div></div>
-        <div class="form-row"><label>变速箱型号</label><div class="control"><input type="text" data-field="gearbox_model" value="${d.gearbox_model}"></div></div>
-      </div></div>
-
-      <div class="form-section"><div class="section-title">上装信息</div><div class="form-grid">
-        <div class="form-row"><label>风机铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>风机型号/厂家</label><div class="control"><input type="text" data-field="fan_model" value="${d.fan_model}"></div></div>
-        <div class="form-row"><label>高压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>高压水泵型号/厂家</label><div class="control"><input type="text" data-field="hp_pump_model" value="${d.hp_pump_model}"></div></div>
-        <div class="form-row"><label>低压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
-        <div class="form-row"><label>低压水泵型号/厂家</label><div class="control"><input type="text" data-field="lp_pump_model" value="${d.lp_pump_model}"></div></div>
-      </div></div>
+      <div class="form-section"><div class="section-title">整车与部件参数</div>
+        <div class="archive-subsection"><div class="archive-subsection-title">整车</div><div class="form-grid">
+          <div class="form-row"><label>整车铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+          <div class="form-row"><label>整车制造日期</label><div class="control"><input type="date" data-field="whole_vehicle_date" value="${d.whole_vehicle_date}"></div></div>
+        </div></div>
+        <div class="archive-subsection"><div class="archive-subsection-title">底盘</div><div class="form-grid">
+          <div class="form-row"><label>底盘铭牌/合格证照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+          <div class="form-row"><label>轮胎型号</label><div class="control"><input type="text" data-field="tire_model" value="${d.tire_model}"></div></div>
+        </div></div>
+        <div class="archive-subsection"><div class="archive-subsection-title">主发动机</div><div class="form-grid">
+          <div class="form-row"><label>主发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+        </div></div>
+        <div class="archive-subsection"><div class="archive-subsection-title">副发动机</div><div class="form-grid">
+          <div class="form-row"><label>副发动机铭牌照片</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+          <div class="form-row"><label>副发动机厂家</label><div class="control"><input type="text" data-field="sub_engine_mfr" value="${d.sub_engine_mfr}"></div></div>
+          <div class="form-row"><label>副发动机型号</label><div class="control"><input type="text" data-field="sub_engine_model" value="${d.sub_engine_model}"></div></div>
+          <div class="form-row"><label>副发动机功率（KW）</label><div class="control"><input type="number" data-field="sub_engine_power" value="${d.sub_engine_power}" min="0"></div></div>
+        </div></div>
+        <div class="archive-subsection"><div class="archive-subsection-title">变速箱</div><div class="form-grid">
+          <div class="form-row"><label>变速箱铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+          <div class="form-row"><label>变速箱厂家</label><div class="control"><input type="text" data-field="gearbox_mfr" value="${d.gearbox_mfr}"></div></div>
+          <div class="form-row"><label>变速箱型号</label><div class="control"><input type="text" data-field="gearbox_model" value="${d.gearbox_model}"></div></div>
+        </div></div>
+        <div class="archive-subsection"><div class="archive-subsection-title">上装</div><div class="form-grid">
+          <div class="form-row"><label>风机铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+          <div class="form-row"><label>风机型号/厂家</label><div class="control"><input type="text" data-field="fan_model" value="${d.fan_model}"></div></div>
+          <div class="form-row"><label>高压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+          <div class="form-row"><label>高压水泵型号/厂家</label><div class="control"><input type="text" data-field="hp_pump_model" value="${d.hp_pump_model}"></div></div>
+          <div class="form-row"><label>低压水泵铭牌</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传照片</span></div></div></div></div>
+          <div class="form-row"><label>低压水泵型号/厂家</label><div class="control"><input type="text" data-field="lp_pump_model" value="${d.lp_pump_model}"></div></div>
+        </div></div>
+      </div>
 
       <div class="form-section"><div class="section-title">其他</div><div class="form-grid">
         <div class="form-row"><label>其他配置</label><div class="control"><div class="upload-area"><div class="upload-item" onclick="simulateUpload(this)"><span class="upload-icon">＋</span><span class="upload-text">上传文件</span></div></div><div class="hint">支持jpg/png/pdf，单文件不超过10MB，可上传多个</div></div></div>
@@ -2375,7 +3924,7 @@ function renderBasicEdit() {
         <div id="detailTagEditor" style="padding:12px 0;">${renderDetailTagEditor()}</div>
       </div>
     </form>
-    <div class="info-section"><div class="info-section-title">维护信息</div><div class="info-grid">
+    <div class="info-section"><div class="info-section-title">档案维护信息</div><div class="info-grid">
       <div class="info-field"><span class="field-label">创建人</span><span class="field-value">${d.creator_name || '—'}</span></div>
       <div class="info-field"><span class="field-label">创建时间</span><span class="field-value">${d.created_at || '—'}</span></div>
       <div class="info-field"><span class="field-label">创建方式</span><span class="field-value">${d.create_type || '—'}</span></div>
@@ -2461,16 +4010,7 @@ function showEditFooter(show) {
 
 function toggleEdit() {
   if (isEditing) return;
-  if (currentTab === 'archive') {
-    switchTab('archive');
-    renderBasicEdit();
-    isEditing = true;
-    document.getElementById('basicViewMode').style.display = 'none';
-    document.getElementById('basicEditMode').style.display = '';
-    refreshArchiveDirectory();
-    document.getElementById('editBtn').style.display = 'none';
-    showEditFooter(true);
-  } else if (currentTab === 'business' && currentBusinessTab === 'aftersales' && currentAfterSalesSubTab === 'warranty-info') {
+  if (currentTab === 'business' && currentBusinessTab === 'aftersales' && currentAfterSalesSubTab === 'warranty-info') {
     isEditing = true;
     renderWarrantyInfoEdit();
     document.getElementById('warrantyInfoViewMode').style.display = 'none';
@@ -2481,13 +4021,7 @@ function toggleEdit() {
 }
 
 function cancelEdit() {
-  const form = document.getElementById('editForm');
-  if (form) form.querySelectorAll('.form-row.has-error').forEach(clearFieldError);
-  if (currentTab === 'archive') {
-    document.getElementById('basicViewMode').style.display = '';
-    document.getElementById('basicEditMode').style.display = 'none';
-    refreshArchiveDirectory();
-  } else if (currentTab === 'business' && currentBusinessTab === 'aftersales') {
+  if (currentTab === 'business' && currentBusinessTab === 'aftersales') {
     document.getElementById('warrantyInfoViewMode').style.display = '';
     document.getElementById('warrantyInfoEditMode').style.display = 'none';
   }
@@ -2531,6 +4065,17 @@ function validateEditForm() {
 // 用户修改字段时即时清除该行错误提示
 document.addEventListener('input', e => { if (e.target.closest) clearFieldError(e.target.closest('.form-row.has-error')); });
 document.addEventListener('change', e => { if (e.target.closest) clearFieldError(e.target.closest('.form-row.has-error')); });
+
+// 分块编辑/表格行编辑/行编辑弹窗的未保存标记
+function markArchiveDirtyFromEvent(e) {
+  if (!e.target || !e.target.closest) return;
+  if (e.target.closest('.archive-block.is-editing')) archiveDirty = true;
+  if (e.target.closest('.inline-edit-row')) inlineRowDirty = true;
+  if (e.target.closest('#camRowModal')) camRowModalDirty = true;
+  if (e.target.closest('#camImgRowModal')) camImgRowModalDirty = true;
+}
+document.addEventListener('input', markArchiveDirtyFromEvent);
+document.addEventListener('change', markArchiveDirtyFromEvent);
 
 // ===== 表单值写回模拟数据（保存后查看态展示最新值） =====
 function collectDynamicRows(tableId, fields) {
@@ -2586,31 +4131,7 @@ function validateVehicleHardwareSims(hardwareList) {
 }
 
 function saveEdit() {
-  if (currentTab === 'archive') {
-    const firstError = validateEditForm();
-    if (firstError) {
-      Common.showToast('请先完善必填项', 'error');
-      firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      return;
-    }
-    // 车辆标签
-    const sel = [];
-    document.querySelectorAll('#detailTagEditor input:checked').forEach(cb => sel.push(cb.value));
-    vehicleData.labels = sel;
-    // 其余表单字段写回（保存前仅回写车辆标签的缺陷已修复）
-    collectBasicFormData();
-    const simError = validateVehicleHardwareSims(vehicleData.hw_list);
-    if (simError) { Common.showToast(simError, 'error'); return; }
-    vehicleData.updater_name = document.querySelector('#header .user-name').textContent.trim();
-    const updateTime = new Date();
-    const padTime = value => String(value).padStart(2, '0');
-    vehicleData.updated_at = `${updateTime.getFullYear()}-${padTime(updateTime.getMonth() + 1)}-${padTime(updateTime.getDate())} ${padTime(updateTime.getHours())}:${padTime(updateTime.getMinutes())}:${padTime(updateTime.getSeconds())}`;
-    renderVehicleGlobalInfo();
-    initBomTab(); // 资产来源可能变化，同步 BOM 清单 Tab 显隐
-    document.getElementById('basicViewMode').style.display = '';
-    document.getElementById('basicEditMode').style.display = 'none';
-    refreshArchiveDirectory();
-  } else if (currentTab === 'business' && currentBusinessTab === 'aftersales') {
+  if (currentTab === 'business' && currentBusinessTab === 'aftersales') {
     saveAfterSalesData();
     document.getElementById('warrantyInfoViewMode').style.display = '';
     document.getElementById('warrantyInfoEditMode').style.display = 'none';
@@ -2619,14 +4140,12 @@ function saveEdit() {
   document.getElementById('editBtn').style.display = '';
   showEditFooter(false);
   Common.showToast('保存成功', 'success');
-  if (currentTab === 'archive') {
-    renderBasicView();
-    refreshArchiveDirectory();
-  }
   if (currentTab === 'business' && currentBusinessTab === 'aftersales') renderWarrantyInfoView();
 }
 
 function goBack() {
+  if (isEditing) { Common.showToast('请先保存或取消编辑', 'error'); return; }
+  if (getActiveArchiveEditor()) { guardArchiveEditor(goBack); return; }
   window.location.href = './vehicle-asset-list.html';
 }
 
@@ -3101,10 +4620,10 @@ function closeBomTimeline() {
 
 // ===== 变更日志 =====
 const logData = [
-  { type:'修改', field:'车辆状态', before:'待分配', after:'在库-正常使用', user:'王强', time:'2025-03-15 10:30:00', source:'Web端' },
+  { type:'修改', field:'车辆资产状态', before:'待分配', after:'待部署', user:'王强', time:'2025-03-15 10:30:00', source:'Web端' },
   { type:'修改', field:'归属项目', before:'—', after:'鸠江项目', user:'王强', time:'2025-03-15 10:30:00', source:'Web端' },
   { type:'修改', field:'运营负责人', before:'李明', after:'王强', user:'王强', time:'2025-05-20 10:15:00', source:'Web端' },
-  { type:'修改', field:'车辆状态', before:'在库-闲置留用', after:'在库-正常使用', user:'李明', time:'2025-05-15 09:00:00', source:'Web端' },
+  { type:'修改', field:'车辆资产状态', before:'待部署', after:'在役', user:'李明', time:'2025-05-15 09:00:00', source:'Web端' },
   { type:'修改', field:'资产来源', before:'租赁', after:'外购', user:'赵伟', time:'2025-05-10 16:45:00', source:'Web端' },
   { type:'修改', field:'备注', before:'—', after:'麒麟清扫车，配有前后清扫装置', user:'王强', time:'2025-05-05 11:20:00', source:'Web端' },
   { type:'删除', field:'—', before:'—', after:'—', user:'管理员', time:'2025-04-28 15:30:00', source:'Web端' },
@@ -3126,6 +4645,7 @@ function getFilteredLogData() {
 }
 
 function renderLogTable() {
+  refreshLogFieldOptions();
   const tbody = document.getElementById('logTableBody');
   const filteredData = getFilteredLogData();
   const start = (logPage - 1) * logPageSize;
@@ -3194,9 +4714,8 @@ function exportChangelog() {
 }
 
 // ===== 初始化 =====
-renderBasicView();
-renderBasicEdit();
-refreshArchiveDirectory();
+renderArchiveBlocks();
+document.addEventListener('DOMContentLoaded', bindArchiveModalCloseGuards);
 renderVehicleGlobalInfo();
 // 单车360度档案 - 阶段1：默认展示车辆概览；按车型控制自动驾驶域/作业设备域显示
 renderOverviewByVehicleType();
@@ -3226,13 +4745,6 @@ updateEditButton();
   // 更新归属信息中的资产来源显示
   initBomTab();
 })();
-
-// 检查URL参数是否为编辑模式
-const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.get('mode') === 'edit') {
-  switchTab('archive');
-  toggleEdit();
-}
 
 // ===== 调度历史详情弹窗 =====
 var dispatchModalData = null;
@@ -3404,7 +4916,7 @@ function renderDispatchStepContent() {
         '<div class="info-field"><span class="field-label">申请时间</span><span class="field-value">' + a.applyTime + '</span></div>' +
       '</div></div>' +
       '<div class="info-section"><div class="info-section-title">车辆清单</div>' +
-        '<table class="dispatch-vehicle-table"><thead><tr><th>车辆编号</th><th>车架号</th><th>车型名称（中）</th><th>归属项目</th></tr></thead>' +
+        '<table class="dispatch-vehicle-table"><thead><tr><th>调度车辆编号</th><th>车架号</th><th>车型名称（中）</th><th>归属项目</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
       '</div>';
   } else if (dispatchModalStep === 'outbound') {
@@ -3759,6 +5271,73 @@ document.addEventListener('keydown', function(e) {
     }
 </script>
 
+<!-- 摄像头信息复制配置弹窗 -->
+<div class="modal-overlay" id="copyCameraModal">
+  <div class="modal-box copy-camera-modal" role="dialog" aria-modal="true" aria-labelledby="copyCameraModalTitle">
+    <div class="modal-header">
+      <h3 id="copyCameraModalTitle">复制摄像头配置</h3>
+      <button class="modal-close" type="button" onclick="closeCopyCameraModal()" aria-label="关闭复制配置弹窗">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="copy-camera-body">
+        <div class="copy-camera-current" id="copyCameraCurrent"></div>
+        <div class="copy-camera-search">
+          <input type="text" id="copyCameraKeyword" placeholder="请输入车架号或车辆编号" autocomplete="off" oninput="onCopyCameraSearch()">
+          <button class="copy-camera-clear" id="copyCameraClear" type="button" onclick="clearCopyCameraSearch()" aria-label="清空搜索">×</button>
+        </div>
+        <div class="copy-camera-list-wrap">
+          <table class="dynamic-table copy-camera-table">
+            <thead><tr><th class="col-center" style="width:56px">选择</th><th class="col-center">车架号</th><th class="col-center">车辆编号</th><th>车型名称</th><th class="col-center" style="width:120px">摄像头数量</th></tr></thead>
+            <tbody id="copyCameraTableBody"></tbody>
+          </table>
+        </div>
+        <div class="copy-camera-summary" id="copyCameraSummary"></div>
+        <div class="pagination-area copy-camera-pagination">
+          <div class="pagination-left">
+            <div class="pagination-info">共 <strong id="copyCameraTotal">0</strong> 条记录</div>
+            <span class="pagination-pages" id="copyCameraPageInfo"></span>
+          </div>
+          <div class="pagination" id="copyCameraPagination"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" type="button" onclick="closeCopyCameraModal()">取消</button>
+      <button class="btn btn-primary" type="button" id="copyCameraConfirmBtn" onclick="confirmCopyCamera()" disabled>确认复制</button>
+    </div>
+  </div>
+</div>
+
+<!-- 摄像头信息行编辑弹窗 -->
+<div class="modal-overlay" id="camRowModal">
+  <div class="modal-box archive-row-modal" role="dialog" aria-modal="true" aria-labelledby="camRowModalTitle">
+    <div class="modal-header">
+      <h3 id="camRowModalTitle">摄像头信息</h3>
+      <button class="modal-close" type="button" onclick="requestCloseCamRowModal()" aria-label="关闭摄像头编辑弹窗">×</button>
+    </div>
+    <div class="modal-body" id="camRowModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn" type="button" onclick="requestCloseCamRowModal()">取消</button>
+      <button class="btn btn-primary" type="button" onclick="saveCamRow()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 摄像头图片配置行编辑弹窗 -->
+<div class="modal-overlay" id="camImgRowModal">
+  <div class="modal-box archive-row-modal" role="dialog" aria-modal="true" aria-labelledby="camImgRowModalTitle">
+    <div class="modal-header">
+      <h3 id="camImgRowModalTitle">摄像头图片配置</h3>
+      <button class="modal-close" type="button" onclick="requestCloseCamImgRowModal()" aria-label="关闭摄像头图片配置弹窗">×</button>
+    </div>
+    <div class="modal-body" id="camImgRowModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn" type="button" onclick="requestCloseCamImgRowModal()">取消</button>
+      <button class="btn btn-primary" type="button" onclick="saveCamImgRow()">保存</button>
+    </div>
+  </div>
+</div>
+
 <!-- 调度历史详情弹窗（详情弹窗：宽 1100px，由公共 .modal-overlay.active 控制显隐） -->
 <div class="modal-overlay" id="dispatchModalOverlay">
   <div class="modal-box modal-box--lg" style="width:1100px;max-width:90vw;max-height:85vh">
@@ -3811,7 +5390,7 @@ document.addEventListener('keydown', function(e) {
       <dl class="vehicle-qr-meta">
         <dt>车架号</dt><dd id="vehicleQrPreviewVin"></dd>
         <dt>车牌号</dt><dd id="vehicleQrPreviewPlate"></dd>
-        <dt>网联编号</dt><dd id="vehicleQrPreviewIot"></dd>
+        <dt>车辆编号</dt><dd id="vehicleQrPreviewIot"></dd>
       </dl>
       <div class="vehicle-qr-tip">二维码内容与当前车辆车架号绑定，下载后可用于打印或现场识别。</div>
     </div>
