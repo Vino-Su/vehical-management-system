@@ -1,4 +1,4 @@
-/* 维护项目共用列表：系统浏览、检查环节与人工检查组编排。 */
+/* 运维项目共用列表：系统浏览、检查环节与人工检查组编排。 */
 (function (global) {
   'use strict';
   const store=global.MaintenanceStore, byId=id=>document.getElementById(id);
@@ -9,18 +9,31 @@
   const ordered=items=>[...items].sort((a,b)=>(a.groupOrder??0)-(b.groupOrder??0));
   const bucket=x=>x.checkStage==='manual'?'manual:'+(x.manualGroupId||'ungrouped'):'stage:'+(x.checkStage||'pending');
   const groupOptions=(plan,empty)=>'<option value="">'+empty+'</option>'+groups(plan).map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('');
-  // 示例视频：原型阶段仅校验 MP4 格式与 50MB 上限，文件留在当前会话，避免大文件写入本机存储。
+  // 示例视频：列表与检查项弹窗共用同一会话存储、上传校验与播放弹窗；文件不写入本机存储。
   const VIDEO_LIMIT=50*1024*1024;
   const videoSession=new Map();
   const videoSize=bytes=>bytes>=1024*1024?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';
   function videoDialog(item) {
     const overlay=document.createElement('div');overlay.className='modal-overlay video-modal';overlay.dataset.transient='1';
     const url=videoSession.get(item.videoId);
-    overlay.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="videoTitle"><div class="modal-header"><h3 id="videoTitle">示例视频</h3><button class="modal-close" type="button" data-video-close aria-label="关闭">×</button></div><div class="modal-body"><div class="video-meta"><strong>${esc(item.name)}</strong><span>${esc(item.videoName)}</span><span class="muted">${videoSize(item.videoSize)}</span></div>${url?`<video class="example-video-player" controls autoplay playsinline preload="metadata" src="${esc(url)}"></video>`:'<div class="empty-state"><div>当前会话中未找到视频文件</div><div>原型阶段视频仅在本次会话内保存，刷新页面或跨页面后需重新上传。</div></div>'}</div><div class="modal-footer"><button class="btn" type="button" data-video-close>关闭</button></div></div>`;
+    overlay.innerHTML=`<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="videoTitle"><div class="modal-header"><h3 id="videoTitle">示例视频</h3><button class="modal-close" type="button" data-video-close aria-label="关闭">×</button></div><div class="modal-body"><div class="video-meta"><strong>${esc(item.name)}</strong><span>${esc(item.videoName)}</span><span class="muted">${videoSize(item.videoSize||0)}</span></div>${url?`<video class="example-video-player" controls autoplay playsinline preload="metadata" src="${esc(url)}"></video>`:'<div class="empty-state"><div>当前会话中未找到视频文件</div><div>原型阶段视频仅在本次会话内保存，刷新页面或跨页面后需重新上传。</div></div>'}</div><div class="modal-footer"><button class="btn" type="button" data-video-close>关闭</button></div></div>`;
     overlay.querySelectorAll('[data-video-close]').forEach(button=>button.onclick=()=>Common.closeModal(overlay));
     overlay.addEventListener('modal:close',()=>overlay.querySelector('video')?.pause());
     document.body.append(overlay);Common.openModal(overlay);
   }
+  const videoInput=document.createElement('input');videoInput.type='file';videoInput.accept='video/mp4,.mp4';videoInput.hidden=true;document.body.append(videoInput);
+  let videoCallback=null;
+  function pickVideo(callback){videoCallback=callback;videoInput.value='';videoInput.click();}
+  videoInput.onchange=()=>{
+    const file=videoInput.files?.[0],callback=videoCallback;videoCallback=null;
+    if(!file||!callback)return;
+    if(!/\.mp4$/i.test(file.name)||(file.type&&file.type!=='video/mp4')){videoInput.value='';Common.showToast('仅支持 MP4 格式的示例视频','error');return;}
+    if(file.size>VIDEO_LIMIT){videoInput.value='';Common.showToast('示例视频不能超过 50 MB','error');return;}
+    const videoId='video-'+store.uid();
+    videoSession.set(videoId,URL.createObjectURL(file));
+    videoInput.value='';
+    callback({videoId,videoName:file.name,videoSize:file.size});
+  };
 
   function groupDialog(plan,id,onDone) {
     const current=plan.manualGroups.find(g=>g.id===id);
@@ -54,10 +67,13 @@
     const resize=()=>byId('itemsTable').style.setProperty('--arrangement-width',Math.max(0,byId('itemsTable').clientWidth-2)+'px');
     new ResizeObserver(resize).observe(byId('itemsTable'));
     const stageOptions='<option value="">全部环节</option>'+stages.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')+'<option value="pending">待设置环节</option>';
-    byId('itemTools').innerHTML=`<div class="item-toolbar"><div class="cycle-tools"><div class="cycle-view-controls"><div id="viewModeTabs" class="view-mode-tabs" role="tablist" aria-label="检查项查看方式"><button type="button" class="view-mode-tab active" data-view-mode="cycle" role="tab" aria-selected="true">按检查周期</button><button type="button" class="view-mode-tab" data-view-mode="type" role="tab" aria-selected="false">按维保类型</button></div><div id="cycleTabs" class="cycle-tabs"></div></div><div class="inline-actions">${editable?'<button class="btn" type="button" id="importItems">批量导入</button><button class="btn btn-primary" type="button" id="addItem">＋ 新增检查项</button>':''}</div></div><div class="item-filters"><div class="filter-group"><div class="filter-field"><label for="itemSystem">所属系统</label><input id="itemSystem" type="search" list="systemFilterOptions" class="system-filter-input" placeholder="全部系统" autocomplete="off"><datalist id="systemFilterOptions"></datalist></div><div class="filter-field"><label for="itemStage">检查环节</label><select id="itemStage">${stageOptions}</select></div><div class="filter-field"><label for="itemKeyword">关键词</label><input id="itemKeyword" type="search" class="keyword-filter-input" placeholder="搜索部件、件号或项目"></div><div class="filter-actions"><button class="btn btn-primary" type="button" id="searchItems">查询</button><button class="btn" type="button" id="resetItems">重置</button></div></div><label class="pending-filter"><input type="checkbox" id="pendingOnly">仅看待补充 <span id="pendingTotal"></span></label></div><div class="arrangement-view"><div class="arrangement-view-controls"><span class="muted">分组方式</span><div class="view-mode-tabs" id="groupModeTabs" role="tablist" aria-label="分组方式"><button class="view-mode-tab active" type="button" role="tab" aria-selected="true" data-group-mode="system">按所属系统</button><button class="view-mode-tab" type="button" role="tab" aria-selected="false" data-group-mode="stage">按检查环节</button></div></div><div class="inline-actions"><button class="text-button" type="button" id="toggleGroups">折叠全部分组</button>${editable?'<button class="btn" type="button" id="newManualGroup" hidden>＋ 新建人工检查组</button>':''}</div></div><p class="arrangement-note" id="arrangementNote" hidden></p>${editable?`<div class="item-batch" id="itemBatch" hidden><span id="selectedCount" aria-live="polite"></span><div class="batch-control"><select id="batchAction" aria-label="批量操作"><option value="cycle">配置检查周期</option><option value="stage">设置检查环节</option><option value="group">加入人工检查组</option><option value="ungroup">移出人工检查组</option></select><select id="batchCycle" aria-label="目标检查周期">${store.cycles.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select><select id="batchStage" aria-label="目标检查环节" hidden>${stages.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select><select id="batchGroup" aria-label="目标人工检查组" hidden></select><button class="btn" type="button" id="batchNewGroup" hidden>新建组</button><button class="btn" type="button" id="applyBatch">应用</button></div><button class="text-button" type="button" id="clearItems">清空选择</button><span class="muted" id="batchHint"></span></div>`:''}</div>`;
+    byId('itemTools').innerHTML=`<div class="item-toolbar"><div class="item-toolbar-main"><div class="cycle-view-controls"><div id="viewModeTabs" class="view-mode-tabs" role="tablist" aria-label="检查项查看方式"><button type="button" class="view-mode-tab active" data-view-mode="cycle" role="tab" aria-selected="true">按检查周期</button><button type="button" class="view-mode-tab" data-view-mode="type" role="tab" aria-selected="false">按维保类型</button></div><div class="cycle-tabs-scroll"><div id="cycleTabs" class="cycle-tabs" role="group" aria-label="检查周期"></div></div></div><div class="item-toolbar-filters"><input id="itemKeyword" type="search" class="keyword-filter-input" placeholder="搜索部件、件号或项目" aria-label="关键词"><button class="btn btn-primary" type="button" id="searchItems">查询</button><button class="btn" type="button" id="resetItems">重置</button><div class="arrangement-view-controls item-group-mode"><span class="muted">分组</span><div class="view-mode-tabs" id="groupModeTabs" role="tablist" aria-label="分组方式"><button class="view-mode-tab active" type="button" role="tab" aria-selected="true" data-group-mode="system">按所属系统</button><button class="view-mode-tab" type="button" role="tab" aria-selected="false" data-group-mode="stage">按检查环节</button></div></div>${editable?'<button class="btn btn-primary" type="button" id="addItem">＋ 新增检查项</button>':''}<button class="filter-more-toggle" type="button" id="toggleMore" aria-expanded="false" aria-controls="itemMore"><span class="filter-more-text">更多</span><span class="filter-more-badge" id="moreBadge" hidden></span><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button></div></div><div class="item-toolbar-extra" id="itemMore" hidden><div class="filter-field"><label for="itemSystem">所属系统</label><input id="itemSystem" type="search" list="systemFilterOptions" class="system-filter-input" placeholder="全部系统" autocomplete="off"><datalist id="systemFilterOptions"></datalist></div><div class="filter-field"><label for="itemStage">检查环节</label><select id="itemStage">${stageOptions}</select></div><label class="pending-filter"><input type="checkbox" id="pendingOnly">仅看待补充 <span id="pendingTotal"></span></label><div class="item-toolbar-extra-actions"><button class="text-button" type="button" id="toggleGroups">折叠全部分组</button>${editable?'<button class="text-button" type="button" id="newManualGroup" hidden>＋ 新建人工检查组</button><button class="btn" type="button" id="importItems">批量导入</button>':''}</div></div><p class="arrangement-note" id="arrangementNote" hidden></p>${editable?`<div class="item-batch" id="itemBatch" hidden><span id="selectedCount" aria-live="polite"></span><div class="batch-control"><select id="batchAction" aria-label="批量操作"><option value="cycle">配置检查周期</option><option value="stage">设置检查环节</option><option value="group">加入人工检查组</option><option value="ungroup">移出人工检查组</option></select><select id="batchCycle" aria-label="目标检查周期">${store.cycles.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select><select id="batchStage" aria-label="目标检查环节" hidden>${stages.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select><select id="batchGroup" aria-label="目标人工检查组" hidden></select><button class="btn" type="button" id="batchNewGroup" hidden>新建组</button><button class="btn" type="button" id="applyBatch">应用</button></div><button class="text-button" type="button" id="clearItems">清空选择</button><span class="muted" id="batchHint"></span></div>`:''}</div>`;
 
     const isUnfiltered=()=>active==='all'&&!system&&!keyword&&!stage&&!pendingOnly;
-    if(editable){const actions=byId('addItem').parentElement;actions.querySelectorAll('button').forEach(b=>byId('toggleGroups').parentElement.append(b));actions.remove();}
+    const moreToggle=byId('toggleMore'),morePanel=byId('itemMore');
+    const setMoreOpen=open=>{morePanel.hidden=!open;moreToggle.classList.toggle('is-expanded',open);moreToggle.setAttribute('aria-expanded',String(open));moreToggle.querySelector('.filter-more-text').textContent=open?'收起':'更多';};
+    moreToggle.onclick=()=>setMoreOpen(morePanel.hidden);
+    function syncMoreBadge(){const count=(system?1:0)+(stage?1:0)+(pendingOnly?1:0),badge=byId('moreBadge');badge.textContent=count;badge.hidden=!count;moreToggle.title=count?`更多筛选中有 ${count} 个条件生效`:'展开更多筛选与分组操作';}
     const selectedItems=()=>plan.items.filter(x=>selected.has(x.id));
     function batchState() {
       if(!editable)return;
@@ -85,26 +101,12 @@
         ?`<div class="video-file">${head}<div class="video-file-foot"><span class="video-file-size">${videoSize(x.videoSize)}</span><span class="video-file-actions"><button type="button" class="text-button" data-video-replace="${esc(x.id)}">替换</button><button type="button" class="text-button danger" data-video-remove="${esc(x.id)}">移除</button></span></div></div>`
         :`<div class="video-file">${head}<span class="video-file-size">${videoSize(x.videoSize)}</span></div>`;
     }
-    const videoInput=document.createElement('input');videoInput.type='file';videoInput.accept='video/mp4,.mp4';videoInput.hidden=true;document.body.append(videoInput);
-    let videoTarget=null;
-    const pickVideo=id=>{videoTarget=id;videoInput.value='';videoInput.click();};
-    videoInput.onchange=()=>{
-      const file=videoInput.files?.[0],x=plan.items.find(i=>i.id===videoTarget);videoTarget=null;
-      if(!file||!x)return;
-      if(!/\.mp4$/i.test(file.name)||(file.type&&file.type!=='video/mp4')){videoInput.value='';Common.showToast('仅支持 MP4 格式的示例视频','error');return;}
-      if(file.size>VIDEO_LIMIT){videoInput.value='';Common.showToast('示例视频不能超过 50 MB','error');return;}
-      if(x.videoId&&videoSession.has(x.videoId))URL.revokeObjectURL(videoSession.get(x.videoId));
-      const videoId='video-'+store.uid();
-      videoSession.set(videoId,URL.createObjectURL(file));
-      x.videoId=videoId;x.videoName=file.name;x.videoSize=file.size;
-      videoInput.value='';render();Common.showToast('示例视频已上传，保存计划后生效','success');
-    };
     function row(x) {
       const cell=(v,label)=>v?esc(v):`<span class="missing-value">待补充${label}</span>`;
       const siblings=ordered(plan.items.filter(i=>bucket(i)===bucket(x))),index=siblings.findIndex(i=>i.id===x.id);
       const canSort=editable&&groupMode==='stage'&&isUnfiltered();
       const sort=canSort?`<span class="item-sort"><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="-1" aria-label="上移${esc(x.name)}" ${index===0?'disabled':''}>↑</button><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="1" aria-label="下移${esc(x.name)}" ${index===siblings.length-1?'disabled':''}>↓</button></span>`:'';
-      return `<tr data-item-row="${esc(x.id)}" class="${missing(x)?'item-incomplete':''}">${editable?`<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择${esc(x.name||'检查项')}" ${selected.has(x.id)?'checked':''}></td>`:''}<td class="num">${x.sourceNo||plan.items.indexOf(x)+1}</td><td><span class="stage-tag stage-${esc(x.checkStage||'pending')}">${esc(store.checkStageName(x.checkStage))}</span>${x.checkStage==='manual'?`<div class="item-group-caption">${esc(groupName(x))}</div>`:''}</td><td>${esc(x.system)}</td><td class="description-cell">${esc(x.part)}${x.partNumber?`<div class="part-number">件号：${esc(x.partNumber)}</div>`:''}</td><td class="description-cell">${cell(x.name,'项目')}</td><td class="video-cell">${videoCell(x)}</td><td><span class="tag tag-blue">${esc(store.cycles.find(c=>c.id===x.cycle)?.name||'—')}</span></td><td class="description-cell standard-cell">${cell(x.standard,'标准')}</td><td>${esc(x.actionType||'—')}</td><td class="description-cell">${esc(x.method||'—')}</td><td class="description-cell">${tagCell(x.tools)}</td><td class="description-cell">${tagCell(x.consumables)}</td><td class="item-actions"><span class="row-links">${sort}${editable?`<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>`:''}${x.sourceNo?`<button type="button" class="text-button" data-source="${esc(x.id)}">详情</button>`:editable?'':'—'}</span></td></tr>`;
+      return `<tr data-item-row="${esc(x.id)}" class="${missing(x)?'item-incomplete':''}">${editable?`<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择${esc(x.name||'检查项')}" ${selected.has(x.id)?'checked':''}></td>`:''}<td class="num">${x.sourceNo||plan.items.indexOf(x)+1}</td><td><span class="stage-tag stage-${esc(x.checkStage||'pending')}">${esc(store.checkStageName(x.checkStage))}</span>${x.checkStage==='manual'?`<div class="item-group-caption">${esc(groupName(x))}</div>`:''}</td><td>${esc(x.system)}</td><td class="description-cell">${esc(x.part)}${x.partNumber?`<div class="part-number">件号：${esc(x.partNumber)}</div>`:''}${x.partVersion?`<div class="part-number">版本：${esc(x.partVersion)}</div>`:''}</td><td class="description-cell">${cell(x.name,'项目')}</td><td class="video-cell">${videoCell(x)}</td><td><span class="tag tag-blue">${esc(store.cycles.find(c=>c.id===x.cycle)?.name||'—')}</span></td><td class="description-cell standard-cell">${cell(x.standard,'标准')}</td><td>${esc(x.actionType||'—')}</td><td class="description-cell">${esc(x.method||'—')}</td><td class="description-cell">${tagCell(x.tools)}</td><td class="description-cell">${tagCell(x.consumables)}</td><td class="item-actions"><span class="row-links">${sort}${editable?`<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>`:''}${x.sourceNo?`<button type="button" class="text-button" data-source="${esc(x.id)}">详情</button>`:editable?'':'—'}</span></td></tr>`;
     }
     function heading(key,label,items,level=0,actions='',suffix='') {
       headingKeys.push(key);
@@ -156,7 +158,7 @@
       byId('arrangementNote').hidden=groupMode!=='stage';
       byId('arrangementNote').textContent='移动端按检查环节、人工检查组及组内顺序展示，支持按组统一执行。'+(editable?(isUnfiltered()?' 使用上移、下移调整展示顺序。':' 当前为筛选结果；清除筛选后可调整组和组内顺序。'):'');
       if(editable)byId('newManualGroup').hidden=groupMode!=='stage';
-      refreshGroupSelect();batchState();scroll.scrollTop=old.top;scroll.scrollLeft=old.left;
+      refreshGroupSelect();batchState();syncMoreBadge();scroll.scrollTop=old.top;scroll.scrollLeft=old.left;
       resize();
     }
     const resetView=()=>{selected.clear();collapsed.clear();render();byId('itemsTable').scrollTop=0;};
@@ -188,8 +190,13 @@
       if(b.dataset.source)onSource?.(plan.items.find(x=>x.id===b.dataset.source));
       if(b.dataset.videoPlay){const item=plan.items.find(x=>x.id===b.dataset.videoPlay);if(item)videoDialog(item);}
       if(!editable)return;
-      if(b.dataset.videoUpload)pickVideo(b.dataset.videoUpload);
-      if(b.dataset.videoReplace)pickVideo(b.dataset.videoReplace);
+      if(b.dataset.videoUpload||b.dataset.videoReplace){
+        const item=plan.items.find(x=>x.id===(b.dataset.videoUpload||b.dataset.videoReplace));
+        if(item)pickVideo(meta=>{
+          if(item.videoId&&videoSession.has(item.videoId))URL.revokeObjectURL(videoSession.get(item.videoId));
+          Object.assign(item,meta);render();Common.showToast('示例视频已上传，保存计划后生效','success');
+        });
+      }
       if(b.dataset.videoRemove){const item=plan.items.find(x=>x.id===b.dataset.videoRemove);if(item)Common.confirm({title:'移除示例视频',content:`确认移除“${esc(item.videoName)}”？保存计划后生效。`,danger:true,onOk:()=>{const url=videoSession.get(item.videoId);if(url)URL.revokeObjectURL(url);videoSession.delete(item.videoId);delete item.videoId;delete item.videoName;delete item.videoSize;render();}});}
       if(b.dataset.editItem)onEdit(b.dataset.editItem);
       if(b.dataset.addStage!==undefined)onEdit(null,{checkStage:b.dataset.addStage});
@@ -227,17 +234,17 @@
   }
   async function downloadTemplate() {
     const xml=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
-    const headers=['检查环节','人工检查组','所属系统','检查部件','件号','检查项目','检查周期','判定标准','动作类型','操作方法','使用工具','耗材'];
-    const rows=[headers,['车辆自检','','自动驾驶系统','自检模块','','自检状态检查','日','自检通过','检查','','',''],['控车检查','','底盘系统','制动装置','','制动功能检查','日','制动响应正常','检查','','',''],['人工检查','出车前外观检查','照明系统','前后灯组','','灯具外观检查','日','灯具完好无破损','检查','目视','','']];
-    const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="12" width="24" customWidth="1"/></cols><sheetData>'+rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t>'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:L4"/><dataValidations count="1"><dataValidation type="list" allowBlank="0" showErrorMessage="1" errorTitle="检查环节无效" error="请选择车辆自检、控车检查或人工检查" sqref="A2:A1048576"><formula1>"车辆自检,控车检查,人工检查"</formula1></dataValidation></dataValidations></worksheet>';
+    const headers=['检查环节','人工检查组','所属系统','检查部件','件号','版本','检查项目','检查周期','判定标准','动作类型','操作方法','使用工具','耗材'];
+    const rows=[headers,['车辆自检','','自动驾驶系统','自检模块','','A','自检状态检查','日','自检通过','检查','','',''],['控车检查','','底盘系统','制动装置','','B','制动功能检查','日','制动响应正常','检查','','',''],['人工检查','出车前外观检查','照明系统','前后灯组','','','灯具外观检查','日','灯具完好无破损','检查','目视','','']];
+    const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="13" width="24" customWidth="1"/></cols><sheetData>'+rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((v,j)=>'<c r="'+String.fromCharCode(65+j)+(i+1)+'" t="inlineStr"><is><t>'+xml(v)+'</t></is></c>').join('')+'</row>').join('')+'</sheetData><autoFilter ref="A1:M4"/><dataValidations count="1"><dataValidation type="list" allowBlank="0" showErrorMessage="1" errorTitle="检查环节无效" error="请选择车辆自检、控车检查或人工检查" sqref="A2:A1048576"><formula1>"车辆自检,控车检查,人工检查"</formula1></dataValidation></dataValidations></worksheet>';
     const zip=new JSZip();
     zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
     zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
     zip.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="检查项导入模板" sheetId="1" r:id="rId1"/></sheets></workbook>');
     zip.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
     zip.file('xl/worksheets/sheet1.xml',sheet);
-    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='维护计划检查项导入模板.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='运维计划检查项导入模板.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     Common.showToast('导入模板已下载','success');
   }
-  global.MaintenanceArrangement={list,groupDialog,groupOptions,downloadTemplate};
+  global.MaintenanceArrangement={list,groupDialog,groupOptions,downloadTemplate,video:{size:videoSize,dialog:videoDialog,pick:pickVideo}};
 })(window);
