@@ -45,7 +45,7 @@
   }
   const models=['麒麟清扫车','爱瑞特纯电动高压冲洗车','中联清洗车','三力洒水车','泰坦智能驾驶洒水车','麒麟无人化扫地车','长城多用途货车','独角兽'];
   const projects=['鸠江项目','椒北街道','镜湖区项目','鸠江江北项目','鸠江开发区项目','嘉定研发','陵水项目'];
-  const exemptStatuses=['在库-保养中','在库-维修','在库-待报废','待分配','调拨中'];
+  const exemptStatuses=['待分配','待部署','待报废','已报废','待处置','已处置','调拨中','禁用'];
   const clone=x=>JSON.parse(JSON.stringify(x));
   // 兼容旧工具文本；斜线、空格保留在名称中，避免拆散型号或规格。
   const tagValues=value=>[...new Set((Array.isArray(value)?value:[value]).flatMap(x=>String(x??'').split(/[,，;；、\r\n]+/)).map(x=>x.trim()).filter(Boolean))];
@@ -53,9 +53,9 @@
   const item=(id,system,part,name,standard,cycle)=>({id,system,part,name,standard,cycle});
   const dayItems=[item('i1','底盘系统','轮胎','检查胎压及轮胎外观','胎压符合车辆使用要求，胎面无明显损伤、异物。','day'),item('i2','边刷系统','边刷','检查边刷磨损与固定','刷毛无严重磨损，固定牢靠，旋转无异响。','day'),item('i3','水路系统','水箱与管路','检查水位及管路渗漏','水量满足作业需求，接头及管路无渗漏。','day'),item('i4','照明系统','前后灯组','检查灯光功能','照明、转向、制动灯工作正常。','day')];
   const seeds=[
-    {id:'plan-day',name:'麒麟清扫车日常维护计划',models:['麒麟清扫车'],scope:'all',projects:[],items:dayItems,exempt:['在库-保养中','在库-维修','在库-待报废','待分配','调拨中'],noWork:true,preTrip:true,notes:'日例保按自然日生成，出车前完成检查。',createdBy:'管理员',createdAt:'2026-10-15 09:30',updatedBy:'管理员',updatedAt:'2026-10-17 09:20'},
-    {id:'plan-week',name:'麒麟清扫车周期维护计划',models:['麒麟清扫车'],scope:'selected',projects:['鸠江项目'],items:[item('i5','底盘系统','制动装置','检查制动管路','管路完好，无松脱、渗漏。','week'),item('i6','滚刷系统','滚刷轴承','检查润滑及转动','润滑良好，转动平稳，无卡滞。','week'),item('i7','电气系统','电气线束','检查绝缘及接插件','绝缘完整、固定牢靠，接插件无松动。','quarter'),item('i8','整车','紧固件','检查整车紧固件','关键紧固件无缺失、松动，按作业指导书检查。','half-year'),item('i9','自动驾驶系统','传感器','检查传感器安装及功能','安装牢固，感知系统自检通过。','year')],exempt:['在库-维修','在库-保养中'],noWork:false,preTrip:false,notes:'不同周期任务独立生成、分别完成。',createdBy:'管理员',createdAt:'2026-10-15 10:00',updatedBy:'管理员',updatedAt:'2026-10-16 14:10'},
-    {id:'plan-water',name:'中联清洗车维护计划',models:['中联清洗车'],scope:'selected',projects:['镜湖区项目'],items:[item('i10','水路系统','高压水泵','检查水泵及密封','压力稳定，密封完好，无异常振动。','two-days'),item('i11','电气系统','电池连接','检查接线与防护','连接牢固，防护罩完好，无烧蚀。','week')],exempt:['在库-维修'],noWork:false,preTrip:false,notes:'',createdBy:'管理员',createdAt:'2026-10-16 11:00',updatedBy:'管理员',updatedAt:'2026-10-16 11:00'}
+    {id:'plan-day',name:'麒麟清扫车日常运维计划',models:['麒麟清扫车'],scope:'all',projects:[],items:dayItems,exempt:['待分配','待部署','待报废','已报废','待处置','已处置','调拨中','禁用'],noWork:true,preTrip:true,notes:'日例保按自然日生成，出车前完成检查。',createdBy:'管理员',createdAt:'2026-10-15 09:30',updatedBy:'管理员',updatedAt:'2026-10-17 09:20'},
+    {id:'plan-week',name:'麒麟清扫车周期运维计划',models:['麒麟清扫车'],scope:'selected',projects:['鸠江项目'],items:[item('i5','底盘系统','制动装置','检查制动管路','管路完好，无松脱、渗漏。','week'),item('i6','滚刷系统','滚刷轴承','检查润滑及转动','润滑良好，转动平稳，无卡滞。','week'),item('i7','电气系统','电气线束','检查绝缘及接插件','绝缘完整、固定牢靠，接插件无松动。','quarter'),item('i8','整车','紧固件','检查整车紧固件','关键紧固件无缺失、松动，按作业指导书检查。','half-year'),item('i9','自动驾驶系统','传感器','检查传感器安装及功能','安装牢固，感知系统自检通过。','year')],exempt:['待报废','已报废','待处置','已处置','禁用'],noWork:false,preTrip:false,notes:'不同周期任务独立生成、分别完成。',createdBy:'管理员',createdAt:'2026-10-15 10:00',updatedBy:'管理员',updatedAt:'2026-10-16 14:10'},
+    {id:'plan-water',name:'中联清洗车运维计划',models:['中联清洗车'],scope:'selected',projects:['镜湖区项目'],items:[item('i10','水路系统','高压水泵','检查水泵及密封','压力稳定，密封完好，无异常振动。','two-days'),item('i11','电气系统','电池连接','检查接线与防护','连接牢固，防护罩完好，无烧蚀。','week')],exempt:['待报废','已报废'],noWork:false,preTrip:false,notes:'',createdBy:'管理员',createdAt:'2026-10-16 11:00',updatedBy:'管理员',updatedAt:'2026-10-16 11:00'}
   ];
   // 任务保存独立计划和检查标准快照；源计划增删改不会改变这些历史样例。
   // 截止时间按原型展示口径推算：日检为生成日24:00，其余周期为周期末日24:00。
@@ -1807,21 +1807,19 @@
     'mg-brush':['x1-12','x1-13','x1-66','x1-73','x1-94','x1-95','x1-100','x1-101','x1-102','x1-103'],
     'mg-roll':['x1-19','x1-20','x1-21','x1-23','x1-24','x1-25','x1-30','x1-31','x1-34','x1-35','x1-60','x1-67','x1-68','x1-69','x1-70','x1-72','x1-75','x1-76','x1-77','x1-78','x1-79','x1-80','x1-81','x1-82','x1-83','x1-104','x1-105']
   };
-  // 关键项（关键功能与安全相关项）清单，来自同源清单标注。
-  const x1CriticalIds=['x1-1','x1-2','x1-3','x1-4','x1-7','x1-8','x1-9','x1-43','x1-44','x1-45','x1-46','x1-63','x1-86','x1-87','x1-107'];
   const x1ItemIndex=Object.fromEntries(x1Items.map((x,i)=>[x.id,i]));
   const x1GroupByItem=Object.fromEntries(Object.entries(x1GroupItems).flatMap(([g,ids])=>ids.map(id=>[id,g])));
   const x1StageOf=id=>{const c=x1StageCodes[x1ItemIndex[id]]||'m';return c==='s'?'vehicle-self':c==='c'?'control-check':'manual';};
-  // 补齐检查环节、人工检查组与关键项标记；原清单字段保持不变。
+  // 补齐检查环节与人工检查组；原清单字段保持不变。
   const enrichX1Items=list=>list.map(x=>{
     const checkStage=x1StageOf(x.id);
     const manualGroupId=checkStage==='manual'?(x1GroupByItem[x.id]||''):'';
-    return {...x,checkStage,manualGroupId,manualGroupName:x1ManualGroups.find(g=>g.id===manualGroupId)?.name||'',critical:x1CriticalIds.includes(x.id)};
+    return {...x,checkStage,manualGroupId,manualGroupName:x1ManualGroups.find(g=>g.id===manualGroupId)?.name||''};
   });
-  seeds[0]={...seeds[0],name:'X1-SW 全周期维护计划',models:['独角兽'],items:enrichX1Items(x1Items),manualGroups:x1ManualGroups,sourceFile:'X1-SW维保清单.xlsx',sourceSheet:'Sheet1',notes:'依据 X1-SW 维保清单 Sheet1 配置，覆盖十种周期；原清单缺失判定标准需补充后保存。'};
+  seeds[0]={...seeds[0],name:'X1-SW 全周期运维计划',models:['独角兽'],items:enrichX1Items(x1Items),manualGroups:x1ManualGroups,sourceFile:'X1-SW维保清单.xlsx',sourceSheet:'Sheet1',notes:'依据 X1-SW 维保清单 Sheet1 配置，覆盖十种周期；原清单缺失判定标准需补充后保存。'};
   // 任务样例：快照取自 X1-SW 计划，覆盖六种任务状态，含结果来源、异常处置与执行留痕。
   const SCAN=(at,actor,distance)=>({at,source:'task',distance,actor});
-  const legacyPlan={id:'plan-day-legacy',name:'麒麟清扫车日常维护计划',models:['麒麟清扫车'],preTrip:true,items:dayItems};
+  const legacyPlan={id:'plan-day-legacy',name:'麒麟清扫车日常运维计划',models:['麒麟清扫车'],preTrip:true,items:dayItems};
   tasks=[
     // 待开始：任务已生成，尚未开始执行，无结果与执行留痕。
     task('WH202610180013',seeds[0],'week',v2,'2026-10-18','待开始'),
@@ -1931,6 +1929,54 @@
             {action:'录入处置结果',note:'已补水至标准水位并复核。',measure:'加注',actor:'张强',at:'2026-10-09 10:24'}]}}]}
     })
   ];
+  // 车辆资产详情－维保信息演示数据：补充演示车 2026-11～12 的近期周期运维任务，车辆详情与台账同源。
+  const v1RecentTask=(id,cycle,date,status,cfg={})=>task(id,seeds[0],cycle,v1,date,status,cfg);
+  const v1Done=(started,completed,who='李明',role='安全员')=>({who,role,started,completed,conclusion:'usable',scan:SCAN(started,who,2),profile:{allNormal:true}});
+  tasks.push(
+    // 2026-11：日例保按实际点检日抽样，含短/中/长周期任务、逾期完成、失效与取消。
+    v1RecentTask('WH202611010001','day','2026-11-01','已完成',v1Done('2026-11-01 07:10','2026-11-01 07:32')),
+    v1RecentTask('WH202611010002','month','2026-11-01','已完成',v1Done('2026-11-01 08:00','2026-11-01 09:10','张强','项目经理')),
+    v1RecentTask('WH202611030003','week','2026-11-03','已完成',v1Done('2026-11-03 08:20','2026-11-03 09:05','陈志远','项目经理')),
+    v1RecentTask('WH202611040004','day','2026-11-04','已完成',v1Done('2026-11-04 07:05','2026-11-04 07:28')),
+    v1RecentTask('WH202611050005','half-year','2026-11-05','已完成',v1Done('2026-11-05 09:00','2026-11-05 11:20','张强','项目经理')),
+    v1RecentTask('WH202611060006','day','2026-11-06','已完成',v1Done('2026-11-06 07:15','2026-11-06 07:40')),
+    v1RecentTask('WH202611090007','day','2026-11-09','已完成',v1Done('2026-11-09 07:08','2026-11-09 07:30')),
+    v1RecentTask('WH202611100008','week','2026-11-10','已完成',v1Done('2026-11-10 08:10','2026-11-10 08:55','王芳','项目经理')),
+    v1RecentTask('WH202611110009','day','2026-11-11','已完成',v1Done('2026-11-11 07:12','2026-11-11 07:35')),
+    v1RecentTask('WH202611120010','day','2026-11-12','已失效'),
+    v1RecentTask('WH202611130011','day','2026-11-13','已完成',v1Done('2026-11-13 07:06','2026-11-13 07:26')),
+    v1RecentTask('WH202611160012','day','2026-11-16','已完成',v1Done('2026-11-16 07:18','2026-11-16 07:42')),
+    v1RecentTask('WH202611170013','week','2026-11-17','逾期完成',v1Done('2026-11-24 08:30','2026-11-24 09:15','陈志远','项目经理')),
+    v1RecentTask('WH202611180014','day','2026-11-18','已完成',v1Done('2026-11-18 07:09','2026-11-18 07:31')),
+    v1RecentTask('WH202611190015','day','2026-11-19','已取消'),
+    v1RecentTask('WH202611200016','day','2026-11-20','已完成',v1Done('2026-11-20 07:11','2026-11-20 07:34')),
+    v1RecentTask('WH202611230017','day','2026-11-23','已完成',v1Done('2026-11-23 07:07','2026-11-23 07:29')),
+    v1RecentTask('WH202611240018','week','2026-11-24','已完成',v1Done('2026-11-24 08:00','2026-11-24 08:45','张强','项目经理')),
+    v1RecentTask('WH202611250019','day','2026-11-25','已完成',v1Done('2026-11-25 07:14','2026-11-25 07:36')),
+    v1RecentTask('WH202611270020','day','2026-11-27','已完成',v1Done('2026-11-27 07:10','2026-11-27 07:33')),
+    v1RecentTask('WH202611300021','day','2026-11-30','已完成',v1Done('2026-11-30 07:05','2026-11-30 07:27')),
+    // 2026-12：覆盖已完成、逾期完成、进行中、待开始、逾期、已失效，以及日/短/中/长四类任务。
+    v1RecentTask('WH202612010022','day','2026-12-01','已完成',v1Done('2026-12-01 07:08','2026-12-01 07:30')),
+    v1RecentTask('WH202612010023','month','2026-12-01','已完成',v1Done('2026-12-01 08:00','2026-12-01 09:05','张强','项目经理')),
+    v1RecentTask('WH202612020024','day','2026-12-02','已完成',v1Done('2026-12-02 07:12','2026-12-02 07:34')),
+    v1RecentTask('WH202612030025','day','2026-12-03','已完成',v1Done('2026-12-03 07:06','2026-12-03 07:28')),
+    v1RecentTask('WH202612030026','year','2026-12-03','已完成',v1Done('2026-12-03 09:00','2026-12-03 11:30','张强','项目经理')),
+    v1RecentTask('WH202612040027','day','2026-12-04','已完成',v1Done('2026-12-04 07:10','2026-12-04 07:32')),
+    v1RecentTask('WH202612050028','day','2026-12-05','已完成',v1Done('2026-12-05 07:07','2026-12-05 07:29')),
+    v1RecentTask('WH202612050029','half-year','2026-12-05','已完成',v1Done('2026-12-05 09:10','2026-12-05 11:15','陈志远','项目经理')),
+    v1RecentTask('WH202612060030','day','2026-12-06','已完成',v1Done('2026-12-06 07:15','2026-12-06 07:38')),
+    v1RecentTask('WH202612070031','day','2026-12-07','已完成',v1Done('2026-12-07 07:09','2026-12-07 07:31')),
+    v1RecentTask('WH202612070032','week','2026-12-07','逾期'),
+    v1RecentTask('WH202612080033','day','2026-12-08','已完成',v1Done('2026-12-08 07:11','2026-12-08 07:33')),
+    v1RecentTask('WH202612090034','day','2026-12-09','已完成',v1Done('2026-12-09 07:06','2026-12-09 07:27')),
+    v1RecentTask('WH202612100035','day','2026-12-10','已完成',v1Done('2026-12-10 07:13','2026-12-10 07:35')),
+    v1RecentTask('WH202612100036','quarter','2026-12-10','待开始'),
+    v1RecentTask('WH202612110037','day','2026-12-11','已失效'),
+    v1RecentTask('WH202612120038','day','2026-12-12','已完成',v1Done('2026-12-12 07:08','2026-12-12 07:30')),
+    v1RecentTask('WH202612130039','day','2026-12-13','逾期完成',v1Done('2026-12-14 08:00','2026-12-14 08:18','王芳','项目经理')),
+    v1RecentTask('WH202612140040','day','2026-12-14','进行中',{who:'陈志远',role:'项目经理',started:'2026-12-14 08:05'}),
+    v1RecentTask('WH202612140041','week','2026-12-14','待开始')
+  );
   // 任务级作业准备：工具取自检查项使用工具；物料取自动作类型为更换的检查项，件号与版本随快照带出。
   const x1MaterialQty={25:{qty:1,unit:'件'},60:{qty:1,unit:'件'},72:{qty:1,unit:'件'},73:{qty:1,unit:'件'},76:{qty:1,unit:'件'},83:{qty:1,unit:'件'},101:{qty:1,unit:'件'},102:{qty:1,unit:'件'},103:{qty:1,unit:'件'},105:{qty:1,unit:'件'},107:{qty:1,unit:'瓶'}};
   const taskTools=t=>{const seen=new Set(),out=[];(t.items||[]).forEach(x=>tagValues(x.tools).forEach(v=>{if(v&&!seen.has(v)){seen.add(v);out.push(v);}}));return out;};
@@ -1981,12 +2027,37 @@
     });
     return errors;
   }
+  // 计划占用：同一车型＋同一业务项目＋同一具体周期最多一个可用计划。
+  const planCycleIds=plan=>[...new Set((plan.items||[]).map(x=>x.cycle))].filter(id=>cycles.some(c=>c.id===id));
+  const cycleLabel=id=>cycles.find(c=>c.id===id)?.name||id;
+  const sharedProjects=(a,b)=>{
+    const ap=a.scope==='all'?null:(a.projects||[]);
+    const bp=b.scope==='all'?null:(b.projects||[]);
+    if(!ap&&!bp)return ['全部项目'];
+    if(!ap)return bp;
+    if(!bp)return ap;
+    return ap.filter(x=>bp.includes(x));
+  };
+  function planConflictErrors(plan,plans=[],excludeId){
+    const errors=[],ownCycles=planCycleIds(plan);
+    if(!plan.models?.length||!ownCycles.length)return errors;
+    plans.filter(other=>other.id!==excludeId&&other.status==='enabled').forEach(other=>{
+      const sharedModels=(plan.models||[]).filter(model=>(other.models||[]).includes(model));
+      if(!sharedModels.length)return;
+      const projectNames=sharedProjects(plan,other);
+      if(!projectNames.length)return;
+      const otherCycles=planCycleIds(other),sameCycles=ownCycles.filter(id=>otherCycles.includes(id));
+      if(!sameCycles.length)return;
+      errors.push('与计划“'+other.name+'”存在占用冲突：车型 '+sharedModels.join('、')+'；项目 '+projectNames.join('、')+'；周期 '+sameCycles.map(cycleLabel).join('、'));
+    });
+    return errors;
+  }
   function readState(){
     const saved=localStorage.getItem(SPLIT_KEY);
-    if(saved!==null){const state=JSON.parse(saved);if(!Array.isArray(state.plans)||!Array.isArray(state.configs))throw new Error('维护数据格式异常，请恢复有效数据后重试');let changed=false;const configsByPlan=new Map(state.configs.map(c=>[c.planId,c]));state.plans=state.plans.map(p=>{const next=normalizePlanArrangement(upgradeSource(clone(p)));const hadScope=Array.isArray(next.models)||Array.isArray(next.projects)||Object.hasOwn(next,'scope');const legacyModel=next.model;if(!hadScope){const cfg=configsByPlan.get(next.id);if(cfg){next.models=clone(cfg.models||[]);next.scope=cfg.scope==='selected'?'selected':'all';next.projects=clone(cfg.projects||[]);}else{next.models=[];next.scope='selected';next.projects=[];}changed=true;}else{next.models=Array.isArray(next.models)?next.models:(legacyModel?[legacyModel]:[]);next.scope=next.scope==='selected'?'selected':'all';next.projects=Array.isArray(next.projects)?next.projects:[];}if('model' in next){delete next.model;changed=true;}if(next.sourceSheet!==p.sourceSheet)changed=true;if('version' in next||'versions' in next){delete next.version;delete next.versions;changed=true;}if(!Array.isArray(p.manualGroups)||next.items.some((x,i)=>x.checkStage!==p.items?.[i]?.checkStage||x.manualGroupId!==p.items?.[i]?.manualGroupId)){changed=true;}return next;});state.configs=state.configs.map(c=>{const next=clone(c);if('planVersion' in next||'planSnapshot' in next){delete next.planVersion;delete next.planSnapshot;changed=true;}return next;});if(changed)writeState(state);return state;}
+    if(saved!==null){const state=JSON.parse(saved);if(!Array.isArray(state.plans)||!Array.isArray(state.configs))throw new Error('维护数据格式异常，请恢复有效数据后重试');let changed=false;const renamedPlans=new Map([['麒麟清扫车日常维护计划','麒麟清扫车日常运维计划'],['麒麟清扫车周期维护计划','麒麟清扫车周期运维计划'],['中联清洗车维护计划','中联清洗车运维计划'],['X1-SW 全周期维护计划','X1-SW 全周期运维计划']]);state.plans.forEach(p=>{const next=renamedPlans.get(p.name);if(next){const oldName=p.name;p.name=next;state.configs.forEach(c=>{if(c.name===oldName+'任务配置')c.name=next+'任务配置';});changed=true;}});const configsByPlan=new Map(state.configs.map(c=>[c.planId,c]));state.plans=state.plans.map(p=>{const next=normalizePlanArrangement(upgradeSource(clone(p)));const hadScope=Array.isArray(next.models)||Array.isArray(next.projects)||Object.hasOwn(next,'scope');const legacyModel=next.model;if(!hadScope){const cfg=configsByPlan.get(next.id);if(cfg){next.models=clone(cfg.models||[]);next.scope=cfg.scope==='selected'?'selected':'all';next.projects=clone(cfg.projects||[]);}else{next.models=[];next.scope='selected';next.projects=[];}changed=true;}else{next.models=Array.isArray(next.models)?next.models:(legacyModel?[legacyModel]:[]);next.scope=next.scope==='selected'?'selected':'all';next.projects=Array.isArray(next.projects)?next.projects:[];}if('model' in next){delete next.model;changed=true;}if(next.sourceSheet!==p.sourceSheet)changed=true;if('version' in next||'versions' in next){delete next.version;delete next.versions;changed=true;}if(!Array.isArray(p.manualGroups)||next.items.some((x,i)=>x.checkStage!==p.items?.[i]?.checkStage||x.manualGroupId!==p.items?.[i]?.manualGroupId)){changed=true;}return next;});state.configs=state.configs.map(c=>{const next=clone(c);if('planVersion' in next||'planSnapshot' in next){delete next.planVersion;delete next.planSnapshot;changed=true;}return next;});if(changed)writeState(state);return state;}
     const raw=localStorage.getItem(KEY);
     const old=raw===null?clone(seeds):JSON.parse(raw);
-    if(!Array.isArray(old))throw new Error('原维护计划数据格式异常，迁移已停止，原数据保留');
+    if(!Array.isArray(old))throw new Error('原运维计划数据格式异常，迁移已停止，原数据保留');
     const upgraded=old.map(p=>p.id==='plan-day'&&p.items?.length===dayItems.length&&p.items.every((x,i)=>Object.keys(dayItems[i]).every(k=>x[k]===dayItems[i][k]))?{...p,name:seeds[0].name,models:clone(seeds[0].models),items:clone(enrichX1Items(x1Items)),manualGroups:clone(x1ManualGroups),sourceFile:seeds[0].sourceFile,sourceSheet:seeds[0].sourceSheet,notes:seeds[0].notes}:p);
     const plans=upgraded.map(oldPlan=>{
       const p=normalizePlanArrangement(upgradeSource(clone(oldPlan)));
@@ -2000,7 +2071,7 @@
     });
     const configs=upgraded.map((p,i)=>{
       const source=plans[i],valid=source.status!=='draft',status=valid?(p.status||'enabled'):'draft';
-      return {id:'config-'+p.id,name:p.name+'任务配置',planId:p.id,models:Array.isArray(p.models)?p.models:p.model?[p.model]:[],scope:p.scope||'all',projects:p.projects||[],exempt:p.exempt||[],noWork:!!p.noWork,preTrip:!!p.preTrip,firstBase:'入项目日期',status,effectiveAt:status==='enabled'?(p.effectiveAt||(p.createdAt||now().slice(0,16))+':00'):undefined,notes:'由原维护计划迁移，保留原适用范围和执行规则。',createdAt:p.createdAt||now().slice(0,16),createdBy:p.createdBy||'管理员',updatedAt:p.updatedAt||p.createdAt||now().slice(0,16),updatedBy:p.updatedBy||p.createdBy||'管理员'};
+      return {id:'config-'+p.id,name:p.name+'任务配置',planId:p.id,models:Array.isArray(p.models)?p.models:p.model?[p.model]:[],scope:p.scope||'all',projects:p.projects||[],exempt:p.exempt||[],noWork:!!p.noWork,preTrip:!!p.preTrip,firstBase:'入项目日期',status,effectiveAt:status==='enabled'?(p.effectiveAt||(p.createdAt||now().slice(0,16))+':00'):undefined,notes:'由原运维计划迁移，保留原适用范围和执行规则。',createdAt:p.createdAt||now().slice(0,16),createdBy:p.createdBy||'管理员',updatedAt:p.updatedAt||p.createdAt||now().slice(0,16),updatedBy:p.updatedBy||p.createdBy||'管理员'};
     });
     const state={plans,configs};writeState(state);return state;
   }
@@ -2013,19 +2084,34 @@
   }
   function cleanPlan(p){['model','exempt','noWork','preTrip','effectiveAt','version','versions'].forEach(k=>delete p[k]);normalizePlanArrangement(p);p.models=[...new Set((Array.isArray(p.models)?p.models:[]).filter(x=>models.includes(x)))];p.scope=p.scope==='selected'?'selected':'all';p.projects=p.scope==='selected'?[...new Set((Array.isArray(p.projects)?p.projects:[]).filter(x=>projects.includes(x)))]:[];p.items=(p.items||[]).map(x=>({...x,tools:tagValues(x.tools),consumables:tagValues(x.consumables)}));return p;}
   function save(plan){
-    const errors=validate(plan);if(errors.length)throw new Error(errors.join('；'));
+    const errors=validate(plan);
     const state=readState(),current=state.plans.find(p=>p.id===plan.id);
     const p=cleanPlan(audit({...clone(plan),status:current?.status==='disabled'?'disabled':'enabled'},current));
-    const proposedPlans=current?state.plans.map(x=>x.id===p.id?p:x):[...state.plans,p];
-    const conflicts=state.configs.filter(c=>c.planId===p.id&&c.status==='enabled').flatMap(c=>configValidate(c,state.configs,true,proposedPlans).map(error=>'配置“'+c.name+'”：'+error));
-    if(conflicts.length)throw new Error(conflicts.join('；'));
-    state.plans=proposedPlans;writeState(state);return clone(p);
+    if(p.status==='enabled')errors.push(...planConflictErrors(p,state.plans,p.id));
+    if(errors.length)throw new Error(errors.join('；'));
+    state.plans=current?state.plans.map(x=>x.id===p.id?p:x):[...state.plans,p];writeState(state);return clone(p);
   }
-  function enable(id){const state=readState(),p=state.plans.find(x=>x.id===id);if(!p||p.status!=='disabled')throw new Error('请先完善并保存计划');const errors=validate(p);if(errors.length)throw new Error(errors.join('；'));Object.assign(p,audit({...p,status:'enabled'},p));writeState(state);return clone(p);}
+  function enable(id){const state=readState(),p=state.plans.find(x=>x.id===id);if(!p||p.status!=='disabled')throw new Error('请先完善并保存计划');const errors=validate(p);if(!errors.length)errors.push(...planConflictErrors(p,state.plans,id));if(errors.length)throw new Error(errors.join('；'));Object.assign(p,audit({...p,status:'enabled'},p));writeState(state);return clone(p);}
   function disable(id){const state=readState(),p=state.plans.find(x=>x.id===id);if(!p||p.status!=='enabled')throw new Error('计划状态已变更，请刷新后重试');Object.assign(p,audit({...p,status:'disabled'},p));writeState(state);return clone(p);}
-  function remove(id){const state=readState();if(state.configs.some(c=>c.planId===id))throw new Error('该计划仍被任务配置引用，请先删除关联配置；历史任务快照保留');state.plans=state.plans.filter(x=>x.id!==id);writeState(state);}
+  // 删除计划不触碰历史任务；平台存量配置软失效，站内系统配置由通知标记无效，原型用本机标记模拟。
+  const DELETED_PLANS_KEY='vehicle-daily-maintenance-deleted-plans-v1';
+  function deletedPlans(){try{const value=JSON.parse(localStorage.getItem(DELETED_PLANS_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch(e){return {};}}
+  function remove(id){
+    const state=readState(),plan=state.plans.find(x=>x.id===id);
+    if(!plan)throw new Error('计划不存在或已被删除，请刷新后重试');
+    let invalidated=0;
+    state.configs=state.configs.map(c=>{
+      if(c.planId!==id||c.status==='invalid')return c;
+      invalidated+=1;
+      return {...c,status:'invalid',invalidReason:'plan-deleted',invalidAt:now(),effectiveAt:undefined};
+    });
+    state.plans=state.plans.filter(x=>x.id!==id);
+    writeState(state);
+    try{const deleted=deletedPlans();deleted[id]={deletedAt:now(),planName:plan.name};localStorage.setItem(DELETED_PLANS_KEY,JSON.stringify(deleted));}catch(e){/* 本机存储不可用时仅影响汇总页失效标记 */}
+    return {configs:invalidated};
+  }
   // 旧配置按周期补入默认提前量，不覆盖已保存数值和任务快照。
-  const configAll=()=>clone(readState().configs).map(c=>({...c,scheduleMode:'calendar',leadTimes:configLeadTimes(c)}));
+  const configAll=()=>clone(readState().configs).filter(c=>c.status!=='invalid').map(c=>({...c,scheduleMode:'calendar',leadTimes:configLeadTimes(c)}));
   const configGet=id=>configAll().find(x=>x.id===id)||null;
   const configPlan=c=>{
     return clone(read().find(x=>x.id===c.planId)||null);
@@ -2033,14 +2119,14 @@
   function configValidate(config,configs=configAll(),checkConflicts=config.status==='enabled',plans=read()){
     const errors=[],source=plans.find(p=>p.id===config.planId),current=configs.find(c=>c.id===config.id);
     if(!config.name?.trim())errors.push('请填写任务配置名称');
-    if(!source)errors.push('请选择有效的维护计划');
-    else if(validate(source).length)errors.push('所选维护计划未完善，请先补充维护计划');
-    if(source&&source.status!=='enabled'&&(!current||current.planId!==config.planId))errors.push('仅可关联可用的完整维护计划');
+    if(!source)errors.push('请选择有效的运维计划');
+    else if(validate(source).length)errors.push('所选运维计划未完善，请先补充运维计划');
+    if(source&&source.status!=='enabled'&&(!current||current.planId!==config.planId))errors.push('仅可关联可用的完整运维计划');
     if(!Array.isArray(config.models)||!config.models.length)errors.push('请至少选择一个适用车型');
     else if(config.models.some(x=>!models.includes(x)))errors.push('请选择有效的适用车型');
     if(!['all','selected'].includes(config.scope))errors.push('请选择适用项目范围');
     if(config.scope==='selected'&&(!config.projects?.length||config.projects.some(x=>!projects.includes(x))))errors.push('请至少选择一个有效适用项目');
-    if(!Array.isArray(config.exempt)||config.exempt.some(x=>!exemptStatuses.includes(x)))errors.push('请选择有效的豁免车辆状态');
+    if(!Array.isArray(config.exempt)||config.exempt.some(x=>!exemptStatuses.includes(x)))errors.push('请选择有效的豁免车辆资产状态');
     errors.push(...validateLeadTimes(config,source));
     if(checkConflicts&&source){
       const own=new Set(source.items.map(x=>x.cycle));
@@ -2061,11 +2147,11 @@
   function configDraftValidate(config,plans=read()){
     const errors=[];
     if(!config.name?.trim())errors.push('保存草稿前请填写任务配置名称');
-    if(config.planId&&!plans.some(p=>p.id===config.planId))errors.push('关联维护计划不存在，请清空后保存草稿');
+    if(config.planId&&!plans.some(p=>p.id===config.planId))errors.push('关联运维计划不存在，请清空后保存草稿');
     if(config.models?.some(x=>!models.includes(x)))errors.push('请选择有效的适用车型');
     if(config.scope&&!['all','selected'].includes(config.scope))errors.push('请选择有效的适用项目范围');
     if(config.scope==='selected'&&config.projects?.some(x=>!projects.includes(x)))errors.push('请选择有效的适用项目');
-    if(config.exempt?.some(x=>!exemptStatuses.includes(x)))errors.push('请选择有效的豁免车辆状态');
+    if(config.exempt?.some(x=>!exemptStatuses.includes(x)))errors.push('请选择有效的豁免车辆资产状态');
     errors.push(...validateLeadTimes(config,plans.find(p=>p.id===config.planId),true));
     return errors;
   }
@@ -2104,5 +2190,5 @@
     records[id]={cancelledAt:now(),cancelledBy:actor()};
     localStorage.setItem(TASK_CANCELLATIONS_KEY,JSON.stringify(records));
   }
-  global.MaintenanceStore={cycles,checkStages,checkStageName,scheduleRules,configLeadTimes,validateLeadTimes,baseSystems,getSystems,addSystem,normalizeSystem,models,projects,exemptStatuses,uid,clone,tagValues,taskTools,taskMaterials,itemKey,now,all:read,get:id=>read().find(x=>x.id===id)||null,save,saveDraft,enable,disable,validate,remove,tasks:taskRows,task:id=>taskRows().find(x=>x.id===id)||null,cancelTask,configAll,configGet,configPlan,configSave,configSaveDraft,configEnable,configDisable,configValidate,configRemove};
+  global.MaintenanceStore={cycles,checkStages,checkStageName,scheduleRules,configLeadTimes,validateLeadTimes,baseSystems,getSystems,addSystem,normalizeSystem,models,projects,exemptStatuses,uid,clone,tagValues,taskTools,taskMaterials,itemKey,now,all:read,get:id=>read().find(x=>x.id===id)||null,save,saveDraft,enable,disable,validate,planConflictErrors,planCycleIds,remove,tasks:taskRows,task:id=>taskRows().find(x=>x.id===id)||null,cancelTask,configAll,configGet,configPlan,configSave,configSaveDraft,configEnable,configDisable,configValidate,configRemove,deletedPlans};
 })(window);

@@ -7,12 +7,12 @@
 <link rel="icon" href="data:,">
 <!--
   页面用途：车辆资产管理 — 单车360度档案 + 车辆资产详情页，展示单台车辆的完整档案与运行状态。
-  核心功能：1) Tab 分区展示：车辆总览（默认） / 运行监控 / 车辆档案 / 业务记录 / 生命周期 / 变更日志；
+  核心功能：1) Tab 分区展示：车辆总览（默认） / 运行监控 / 车辆档案 / 业务记录 / 生命周期 / 操作日志；
             2) 「车辆总览」由「运行总账」轻量指标条（累计里程/累计费用/车龄，费用口径悬浮提示）与当班决策看板（作业可用性/实时运行/当班保障/健康与损耗/合规与风险/当前提醒，提醒项可点击跳转）构成；
-            3) 基础信息与售后信息支持查看态 ↔ 编辑态切换（编辑态底部固定操作栏，必填项校验 + 控件下方红字提示）；
-            4) 调度信息、BOM清单、变更记录、变更日志均支持筛选、分页（默认 10 条/页）与导出（导出前二次确认）；
+            3) 业务记录中的「维保信息」只读接入维保管理-周期运维任务台账，支持维保统计概览（本月/本季度/本年/自定义）、日历视图与表格视图，点击日期查看当日任务；
+            4) 调度信息、BOM清单、变更记录、操作日志均支持筛选、分页（默认 10 条/页）与导出（导出前二次确认），各筛选区条件全部直接展示、不收起；
             5) 调度历史详情弹窗（步骤条 + 流程日志）、零部件变更时间线弹窗、图片预览。
-  交互逻辑：编辑态由「编辑」按钮进入，需先保存或取消才能切换 Tab；
+  交互逻辑：维保信息为只读，不提供编辑入口；周期运维任务详情在新标签页打开；
             弹窗统一使用公共 .modal-overlay（.active 显示），点击遮罩 / ESC / 右上角 × 关闭；
             顶部导航仅展示模块名（H3 20px），无面包屑、无页面大标题。
   依据：单车360度档案与运行状态监管方案（V1.4）及《关于车辆生命周期的事件定义》
@@ -510,18 +510,35 @@
 .transfer-search .date-range .sep { color: var(--text-disabled); }
 .transfer-search .filter-actions { display: flex; gap: 8px; margin-left: auto; }
 
-/* === 变更日志查询区：与业务记录筛选区保持一致的外置标签布局 === */
-.changelog-search { margin-bottom: 24px; }
-.changelog-search .form-row > .control { flex-basis: 220px; width: 220px; }
-.changelog-search .filter-actions { align-self: flex-end; }
+/* === 操作日志查询区：三个条件一行左对齐直接展示，不收起 === */
+.changelog-search { margin-bottom: 24px; justify-content: flex-start; column-gap: 16px; }
+.changelog-search .form-row > label { flex-basis: 80px; width: 80px; }
+.changelog-search .form-row > .control { flex-basis: 150px; width: 150px; }
+.changelog-search .form-row > .control.is-range { flex-basis: 260px; width: 260px; }
+.changelog-search .filter-actions { margin-left: 0; align-self: flex-end; }
 
-/* === 变更日志操作类型标签 ===
-   青色（cyan）标签底色由 common.css 未提供，渲染时统一回退到 tag-blue（与其他页面一致） */
+/* === 操作日志范围说明 === */
+.log-scope-tip {
+  display: flex; gap: 8px; align-items: flex-start;
+  margin-bottom: 16px; padding: 10px 14px;
+  background: #f5f8ff; border: 1px solid #d6e4ff; border-radius: 6px;
+  font-size: 13px; line-height: 1.6; color: var(--text-secondary);
+}
+.log-scope-tip .tip-icon { color: #1677ff; }
+
+/* === 操作类型标签 === */
+.log-type-add { background: #f6ffed; color: #52c41a; }
 .log-type-modify { background: #e6f4ff; color: #1677ff; }
 .log-type-delete { background: #fff2f0; color: #ff4d4f; }
 
-/* === 编辑态底部操作栏 ===
-   复用公共组件 .edit-footer-bar（common.css）；查看态由 JS 置 display:none，编辑态置 display:flex */
+/* === 行级变更明细 === */
+.log-detail-link { margin-top: 2px; font-size: 12px; color: #1677ff; cursor: pointer; }
+.log-detail-link:hover { text-decoration: underline; }
+.log-detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.log-detail-table th, .log-detail-table td {
+  padding: 8px 10px; border-bottom: 1px solid var(--border-color); text-align: left;
+}
+.log-detail-table th { background: #fafafa; font-weight: 600; color: var(--text-secondary); }
 
 /* === 编辑态表单样式（规范一.1：标签左置外置，使用公共 .form-row） === */
 .form-section { margin-bottom: 28px; }
@@ -671,31 +688,7 @@
   color: #fff; cursor: pointer; background: none; border: none;
 }
 
-/* === 售后维保 - 概览统计条 === */
-.warranty-stat-bar {
-  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
-  padding: 14px 20px; margin-bottom: 20px;
-  background: #fafafa; border-radius: var(--radius); border: 1px solid var(--border-color);
-  font-size: 14px; color: var(--text-secondary);
-}
-.warranty-stat-bar .stat-group { display: flex; align-items: center; gap: 8px; }
-.warranty-stat-bar .stat-sep { color: var(--border-color); margin: 0 8px; }
-.warranty-stat-bar .stat-icon { font-size: 18px; }
-.warranty-stat-bar .stat-label-text { font-weight: 500; color: var(--text-primary); }
-.warranty-stat-bar .stat-date { color: var(--text-secondary); }
-.warranty-stat-bar .stat-duration { color: var(--text-secondary); font-size: 13px; }
-
-.warranty-tag {
-  display: inline-block; padding: 2px 10px; border-radius: 10px;
-  font-size: 12px; line-height: 20px; white-space: nowrap; font-weight: 500;
-}
-.warranty-tag-green { background: #f6ffed; color: #52c41a; border: 1px solid #b7eb8f; }
-.warranty-tag-orange { background: #fff7e6; color: #fa8c16; border: 1px solid #ffd591; }
-.warranty-tag-red { background: #fff2f0; color: #ff4d4f; border: 1px solid #ffccc7; }
-.warranty-tag-gray { background: #f2f3f5; color: #86909c; border: 1px solid #d9d9d9; }
-.warranty-tag-gray-dashed { background: #fafafa; color: #86909c; border: 1px dashed #c9cdd4; }
-
-/* === 售后维保 - 子Tab === */
+/* === 维保信息 - 子Tab === */
 .sub-tab-bar {
   display: flex; border-bottom: 1px solid var(--border-color);
   margin-bottom: 20px; gap: 0;
@@ -714,7 +707,120 @@
   font-size: 11px; color: var(--text-disabled); margin-left: 4px; font-weight: 400;
 }
 
-/* === 售后维保 - 空态 === */
+/* === 维保信息 - 周期运维工具栏 === */
+.pm-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.pm-toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pm-toolbar-label { font-size: 14px; color: var(--text-secondary); white-space: nowrap; }
+.pm-select, .pm-date {
+  height: 32px; padding: 0 10px; background: #fff; color: var(--text-primary);
+  border: 1px solid var(--border-input, var(--border-color)); border-radius: var(--radius);
+  font-size: 14px; font-family: inherit; outline: none;
+}
+.pm-select:focus, .pm-date:focus { border-color: var(--primary); }
+.pm-custom-range { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pm-range-sep { color: var(--text-secondary); font-size: 14px; }
+.pm-scope-label { font-size: 13px; color: var(--text-disabled); white-space: nowrap; }
+.pm-view-tabs { display: inline-flex; padding: 2px; background: #f2f3f5; border-radius: var(--radius); }
+.pm-view-tab {
+  height: 28px; padding: 0 14px; border: none; background: transparent; color: var(--text-secondary);
+  font-size: 14px; font-family: inherit; border-radius: calc(var(--radius) - 2px); cursor: pointer; transition: all .2s;
+}
+.pm-view-tab.active { background: #fff; color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+/* === 维保信息 - 统计概览 === */
+.pm-overview { display: flex; align-items: stretch; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.pm-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(92px, 1fr)); gap: 12px; flex: 1 1 640px; }
+.pm-kpi {
+  padding: 12px 14px; text-align: left; background: #fafafa; border: 1px solid var(--border-color);
+  border-radius: var(--radius); font-family: inherit; cursor: pointer; transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.pm-kpi:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(22,119,255,.12); }
+.pm-kpi.active { border-color: var(--primary); background: #f0f7ff; }
+.pm-kpi-static { cursor: default; }
+.pm-kpi-static:hover { border-color: var(--border-color); box-shadow: none; }
+.pm-kpi-label { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.pm-kpi-value { margin-top: 4px; font-family: var(--font-number); font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-primary); }
+.pm-kpi-value.is-primary { color: var(--primary); }
+.pm-kpi-value.is-danger { color: #ff4d4f; }
+.pm-kpi-foot { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--text-disabled); }
+.pm-type-panel { flex: 0 1 360px; min-width: 290px; padding: 12px 14px; background: #fafafa; border: 1px solid var(--border-color); border-radius: var(--radius); }
+.pm-type-title { margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
+.pm-type-list { display: flex; flex-direction: column; gap: 4px; }
+.pm-type-row {
+  display: flex; align-items: center; gap: 8px; padding: 3px 0; border: none; background: transparent;
+  font-family: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.pm-type-row:hover .pm-type-name { color: var(--primary); }
+.pm-type-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
+.pm-type-name { flex: 0 0 48px; color: var(--text-primary); }
+.pm-type-bar { flex: 1; height: 6px; min-width: 56px; background: #eceef1; border-radius: 3px; overflow: hidden; }
+.pm-type-bar > span { display: block; height: 100%; border-radius: 3px; }
+.pm-type-num { flex: 0 0 86px; text-align: right; color: var(--text-secondary); font-family: var(--font-number); }
+.pm-type-overdue { color: #ff4d4f; }
+@media (max-width: 1200px) { .pm-kpi-grid { grid-template-columns: repeat(3, minmax(92px, 1fr)); } }
+
+/* === 维保信息 - 日历视图 === */
+.pm-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.pm-calendar-nav { display: flex; align-items: center; gap: 8px; }
+.pm-calendar-month { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.pm-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); cursor: pointer; user-select: none; }
+.pm-calendar-scroll { overflow-x: auto; padding-bottom: 2px; }
+.pm-calendar {
+  display: grid; grid-template-columns: repeat(7, minmax(108px, 1fr)); gap: 1px;
+  min-width: 760px; background: var(--border-color); border: 1px solid var(--border-color);
+  border-radius: var(--radius); overflow: hidden;
+}
+.pm-calendar-week { padding: 10px 8px; background: #fafafa; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.pm-cal-day { position: relative; min-height: 104px; padding: 6px 8px; background: #fff; cursor: pointer; transition: background .15s; }
+.pm-cal-day:hover { background: #f7fbff; }
+.pm-cal-day.is-other { background: #fcfcfc; cursor: default; }
+.pm-cal-day.is-other:hover { background: #fcfcfc; }
+.pm-cal-day.is-other .pm-cal-date { color: var(--text-disabled); }
+.pm-cal-day.is-today { box-shadow: inset 0 0 0 2px var(--primary); }
+.pm-cal-date { font-family: var(--font-number); font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.pm-cal-day.is-today .pm-cal-date { color: var(--primary); }
+.pm-cal-summary { position: absolute; top: 7px; right: 8px; font-family: var(--font-number); font-size: 11px; color: var(--text-disabled); }
+.pm-cal-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.pm-cal-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border: 1px solid transparent; border-radius: 10px; font-size: 11px; line-height: 18px; white-space: nowrap; }
+.pm-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
+.pm-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.pm-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* === 维保信息 - 任务状态配色（日历、图例、表格、弹窗共用） === */
+.pm-status-completed { background: #f6ffed; color: #389e0d; border-color: #b7eb8f; }
+.pm-status-overdue-done { background: #fff7e6; color: #d46b08; border-color: #ffd591; }
+.pm-status-running { background: #e6f4ff; color: #0958d9; border-color: #91caff; }
+.pm-status-pending { background: #fafafa; color: #595959; border-color: #d9d9d9; }
+.pm-status-overdue { background: #fff2f0; color: #cf1322; border-color: #ffccc7; }
+.pm-status-invalid, .pm-status-cancelled { background: #f5f5f5; color: #8c8c8c; border-color: #d9d9d9; }
+.pm-status-cancelled { text-decoration: line-through; }
+.pm-legend-dot.pm-status-completed { background: #52c41a; }
+.pm-legend-dot.pm-status-overdue-done { background: #fa8c16; }
+.pm-legend-dot.pm-status-running { background: #1677ff; }
+.pm-legend-dot.pm-status-pending { background: #bfbfbf; }
+.pm-legend-dot.pm-status-overdue { background: #ff4d4f; }
+.pm-legend-dot.pm-status-invalid { background: #8c8c8c; }
+.pm-cal-chip.pm-status-completed, .pm-cal-chip.pm-status-overdue-done, .pm-cal-chip.pm-status-running,
+.pm-cal-chip.pm-status-pending, .pm-cal-chip.pm-status-overdue, .pm-cal-chip.pm-status-invalid, .pm-cal-chip.pm-status-cancelled {
+  border-width: 1px; border-style: solid;
+}
+.pm-status-tag { display: inline-block; padding: 0 8px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; line-height: 22px; white-space: nowrap; }
+
+/* === 维保信息 - 表格视图 === */
+.pm-table-filter { margin-bottom: 16px; padding-bottom: 16px; }
+.transfer-search.pm-table-filter .form-row > .control { flex: 0 0 170px; width: 170px; }
+.pm-detail-link { color: var(--primary); text-decoration: none; }
+.pm-detail-link:hover { text-decoration: underline; }
+.pm-empty { padding: 48px 0; text-align: center; font-size: 14px; color: var(--text-secondary); }
+.pm-empty .btn { margin-top: 12px; }
+
+/* === 维保信息 - 当日任务明细弹窗 === */
+.pm-day-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; font-size: 13px; color: var(--text-secondary); }
+.pm-day-summary strong { color: var(--text-primary); font-family: var(--font-number); }
+.pm-day-tip { margin-left: 12px; color: var(--text-disabled); }
+.pm-day-table-wrap { max-height: 420px; overflow: auto; }
+
+/* === 维保信息 - 未开放子Tab空态 === */
 .after-sales-empty {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: 80px 0; text-align: center;
@@ -722,7 +828,7 @@
 .after-sales-empty .empty-icon { font-size: 48px; margin-bottom: 16px; color: var(--text-disabled); }
 .after-sales-empty .empty-text { font-size: 14px; color: var(--text-secondary); }
 
-/* === 售后维保 - 附件显示 === */
+/* === 维保信息 - 附件显示（保留样式，当前未使用） === */
 .file-item {
   display: flex; align-items: center; gap: 8px;
   padding: 8px 12px; background: #fafafa; border-radius: var(--radius);
@@ -984,7 +1090,7 @@
             <div class="tab-item" data-tab="archive" onclick="switchTab('archive')">车辆档案</div>
             <div class="tab-item" data-tab="business" onclick="switchTab('business')">业务记录</div>
             <div class="tab-item" data-tab="lifecycle" onclick="switchTab('lifecycle')">生命周期</div>
-            <div class="tab-item" data-tab="changelog" onclick="switchTab('changelog')">变更日志</div>
+            <div class="tab-item" data-tab="changelog" onclick="switchTab('changelog')">操作日志</div>
           </div>
         </div>
 
@@ -1114,7 +1220,7 @@
         <div class="tab-content" id="tab-business" style="display:none">
           <div class="business-subtab-bar" role="tablist" aria-label="业务记录分类">
             <button class="business-subtab active" data-business-tab="transfer" onclick="switchBusinessTab('transfer')">调度信息</button>
-            <button class="business-subtab" data-business-tab="aftersales" onclick="switchBusinessTab('aftersales')">售后维保</button>
+            <button class="business-subtab" data-business-tab="maintenance" onclick="switchBusinessTab('maintenance')">维保信息</button>
             <button class="business-subtab" data-business-tab="bom" id="bomBusinessSubtab" onclick="switchBusinessTab('bom')" style="display:none">BOM清单</button>
             <button class="business-subtab disabled" title="暂未开放">合规与风险<span class="business-subtab-badge">暂未开放</span></button>
             <button class="business-subtab disabled" title="暂未开放">费用信息<span class="business-subtab-badge">暂未开放</span></button>
@@ -1123,7 +1229,7 @@
 
         <!-- Tab Content: 调拨信息 -->
         <div class="tab-content business-panel" id="tab-transfer" style="display:none">
-          <div class="transfer-search">
+          <div class="transfer-search" data-visible-count="all">
             <div class="form-row">
               <label>调度申请时间</label>
               <div class="control is-range">
@@ -1229,7 +1335,7 @@
 
           <!-- 当前BOM视图 -->
           <div id="bomCurrentView">
-            <div class="bom-search">
+            <div class="bom-search" data-visible-count="all">
               <div class="form-row">
                 <label>件号/名字</label>
                 <div class="control"><input type="text" id="bom_keyword" placeholder="请输入件号或名字"></div>
@@ -1304,7 +1410,7 @@
 
           <!-- 变更记录视图 -->
           <div id="bomHistoryView" style="display:none">
-            <div class="bom-search">
+            <div class="bom-search" data-visible-count="all">
               <div class="form-row">
                 <label>变更时间范围</label>
                 <div class="control is-range">
@@ -1378,28 +1484,104 @@
           </div>
         </div>
 
-        <!-- Tab Content: 售后维保 -->
-        <div class="tab-content business-panel" id="tab-aftersales" style="display:none">
-          <div class="warranty-stat-bar" id="warrantyStatBar"></div>
-          <div class="sub-tab-bar" id="aftersalesSubTabBar">
-            <div class="sub-tab-item active" data-subtab="warranty-info" onclick="switchAfterSalesSubTab('warranty-info')">售后信息</div>
+        <!-- Tab Content: 维保信息 -->
+        <div class="tab-content business-panel" id="tab-maintenance" style="display:none">
+          <div class="sub-tab-bar" id="maintenanceSubTabBar" role="tablist" aria-label="维保信息分类">
+            <div class="sub-tab-item active" data-subtab="periodic" onclick="switchMaintenanceSubTab('periodic')">周期运维</div>
             <div class="sub-tab-item disabled" data-subtab="repair-info">维修信息<span class="sub-tab-badge">暂未开放</span></div>
             <div class="sub-tab-item disabled" data-subtab="maintenance-info">保养信息<span class="sub-tab-badge">暂未开放</span></div>
           </div>
-          <div id="subtab-warranty-info">
-            <div id="warrantyInfoViewMode"></div>
-            <div id="warrantyInfoEditMode" style="display:none"></div>
+          <div id="subtab-periodic">
+            <div class="pm-toolbar">
+              <div class="pm-toolbar-left">
+                <label for="pmRangeSelect" class="pm-toolbar-label">统计范围</label>
+                <select id="pmRangeSelect" class="pm-select" onchange="onPmRangeChange()">
+                  <option value="month" selected>本月</option>
+                  <option value="quarter">本季度</option>
+                  <option value="year">本年</option>
+                  <option value="custom">自定义</option>
+                </select>
+                <div class="pm-custom-range" id="pmCustomRange" style="display:none">
+                  <input type="date" id="pmRangeStart" class="pm-date" aria-label="统计开始日期">
+                  <span class="pm-range-sep">至</span>
+                  <input type="date" id="pmRangeEnd" class="pm-date" aria-label="统计结束日期">
+                  <button type="button" class="btn" onclick="applyPmCustomRange()">应用</button>
+                </div>
+                <span class="pm-scope-label" id="pmScopeLabel"></span>
+              </div>
+              <div class="pm-view-tabs" role="tablist" aria-label="周期运维视图">
+                <button type="button" class="pm-view-tab active" data-pm-view="calendar" onclick="switchPmView('calendar')">日历视图</button>
+                <button type="button" class="pm-view-tab" data-pm-view="table" onclick="switchPmView('table')">表格视图</button>
+              </div>
+            </div>
+            <div class="pm-overview" id="pmOverview"></div>
+            <div id="pmCalendarView">
+              <div class="pm-calendar-toolbar">
+                <div class="pm-calendar-nav">
+                  <button type="button" class="btn" onclick="pmShiftMonth(-1)" aria-label="上一月">‹ 上一月</button>
+                  <button type="button" class="btn" onclick="pmGoToday()">今天</button>
+                  <button type="button" class="btn" onclick="pmShiftMonth(1)" aria-label="下一月">下一月 ›</button>
+                </div>
+                <span class="pm-calendar-month" id="pmCalendarMonth"></span>
+                <label class="pm-toggle"><input type="checkbox" id="pmShowInvalid" onchange="pmToggleInvalid(this.checked)"> 显示已失效/已取消</label>
+              </div>
+              <div class="pm-calendar-scroll">
+                <div class="pm-calendar" id="pmCalendar" role="grid" aria-label="周期运维日历"></div>
+              </div>
+              <div class="pm-legend" id="pmLegend"></div>
+              <div class="pm-empty" id="pmCalendarEmpty" style="display:none">当前展示月份暂无周期运维任务</div>
+            </div>
+            <div id="pmTableView" style="display:none">
+              <div class="transfer-search pm-table-filter">
+                <div class="form-row"><label for="pmTaskId">任务编号</label><div class="control"><input type="text" id="pmTaskId" placeholder="请输入任务编号"></div></div>
+                <div class="form-row"><label for="pmTaskType">任务类型</label><div class="control">
+                  <select id="pmTaskType"><option value="">全部类型</option><option value="day">日例保</option><option value="short">短维保</option><option value="medium">中维保</option><option value="long">长维保</option></select>
+                </div></div>
+                <div class="form-row"><label for="pmTaskStatus">任务状态</label><div class="control">
+                  <select id="pmTaskStatus"><option value="">全部状态</option><option value="pending">待开始</option><option value="running">进行中</option><option value="completed">已完成（含逾期完成）</option><option value="overdue">逾期</option><option value="invalid">已失效</option><option value="cancelled">已取消</option></select>
+                </div></div>
+                <div class="filter-actions">
+                  <button type="button" class="btn" onclick="resetPmTableQuery()">重置</button>
+                  <button type="button" class="btn btn-primary" onclick="searchPmTable()">查询</button>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="pm-table">
+                  <thead>
+                    <tr>
+                      <th class="col-center" style="width:170px">任务编号</th>
+                      <th class="col-center" style="width:110px">任务类型</th>
+                      <th class="col-center" style="width:100px">具体周期</th>
+                      <th class="col-center" style="width:160px">生成时间</th>
+                      <th class="col-center" style="width:160px">截止时间</th>
+                      <th class="col-center" style="width:110px">任务状态</th>
+                      <th class="col-center" style="width:160px">实际完成时间</th>
+                      <th class="col-center" style="width:100px">完成人</th>
+                      <th class="col-center" style="width:100px">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pmTableBody"></tbody>
+                </table>
+              </div>
+              <div class="pagination-area">
+                <div class="pagination-left">
+                  <div class="pagination-info">共 <strong id="pmTableTotal">0</strong> 条记录</div>
+                  <span class="pagination-pages" id="pmPageInfo"></span>
+                </div>
+                <div id="pmPagination"></div>
+              </div>
+            </div>
           </div>
           <div id="subtab-repair-info" style="display:none">
             <div class="after-sales-empty">
               <div class="empty-icon">🔧</div>
-              <div class="empty-text">维修记录将在对接售后系统后自动同步</div>
+              <div class="empty-text">维修信息暂未开放</div>
             </div>
           </div>
           <div id="subtab-maintenance-info" style="display:none">
             <div class="after-sales-empty">
               <div class="empty-icon">🛠️</div>
-              <div class="empty-text">保养记录将在对接售后系统后自动同步</div>
+              <div class="empty-text">保养信息暂未开放</div>
             </div>
           </div>
         </div>
@@ -1420,6 +1602,7 @@
                 <button type="button" class="lifecycle-chip" data-filter-type="maintenance">维保</button>
                 <button type="button" class="lifecycle-chip" data-filter-type="fault">故障</button>
                 <button type="button" class="lifecycle-chip" data-filter-type="dispatch">调度</button>
+                <button type="button" class="lifecycle-chip" data-filter-type="project_change">项目变更</button>
                 <button type="button" class="lifecycle-chip" data-filter-type="compliance">合规</button>
                 <button type="button" class="lifecycle-chip" data-filter-type="risk">风险</button>
                 <button type="button" class="lifecycle-chip" data-filter-type="exit">退出处置</button>
@@ -1444,31 +1627,40 @@
           <div class="lifecycle-events" id="lifecycleEvents"></div>
         </div>
 
-        <!-- Tab Content: 变更日志（字段级操作审计） -->
+        <!-- Tab Content: 操作日志（车辆主数据字段级操作审计） -->
         <div class="tab-content" id="tab-changelog" style="display:none">
-          <div class="transfer-search changelog-search" aria-label="变更日志查询条件">
+          <div class="log-scope-tip">
+            <span class="tip-icon">ⓘ</span>
+            <span>仅记录本车档案字段、档案表格行、车辆标签、车辆资产状态与归属项目的变更。</span>
+          </div>
+          <div class="transfer-search changelog-search" data-visible-count="all" aria-label="操作日志查询条件">
             <div class="form-row">
               <label for="logTypeFilter">操作类型</label>
               <div class="control">
                 <select id="logTypeFilter">
                   <option value="">请选择</option>
+                  <option value="新增">新增</option>
                   <option value="修改">修改</option>
                   <option value="删除">删除</option>
                 </select>
               </div>
             </div>
             <div class="form-row">
-              <label for="logFieldFilter">修改字段</label>
+              <label for="logObjectFilter">变更对象</label>
               <div class="control">
-                <select id="logFieldFilter">
+                <select id="logObjectFilter">
                   <option value="">请选择</option>
-                  <option value="车辆资产状态">车辆资产状态</option>
-                  <option value="归属项目">归属项目</option>
-                  <option value="运营负责人">运营负责人</option>
-                  <option value="资产来源">资产来源</option>
-                  <option value="备注">备注</option>
-                  <option value="车辆编号">车辆编号</option>
                 </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <label for="logDateStart">操作时间</label>
+              <div class="control is-range">
+                <div class="date-range">
+                  <input type="date" id="logDateStart">
+                  <span class="sep">至</span>
+                  <input type="date" id="logDateEnd">
+                </div>
               </div>
             </div>
             <div class="filter-actions">
@@ -1483,13 +1675,13 @@
               <thead>
                 <tr>
                   <th class="col-center" style="width:50px"><input type="checkbox" id="logCheckAll" onchange="toggleLogCheckAll(this)"></th>
-                  <th class="col-center" style="width:100px">操作类型</th>
-                  <th class="col-left" style="width:160px">修改字段</th>
-                  <th class="col-left" style="width:200px">修改前</th>
-                  <th class="col-left" style="width:200px">修改后</th>
-                  <th class="col-left" style="width:120px">操作人</th>
-                  <th class="col-center" style="width:180px">操作时间</th>
-                  <th class="col-left" style="width:120px">操作来源</th>
+                  <th class="col-center" style="width:90px">操作类型</th>
+                  <th class="col-left" style="width:220px">变更对象</th>
+                  <th class="col-left" style="width:220px">变更前</th>
+                  <th class="col-left" style="width:220px">变更后</th>
+                  <th class="col-left" style="width:100px">操作人</th>
+                  <th class="col-center" style="width:170px">操作时间</th>
+                  <th class="col-left" style="width:100px">操作来源</th>
                 </tr>
               </thead>
               <tbody id="logTableBody"></tbody>
@@ -1515,12 +1707,7 @@
       </div>
     </div>
 
-    <!-- 编辑态底部操作栏（公共组件 .edit-footer-bar，查看态隐藏） -->
-    <div class="edit-footer-bar" id="editFooterBar" style="display:none">
-      <button class="btn" onclick="cancelEdit()">取消</button>
-      <button class="btn btn-primary" onclick="saveEdit()">确定</button>
     </div>
-  </div>
 </div>
 
 <script src="../components/common.js"></script>
@@ -1532,6 +1719,7 @@
 <script src="./vehicle-qr.js"></script>
 <script src="../components/vendor/leaflet.js"></script>
 <script src="../components/vehicle-monitor-data.js"></script>
+<script src="../maintenance/maintenance-data.js"></script>
 <script>
 // ===== 初始化布局（规范二.5：顶部导航仅展示模块名，不展示面包屑） =====
 Common.initLayout({
@@ -1585,6 +1773,56 @@ const vehicleData = {
   is_parallel: '否', max_speed: '', max_steer: '',
   labels: ['l1','l7','l10']
 };
+
+// ===== 单个录入轻量建档的数据衔接（原型）=====
+// 建档弹窗保存后写入 sessionStorage，详情页按 id 命中时覆盖身份与归属字段，
+// 保证「建档成功 → 去补充资料」打开的是同一台车；正式环境由详情接口返回，无需本段逻辑。
+(function mergeLastCreatedVehicle() {
+  try {
+    const raw = sessionStorage.getItem('dsh:lastCreatedVehicle');
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (!id || String(id) !== String(saved.id)) return;
+    const p = saved.model_params || {};
+    const text = value => (value === null || value === undefined ? '' : String(value));
+    Object.assign(vehicleData, {
+      vin: text(saved.vin) || vehicleData.vin,
+      gbt_vin: text(saved.gbt_vin), plate_no: saved.plate_no === '—' ? '' : text(saved.plate_no), factory_no: '',
+      iot_code: text(saved.iot_code), is_test: text(saved.is_test) || '否', is_network: text(saved.is_network) || '否',
+      wifi_password: '',
+      city: text(saved.city), project: text(saved.project), operator: text(saved.operator),
+      asset_source: text(saved.asset_source), asset_class: text(saved.asset_class),
+      contract_entity: text(saved.contract_entity), fixed_asset_code: text(saved.fixed_asset_code),
+      asset_attr: text(saved.asset_attr), asset_status: text(saved.status) || '待分配',
+      creator_name: text(saved.creator), created_at: text(saved.create_time), create_type: '单个录入',
+      updater_name: '', updated_at: '',
+      photo_front: false, photo_45: false, license_front: false, license_back: false,
+      reg_date: '', car_age: '—',
+      model_name: text(saved.model_name), model_version: text(saved.model_version),
+      model_code: text(saved.model_code), model_alias: text(saved.model_alias) || text(p.model_alias),
+      vehicle_category: text(p.vehicle_category), model_class: text(p.load_class),
+      power_type: text(p.power_type), emission: text(p.emission_std),
+      total_weight: text(p.max_weight), curb_weight: text(p.curb_weight),
+      vehicle_mfr: text(p.manufacturer), vehicle_model_no: text(p.vehicle_model),
+      chassis_mfr: text(p.chassis_mfr), chassis_model_no: text(p.chassis_model),
+      engine_mfr: text(p.main_eng_mfr), engine_model: text(p.main_eng_model), motor_power: text(p.peak_power),
+      whole_vehicle_photo: false, whole_vehicle_date: '', chassis_photo: false, tire_model: '',
+      main_engine_photo: false, sub_engine_photo: false, sub_engine_mfr: '', sub_engine_model: '', sub_engine_power: '',
+      gearbox_photo: false, gearbox_mfr: '', gearbox_model: '',
+      fan_photo: false, fan_model: '', hp_pump_photo: false, hp_pump_model: '',
+      lp_pump_photo: false, lp_pump_model: '',
+      other_config: false, remark: '',
+      hw_list: [], sw_list: [], cam_list: [], cam_img_list: [],
+      history_img: '', history_video: '', realtime_video: '', parallel_cockpit: '',
+      network_protocol: '', stream_type: '', intercom_bound: '',
+      is_parallel: '否', max_speed: '', max_steer: '', labels: []
+    });
+    // 新建车辆尚无自动驾驶/作业设备域配置，概览按普通车辆渲染
+    vehicleData.isAutonomous = false;
+    vehicleData.isSweepingRobot = false;
+  } catch (e) { /* 衔接失败时回退到默认演示数据 */ }
+})();
 
 // ===== 摄像头信息复制配置：源车辆演示数据 =====
 // 与车辆资产列表保持同一批车辆口径；当前车辆在弹窗中动态排除。
@@ -1656,16 +1894,25 @@ const copyCameraVehicles = [
   makeCopyCameraVehicle('LSVAU2A39EN000012', '11540', '三力洒水车', 'empty')
 ];
 
-// ===== 标签数据（与标签管理模块保持一致） =====
-const labelGroups = [
-    { id:'g1', name:'运营场景', type:'public', color:'blue', labels:[
-        {id:'l1',name:'早班车',color:'green'},{id:'l2',name:'夜班车',color:'blue'},{id:'l3',name:'保障车',color:'orange'}]},
-    { id:'g2', name:'重点保障', type:'public', color:'red', labels:[{id:'l4',name:'VIP保障',color:'red'}] },
-    { id:'g3', name:'车辆等级', type:'public', color:'cyan', labels:[{id:'l7',name:'A级车',color:'green'},{id:'l8',name:'B级车',color:'yellow'}] },
-    { id:'g4', name:'租赁批次', type:'public', color:'orange', labels:[{id:'l9',name:'常规租赁',color:'gray'}] },
-    { id:'g5', name:'鸠江项目专属', type:'private', color:'purple', labels:[{id:'l10',name:'测试车组',color:'purple'},{id:'l11',name:'临时调度',color:'cyan'}] },
-    { id:'g6', name:'嘉定研发专项', type:'private', color:'green', labels:[{id:'l12',name:'重点测试',color:'green'}] },
+// ===== 标签数据（单级标签，与标签管理模块保持一致） =====
+const labels = [
+    { id:'l1',  name:'早班车',   type:'global',       scopeId:'',         color:'green' },
+    { id:'l2',  name:'夜班车',   type:'global',       scopeId:'',         color:'blue' },
+    { id:'l3',  name:'保障车',   type:'global',       scopeId:'',         color:'orange' },
+    { id:'l4',  name:'VIP保障',  type:'global',       scopeId:'',         color:'red' },
+    { id:'l7',  name:'A级车',    type:'global',       scopeId:'',         color:'green' },
+    { id:'l8',  name:'B级车',    type:'global',       scopeId:'',         color:'yellow' },
+    { id:'l9',  name:'常规租赁', type:'global',       scopeId:'',         color:'gray' },
+    { id:'l13', name:'重复故障', type:'organization', scopeId:'售后中心', color:'purple' },
+    { id:'l14', name:'重点客户', type:'organization', scopeId:'售后中心', color:'cyan' },
+    { id:'l10', name:'测试车组', type:'project',      scopeId:'鸠江项目', color:'purple' },
+    { id:'l11', name:'临时调度', type:'project',      scopeId:'鸠江项目', color:'cyan' },
+    { id:'l12', name:'重点测试', type:'project',      scopeId:'嘉定研发', color:'green' },
+    { id:'l15', name:'待核对',   type:'personal',     scopeId:'u-admin',  color:'blue' },
 ];
+const tagTypeOrder = ['global','organization','project','personal'];
+const tagTypeLabel = { global:'全局标签', organization:'组织标签', project:'项目标签', personal:'个人标签' };
+function getLabel(lid) { return labels.find(l => l.id === lid) || null; }
 const colorMap = {
     blue:{tag:'tag-blue'}, green:{tag:'tag-green'}, orange:{tag:'tag-orange'}, red:{tag:'tag-red'},
     yellow:{tag:'tag-yellow'}, purple:{tag:'tag-purple'}, cyan:{tag:'tag-blue'}, gray:{tag:'tag-default'},
@@ -1674,15 +1921,17 @@ const colorMap = {
 function renderDetailTags() {
   const ids = vehicleData.labels || [];
   if (ids.length === 0) return '<span style="color:var(--text-disabled);">—</span>';
-  return ids.map(lid => { for (const g of labelGroups) { const l = g.labels.find(x => x.id === lid); if (l) { const c = colorMap[l.color] || colorMap.gray; return '<span class="tag ' + c.tag + '">' + l.name + '</span>'; } } return ''; }).join(' ');
+  return ids.map(lid => { const l = getLabel(lid); if (!l) return ''; const c = colorMap[l.color] || colorMap.gray; return '<span class="tag ' + c.tag + '">' + l.name + '</span>'; }).join(' ');
 }
-// 编辑态：渲染标签选择器（按标签组分组，复选框）
+// 编辑态：渲染标签选择器（按标签类型平铺，复选框）
 function renderDetailTagEditor() {
   const ids = vehicleData.labels || [];
   let html = '<div style="display:flex;flex-wrap:wrap;gap:6px 16px;">';
-  labelGroups.forEach(g => {
-    html += '<div style="width:100%;font-size:12px;color:var(--text-secondary);margin-top:6px;">' + g.name + (g.type === 'private' ? '（私有）' : '') + '</div>';
-    g.labels.forEach(l => { const c = colorMap[l.color] || colorMap.gray; const ck = ids.includes(l.id) ? 'checked' : ''; html += '<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;"><input type="checkbox" value="' + l.id + '" ' + ck + '><span class="tag ' + c.tag + '">' + l.name + '</span></label>'; });
+  tagTypeOrder.forEach(type => {
+    const list = labels.filter(l => l.type === type);
+    if (!list.length) return;
+    html += '<div style="width:100%;font-size:12px;color:var(--text-secondary);margin-top:6px;">' + tagTypeLabel[type] + '</div>';
+    list.forEach(l => { const c = colorMap[l.color] || colorMap.gray; const ck = ids.includes(l.id) ? 'checked' : ''; html += '<label style="display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;"><input type="checkbox" value="' + l.id + '" ' + ck + '><span class="tag ' + c.tag + '">' + l.name + '</span></label>'; });
   });
   html += '</div>';
   return html;
@@ -1697,8 +1946,7 @@ const statusTagMap = {
 
 // ===== Tab切换 =====
 let currentTab = 'overview';   // 默认展示「车辆总览」
-let isEditing = false;
-let currentAfterSalesSubTab = 'warranty-info';
+let currentMaintenanceSubTab = 'periodic';
 let currentBusinessTab = 'transfer';
 const monitorSnapshot = (window.VehicleMonitorData && window.VehicleMonitorData.snapshot) || null;
 let vehicleDetailMap = null;
@@ -1784,12 +2032,11 @@ function selectMonitorRange(button) {
 
 function switchTab(tab) {
   if (tab === 'basic') tab = 'archive'; // 兼容原有页内入口
-  if (['transfer', 'aftersales', 'bom'].includes(tab)) {
+  if (['transfer', 'maintenance', 'bom'].includes(tab)) {
     switchTab('business');
     switchBusinessTab(tab);
     return;
   }
-  if (isEditing && tab !== currentTab) { Common.showToast('请先保存或取消编辑', 'error'); return; }
   if (tab !== currentTab && getActiveArchiveEditor()) { guardArchiveEditor(() => switchTab(tab)); return; }
   currentTab = tab;
   document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
@@ -1803,7 +2050,6 @@ function switchTab(tab) {
   if (tab === 'business') switchBusinessTab(currentBusinessTab);
   if (tab === 'archive') refreshArchiveDirectory();
   if (tab === 'monitor') { renderMonitorData(); renderMonitorMap(); }
-  updateEditButton();
 }
 
 function switchBusinessTab(tab) {
@@ -1817,8 +2063,7 @@ function switchBusinessTab(tab) {
   if (panel) panel.style.display = '';
   if (tab === 'transfer') renderTransferTable();
   if (tab === 'bom') renderBomTab();
-  if (tab === 'aftersales') renderAfterSalesTab();
-  updateEditButton();
+  if (tab === 'maintenance') renderMaintenanceTab();
 }
 
 function showBusinessUnavailable(name) {
@@ -1826,15 +2071,6 @@ function showBusinessUnavailable(name) {
   Common.showToast(name + '功能暂未开放', 'info');
 }
 
-function updateEditButton() {
-  const editBtn = document.getElementById('editBtn');
-  if (editBtn) {
-    // 车辆档案 Tab 使用分块编辑，顶部不再提供整页「编辑」入口；售后信息 Tab 保持原统一编辑。
-    if (isEditing) { editBtn.style.display = 'none'; }
-    else if (currentTab === 'business' && currentBusinessTab === 'aftersales' && currentAfterSalesSubTab === 'warranty-info') { editBtn.style.display = ''; }
-    else { editBtn.style.display = 'none'; }
-  }
-}
 
 // ===== 单车360度档案 - 按车型动态展示自动驾驶域/作业设备域 =====
 // 阶段1 占位实现：依据 vehicleData.isAutonomous / isSweepingRobot 控制卡片显示。
@@ -1858,6 +2094,7 @@ const lifecycleTypeMap = {
   maintenance: { tagCls: 'tag-green',   label: '维保事件' },
   fault:       { tagCls: 'tag-red',     label: '故障' },
   dispatch:    { tagCls: 'tag-blue',    label: '调度流转' },
+  project_change: { tagCls: 'tag-purple', label: '项目变更' },
   compliance:  { tagCls: 'tag-blue',    label: '合规事件' },
   risk:        { tagCls: 'tag-orange',  label: '风险事件' },
   exit:        { tagCls: 'tag-default', label: '退出处置' },
@@ -1865,6 +2102,17 @@ const lifecycleTypeMap = {
 
 // 原型数据代表已从来源业务形成的有效记录；异常、预警、OTA、费用及调度中间节点不进入此列表。
 const lifecycleEvents = [
+  {
+    id: 'LC-20261125-001', occurred_at: '2026-11-25 14:20:00', type: 'project_change',
+    title: '车辆归属项目发生变更', summary: '车辆由“镜湖区项目”调度至“鸠江项目”',
+    source: '资产台账-车辆调度', operator: '管理员 王强',
+    fields: [
+      { label: '调度前项目', value: '镜湖区项目' },
+      { label: '调度后项目', value: '鸠江项目' },
+      { label: '操作时间', value: '2026-11-25 14:20', number: true },
+    ],
+    detail: { label: '查看操作日志', target: '车辆操作日志 LC-20261125-001', canView: true },
+  },
   {
     id: 'LC-20260918-001', occurred_at: '2026-09-18 16:40:00', type: 'maintenance', subtype: '保养',
     title: '车辆保养完成', summary: '完成常规保养，更换空气滤芯',
@@ -1892,13 +2140,13 @@ const lifecycleEvents = [
   {
     id: 'LC-20260902-001', occurred_at: '2026-09-02 10:18:07', type: 'info_change',
     title: '车辆关键信息发生变更', summary: '同一次保存涉及的关键字段已合并为一条事件',
-    source: '车辆档案变更日志', operator: '管理员 李四',
+    source: '车辆操作日志', operator: '管理员 李四',
     fields: [{ label: '操作时间', value: '2026-09-02 10:18', number: true }],
     changes: [
       { field: '资产属性', before: '运营车辆-电动', after: '智能驾驶设备' },
       { field: '固定资产编码', before: 'FA-2024-0188', after: 'FA-2025-0001' },
     ],
-    detail: { label: '查看变更日志', target: '车辆变更日志 LC-20260902-001', canView: true },
+    detail: { label: '查看操作日志', target: '车辆操作日志 LC-20260902-001', canView: true },
   },
   {
     id: 'LC-20260822-001', occurred_at: '2026-08-22 15:06:21', type: 'fault',
@@ -2104,7 +2352,6 @@ function renderVehicleGlobalInfo() {
         <span class="vehicle-qr-trigger-icon" aria-hidden="true">▦</span>车辆二维码
       </button>
       <button class="btn" onclick="goBack()">关闭</button>
-      <button class="btn btn-primary" id="editBtn" onclick="toggleEdit()">编辑</button>
     </div>
   `;
 }
@@ -2441,7 +2688,7 @@ function saveBlockEdit(key) {
   }
   changes.forEach(change => { vehicleData[change.field] = change.after; });
   touchArchiveAudit();
-  changes.forEach(change => appendArchiveLog(change.label, change.before, change.after));
+  changes.forEach(change => appendArchiveLog(change.label, change.before, change.after, { group: getArchiveBlock(key).title }));
   exitBlockEditor(key);
   renderArchiveBlock(key);
   afterArchiveChange();
@@ -2456,7 +2703,17 @@ function saveTagsBlock() {
   if (JSON.stringify(before) !== JSON.stringify(selected)) {
     vehicleData.labels = selected;
     touchArchiveAudit();
-    appendArchiveLog('车辆标签', archiveLabelText(before), archiveLabelText(selected));
+    const beforeIds = before || [];
+    const added = selected.filter(id => !beforeIds.includes(id));
+    const removed = beforeIds.filter(id => !selected.includes(id));
+    added.forEach(id => {
+      const label = getLabel(id);
+      if (label) appendArchiveLog('车辆标签', '—', label.name, { opType:'新增', module:'标签管理', group:'', object:label.name });
+    });
+    removed.forEach(id => {
+      const label = getLabel(id);
+      if (label) appendArchiveLog('车辆标签', label.name, '—', { opType:'删除', module:'标签管理', group:'', object:label.name });
+    });
     exitBlockEditor('tags');
     renderArchiveBlock('tags');
     afterArchiveChange();
@@ -2469,11 +2726,8 @@ function saveTagsBlock() {
 
 function archiveLabelText(ids) {
   return (ids || []).map(id => {
-    for (const group of labelGroups) {
-      const label = group.labels.find(item => item.id === id);
-      if (label) return group.name + '/' + label.name;
-    }
-    return '';
+    const label = getLabel(id);
+    return label ? label.name : '';
   }).filter(Boolean).join('、');
 }
 
@@ -2493,26 +2747,72 @@ function touchArchiveAudit() {
   vehicleData.updated_at = archiveNowText();
 }
 
-function appendArchiveLog(field, before, after) {
+// 档案表格行日志：字段映射、行标识、变化明细
+const ROW_LOG_FIELD_DEFS = {
+  hardware: [['name','硬件名称'],['type','硬件类型'],['code','识别码'],['has_sim','是否有SIM卡'],['imsi','IMSI'],['status','状态']],
+  software: [['name','软件名称'],['value','具体值']],
+  camera: [['name','名称'],['tid','Track_ID'],['minbr','最小码率'],['maxbr','最大码率'],['fixed','是否固定码率'],['fps','帧率'],['res','分辨率'],['pri','优先级'],['platform','应用平台']],
+  camImg: [['name','名称'],['tid','Track_ID'],['support_history','是否支持历史图片'],['history_quality','历史图片质量'],['support_perception','是否支持感知标记'],['perception_quality','感知标记图片质量'],['support_cloud','是否支持云端打标'],['cloud_quality','云端打标图片质量'],['support_vehicle','是否支持车端打标'],['vehicle_quality','车端打标图片质量']]
+};
+
+function rowLogValue(value) {
+  return value == null || value === '' ? '—' : (String(value).trim() || '—');
+}
+
+function buildRowLogDetail(groupKey, before, after) {
+  return (ROW_LOG_FIELD_DEFS[groupKey] || []).map(([key, label]) => ({
+    field: label,
+    before: rowLogValue(before ? before[key] : ''),
+    after: rowLogValue(after ? after[key] : '')
+  })).filter(item => item.before !== item.after);
+}
+
+function rowLogSummary(detail, side) {
+  return detail.slice(0, 2).map(item => `${item.field}：${item[side]}`).join('；');
+}
+
+function hwLogLabel(row, index) {
+  const name = (row.name || '').trim();
+  const code = (row.code || '').trim();
+  if (name && code) return `${name}（${code}）`;
+  return name || code || `硬件信息第 ${index + 1} 行`;
+}
+
+function swLogLabel(row, index) {
+  return (row.name || '').trim() || `软件信息第 ${index + 1} 行`;
+}
+
+function camLogLabel(row, index, groupName) {
+  const name = (row.name || '').trim();
+  const tid = String(row.tid || '').trim();
+  if (name && tid) return `${name} · Track_ID ${tid}`;
+  return name || (tid ? `Track_ID ${tid}` : `${groupName}第 ${index + 1} 行`);
+}
+
+function appendArchiveLog(field, before, after, extra) {
+  extra = extra || {};
   logData.unshift({
-    type: '修改',
-    field: field || '车辆档案',
-    before: before == null || before === '' ? '—' : String(before),
-    after: after == null || after === '' ? '—' : String(after),
+    opType: extra.opType || '修改',
+    module: extra.module || '车辆档案',
+    group: extra.group !== undefined ? extra.group : (field || '车辆档案'),
+    object: extra.object || field || '车辆档案',
+    before: rowLogValue(before),
+    after: rowLogValue(after),
+    detail: extra.detail || null,
     user: currentArchiveUserName(),
     time: archiveNowText(),
-    source: 'Web端'
+    source: extra.source || 'Web端',
+    batchNo: extra.batchNo || null
   });
   logData.forEach((item, index) => { item.id = 'LOG' + String(index + 1).padStart(3, '0'); });
-  refreshLogFieldOptions();
+  refreshLogObjectOptions();
 }
 
 function afterArchiveChange() {
   renderVehicleGlobalInfo();
-  updateEditButton();
   initBomTab();
   renderArchiveBlock('audit');
-  refreshLogFieldOptions();
+  refreshLogObjectOptions();
 }
 
 function tableEmptyRow(colspan) {
@@ -2528,7 +2828,7 @@ function basicViewHtml() {
     <div class="info-field"><span class="field-label">车牌号</span><span class="field-value">${archiveValue(d.plate_no)}</span></div>
     <div class="info-field"><span class="field-label">出厂编号</span><span class="field-value">${archiveValue(d.factory_no)}</span></div>
     <div class="info-field"><span class="field-label">是否为测试车</span><span class="field-value">${archiveValue(d.is_test)}</span></div>
-    <div class="info-field"><span class="field-label">是否支持联网</span><span class="field-value">${archiveValue(d.is_network)}</span></div>
+    <div class="info-field"><span class="field-label">是否支持网联</span><span class="field-value">${archiveValue(d.is_network)}</span></div>
     <div class="info-field"><span class="field-label">车辆编号</span><span class="field-value">${archiveValue(d.iot_code)}</span></div>
     <div class="info-field"><span class="field-label">车载WIFI密码</span><span class="field-value">${escapeHtml(d.wifi_password || '—')}</span></div>
   </div>`;
@@ -2690,7 +2990,7 @@ function basicEditHtml() {
     <div class="form-row"><label>车牌号</label><div class="control"><input type="text" data-field="plate_no" value="${escapeHtml(d.plate_no)}"></div></div>
     <div class="form-row"><label>出厂编号</label><div class="control"><input type="text" data-field="factory_no" value="${escapeHtml(d.factory_no)}"></div></div>
     <div class="form-row" data-required="1" data-label="是否为测试车"><label><span class="required">*</span>是否为测试车</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsTest" data-field="is_test" value="1" ${d.is_test === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsTest" data-field="is_test" value="0" ${d.is_test === '否' ? 'checked' : ''}> 否</label></div></div></div>
-    <div class="form-row" data-required="1" data-label="是否支持联网"><label><span class="required">*</span>是否支持联网</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="1" ${d.is_network === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="0" ${d.is_network === '否' ? 'checked' : ''}> 否</label></div></div></div>
+    <div class="form-row" data-required="1" data-label="是否支持网联"><label><span class="required">*</span>是否支持网联</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="1" ${d.is_network === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="0" ${d.is_network === '否' ? 'checked' : ''}> 否</label></div></div></div>
     <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" data-field="iot_code" value="${escapeHtml(d.iot_code)}"></div></div>
     <div class="form-row"><label>车载WIFI密码</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.wifi_password || '—')}" autocomplete="off"></div></div>
   </div>`;
@@ -2728,7 +3028,7 @@ function ownershipEditHtml() {
   const d = vehicleData;
   return `<div class="form-grid">
     <div class="form-row"><label>所在城市</label><div class="control"><input type="text" data-field="city" value="${escapeHtml(d.city)}"></div></div>
-    <div class="form-row"><label>归属项目</label><div class="control"><select data-field="project"><option value="">请选择</option>${archiveSel(d.project, ['嘉定研发','椒北街道','经开东区项目','镜湖区项目','鸠江江北项目','鸠江开发区项目','鸠江项目','陵水项目'])}</select></div></div>
+    <div class="form-row"><label>归属项目</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.project || '—')}"><div class="hint">归属项目仅可通过资产台账「车辆调度」变更，不支持在此直接编辑</div></div></div>
     <div class="form-row"><label>运营负责人</label><div class="control"><input type="text" data-field="operator" value="${escapeHtml(d.operator)}"></div></div>
     <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${archiveSel(d.asset_source, ['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
     <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${archiveSel(d.asset_class, ['固定资产'])}</select></div></div>
@@ -3062,7 +3362,20 @@ function saveHwRow() {
   const before = editor.isNew ? null : vehicleData.hw_list[editor.index];
   vehicleData.hw_list[editor.index] = row;
   touchArchiveAudit();
-  appendArchiveLog('硬件信息', before ? hwSummary(before) : '—', hwSummary(row));
+  const newLabel = hwLogLabel(row, editor.index);
+  if (editor.isNew) {
+    appendArchiveLog('硬件信息', '—', hwSummary(row), { opType:'新增', group:'硬件信息', object:newLabel });
+  } else {
+    const detail = buildRowLogDetail('hardware', before, row);
+    if (detail.length) {
+      const oldLabel = hwLogLabel(before, editor.index);
+      appendArchiveLog('硬件信息', rowLogSummary(detail, 'before'), rowLogSummary(detail, 'after'), {
+        opType:'修改', group:'硬件信息',
+        object: oldLabel !== newLabel ? `${newLabel}（原 ${oldLabel}）` : newLabel,
+        detail
+      });
+    }
+  }
   inlineRowEditor = null;
   inlineRowDirty = false;
   renderArchiveBlock('hardware');
@@ -3099,7 +3412,7 @@ function deleteHwRow(index) {
     onOk: () => {
       const removed = vehicleData.hw_list.splice(index, 1)[0];
       touchArchiveAudit();
-      appendArchiveLog('硬件信息', hwSummary(removed), '—');
+      appendArchiveLog('硬件信息', hwSummary(removed), '—', { opType:'删除', group:'硬件信息', object:hwLogLabel(removed, index) });
       renderArchiveBlock('hardware');
       afterArchiveChange();
       Common.showToast('删除成功', 'success');
@@ -3142,7 +3455,20 @@ function saveSwRow() {
   const before = editor.isNew ? null : vehicleData.sw_list[editor.index];
   vehicleData.sw_list[editor.index] = row;
   touchArchiveAudit();
-  appendArchiveLog('软件信息', before ? swSummary(before) : '—', swSummary(row));
+  const newLabel = swLogLabel(row, editor.index);
+  if (editor.isNew) {
+    appendArchiveLog('软件信息', '—', swSummary(row), { opType:'新增', group:'软件信息', object:newLabel });
+  } else {
+    const detail = buildRowLogDetail('software', before, row);
+    if (detail.length) {
+      const oldLabel = swLogLabel(before, editor.index);
+      appendArchiveLog('软件信息', rowLogSummary(detail, 'before'), rowLogSummary(detail, 'after'), {
+        opType:'修改', group:'软件信息',
+        object: oldLabel !== newLabel ? `${newLabel}（原 ${oldLabel}）` : newLabel,
+        detail
+      });
+    }
+  }
   inlineRowEditor = null;
   inlineRowDirty = false;
   renderArchiveBlock('software');
@@ -3179,7 +3505,7 @@ function deleteSwRow(index) {
     onOk: () => {
       const removed = vehicleData.sw_list.splice(index, 1)[0];
       touchArchiveAudit();
-      appendArchiveLog('软件信息', swSummary(removed), '—');
+      appendArchiveLog('软件信息', swSummary(removed), '—', { opType:'删除', group:'软件信息', object:swLogLabel(removed, index) });
       renderArchiveBlock('software');
       afterArchiveChange();
       Common.showToast('删除成功', 'success');
@@ -3318,7 +3644,21 @@ function saveCamRow() {
   if (index === null) vehicleData.cam_list.push(row);
   else vehicleData.cam_list[index] = row;
   touchArchiveAudit();
-  appendArchiveLog('摄像头信息', before ? camSummary(before) : '—', camSummary(row));
+  const rowIndex = index === null ? vehicleData.cam_list.length - 1 : index;
+  if (index === null) {
+    appendArchiveLog('摄像头信息', '—', camSummary(row), { opType:'新增', group:'摄像头信息', object:camLogLabel(row, rowIndex, '摄像头信息') });
+  } else {
+    const detail = buildRowLogDetail('camera', before, row);
+    if (detail.length) {
+      const newLabel = camLogLabel(row, rowIndex, '摄像头信息');
+      const oldLabel = camLogLabel(before, rowIndex, '摄像头信息');
+      appendArchiveLog('摄像头信息', rowLogSummary(detail, 'before'), rowLogSummary(detail, 'after'), {
+        opType:'修改', group:'摄像头信息',
+        object: oldLabel !== newLabel ? `${newLabel}（原 ${oldLabel}）` : newLabel,
+        detail
+      });
+    }
+  }
   renderArchiveBlock('camera');
   afterArchiveChange();
   doCloseCamRowModal();
@@ -3334,7 +3674,7 @@ function deleteCamRow(index) {
     onOk: () => {
       const removed = vehicleData.cam_list.splice(index, 1)[0];
       touchArchiveAudit();
-      appendArchiveLog('摄像头信息', camSummary(removed), '—');
+      appendArchiveLog('摄像头信息', camSummary(removed), '—', { opType:'删除', group:'摄像头信息', object:camLogLabel(removed, index, '摄像头信息') });
       renderArchiveBlock('camera');
       afterArchiveChange();
       Common.showToast('删除成功', 'success');
@@ -3404,7 +3744,21 @@ function saveCamImgRow() {
   if (index === null) vehicleData.cam_img_list.push(row);
   else vehicleData.cam_img_list[index] = row;
   touchArchiveAudit();
-  appendArchiveLog('摄像头图片配置', before ? camSummary(before) : '—', camSummary(row));
+  const rowIndex = index === null ? vehicleData.cam_img_list.length - 1 : index;
+  if (index === null) {
+    appendArchiveLog('摄像头图片配置', '—', camSummary(row), { opType:'新增', group:'摄像头图片配置', object:camLogLabel(row, rowIndex, '摄像头图片配置') });
+  } else {
+    const detail = buildRowLogDetail('camImg', before, row);
+    if (detail.length) {
+      const newLabel = camLogLabel(row, rowIndex, '摄像头图片配置');
+      const oldLabel = camLogLabel(before, rowIndex, '摄像头图片配置');
+      appendArchiveLog('摄像头图片配置', rowLogSummary(detail, 'before'), rowLogSummary(detail, 'after'), {
+        opType:'修改', group:'摄像头图片配置',
+        object: oldLabel !== newLabel ? `${newLabel}（原 ${oldLabel}）` : newLabel,
+        detail
+      });
+    }
+  }
   renderArchiveBlock('camImg');
   afterArchiveChange();
   doCloseCamImgRowModal();
@@ -3420,7 +3774,7 @@ function deleteCamImgRow(index) {
     onOk: () => {
       const removed = vehicleData.cam_img_list.splice(index, 1)[0];
       touchArchiveAudit();
-      appendArchiveLog('摄像头图片配置', camSummary(removed), '—');
+      appendArchiveLog('摄像头图片配置', camSummary(removed), '—', { opType:'删除', group:'摄像头图片配置', object:camLogLabel(removed, index, '摄像头图片配置') });
       renderArchiveBlock('camImg');
       afterArchiveChange();
       Common.showToast('删除成功', 'success');
@@ -3580,8 +3934,8 @@ function performCopyCamera(source) {
   vehicleData.cam_list = camRows;
   vehicleData.cam_img_list = camImgRows;
   touchArchiveAudit();
-  appendArchiveLog('摄像头信息', beforeCam ? `${beforeCam} 条配置` : '—', `复制自 ${source.vin}（${camRows.length} 条配置）`);
-  appendArchiveLog('摄像头图片配置', beforeImg ? `${beforeImg} 条配置` : '—', `复制自 ${source.vin}（${camImgRows.length} 条配置）`);
+  appendArchiveLog('摄像头信息', beforeCam ? `${beforeCam} 条配置` : '—', `复制自 ${source.vin}（${camRows.length} 条配置）`, { group:'摄像头信息', object:'摄像头信息（整组）' });
+  appendArchiveLog('摄像头图片配置', beforeImg ? `${beforeImg} 条配置` : '—', `复制自 ${source.vin}（${camImgRows.length} 条配置）`, { group:'摄像头图片配置', object:'摄像头图片配置（整组）' });
   renderArchiveBlock('camera');
   renderArchiveBlock('camImg');
   afterArchiveChange();
@@ -3589,13 +3943,13 @@ function performCopyCamera(source) {
   Common.showToast(`复制成功，已复制 ${camRows.length} 条摄像头信息、${camImgRows.length} 条图片配置`, 'success');
 }
 
-function refreshLogFieldOptions() {
-  const select = document.getElementById('logFieldFilter');
+function refreshLogObjectOptions() {
+  const select = document.getElementById('logObjectFilter');
   if (!select) return;
   const current = select.value;
-  const fields = Array.from(new Set(logData.map(item => item.field).filter(field => field && field !== '—')));
-  select.innerHTML = '<option value="">请选择</option>' + fields.map(field => `<option value="${escapeHtml(field)}">${escapeHtml(field)}</option>`).join('');
-  select.value = fields.includes(current) ? current : '';
+  const objects = Array.from(new Set(logData.map(item => item.object).filter(Boolean)));
+  select.innerHTML = '<option value="">请选择</option>' + objects.map(object => `<option value="${escapeHtml(object)}">${escapeHtml(object)}</option>`).join('');
+  select.value = objects.includes(current) ? current : '';
 }
 
 // 遮罩/ESC 关闭弹窗时先拦截未保存修改
@@ -3633,7 +3987,7 @@ function renderBasicView() {
       <div class="info-field"><span class="field-label">车牌号</span><span class="field-value">${v(d.plate_no)}</span></div>
       <div class="info-field"><span class="field-label">出厂编号</span><span class="field-value">${v(d.factory_no)}</span></div>
       <div class="info-field"><span class="field-label">是否为测试车</span><span class="field-value">${v(d.is_test)}</span></div>
-      <div class="info-field"><span class="field-label">是否支持联网</span><span class="field-value">${v(d.is_network)}</span></div>
+      <div class="info-field"><span class="field-label">是否支持网联</span><span class="field-value">${v(d.is_network)}</span></div>
       <div class="info-field"><span class="field-label">车辆编号</span><span class="field-value">${v(d.iot_code)}</span></div>
       <div class="info-field"><span class="field-label">车载WIFI密码</span><span class="field-value">${escapeHtml(v(d.wifi_password))}</span></div>
     </div></div>
@@ -3784,7 +4138,7 @@ function renderBasicEdit() {
         <div class="form-row"><label>车牌号</label><div class="control"><input type="text" data-field="plate_no" value="${d.plate_no}"></div></div>
         <div class="form-row"><label>出厂编号</label><div class="control"><input type="text" data-field="factory_no" value="${d.factory_no}"></div></div>
         <div class="form-row" data-required="1" data-label="是否为测试车"><label><span class="required">*</span>是否为测试车</label><div class="control"><div class="radio-group"><label><input type="radio" name="isTest" data-field="is_test" value="1" ${d.is_test==='是'?'checked':''}> 是</label><label><input type="radio" name="isTest" data-field="is_test" value="0" ${d.is_test==='否'?'checked':''}> 否</label></div></div></div>
-        <div class="form-row" data-required="1" data-label="是否支持联网"><label><span class="required">*</span>是否支持联网</label><div class="control"><div class="radio-group"><label><input type="radio" name="isNetwork" data-field="is_network" value="1" ${d.is_network==='是'?'checked':''}> 是</label><label><input type="radio" name="isNetwork" data-field="is_network" value="0" ${d.is_network==='否'?'checked':''}> 否</label></div></div></div>
+        <div class="form-row" data-required="1" data-label="是否支持网联"><label><span class="required">*</span>是否支持网联</label><div class="control"><div class="radio-group"><label><input type="radio" name="isNetwork" data-field="is_network" value="1" ${d.is_network==='是'?'checked':''}> 是</label><label><input type="radio" name="isNetwork" data-field="is_network" value="0" ${d.is_network==='否'?'checked':''}> 否</label></div></div></div>
         <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" data-field="iot_code" value="${d.iot_code}"></div></div>
         <div class="form-row"><label for="vehicleWifiPassword">车载WIFI密码</label><div class="control"><input id="vehicleWifiPassword" type="text" readonly class="readonly" value="${escapeHtml(d.wifi_password || '—')}" autocomplete="off"></div></div>
       </div></div>
@@ -3810,7 +4164,7 @@ function renderBasicEdit() {
 
       <div class="form-section"><div class="section-title">归属信息</div><div class="form-grid">
         <div class="form-row"><label>所在城市</label><div class="control"><input type="text" data-field="city" value="${d.city}"></div></div>
-        <div class="form-row"><label>归属项目</label><div class="control"><select data-field="project"><option value="">请选择</option>${sel(d.project,['嘉定研发','椒北街道','经开东区项目','镜湖区项目','鸠江江北项目','鸠江开发区项目','鸠江项目','陵水项目'])}</select></div></div>
+        <div class="form-row"><label>归属项目</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.project || '—')}"><div class="hint">归属项目仅可通过资产台账「车辆调度」变更，不支持在此直接编辑</div></div></div>
         <div class="form-row"><label>运营负责人</label><div class="control"><input type="text" data-field="operator" value="${d.operator}"></div></div>
         <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${sel(d.asset_source,['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
         <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${sel(d.asset_class,['固定资产'])}</select></div></div>
@@ -4003,32 +4357,6 @@ function addEditCamImgRow() {
   tbody.appendChild(tr);
 }
 
-// ===== 编辑态切换 =====
-function showEditFooter(show) {
-  document.getElementById('editFooterBar').style.display = show ? 'flex' : 'none';
-}
-
-function toggleEdit() {
-  if (isEditing) return;
-  if (currentTab === 'business' && currentBusinessTab === 'aftersales' && currentAfterSalesSubTab === 'warranty-info') {
-    isEditing = true;
-    renderWarrantyInfoEdit();
-    document.getElementById('warrantyInfoViewMode').style.display = 'none';
-    document.getElementById('warrantyInfoEditMode').style.display = '';
-    document.getElementById('editBtn').style.display = 'none';
-    showEditFooter(true);
-  }
-}
-
-function cancelEdit() {
-  if (currentTab === 'business' && currentBusinessTab === 'aftersales') {
-    document.getElementById('warrantyInfoViewMode').style.display = '';
-    document.getElementById('warrantyInfoEditMode').style.display = 'none';
-  }
-  isEditing = false;
-  document.getElementById('editBtn').style.display = '';
-  showEditFooter(false);
-}
 
 // ===== 必填校验：错误提示为红色文字，位于控件下方（规范三.2） =====
 function clearFieldError(row) {
@@ -4130,21 +4458,7 @@ function validateVehicleHardwareSims(hardwareList) {
   return '';
 }
 
-function saveEdit() {
-  if (currentTab === 'business' && currentBusinessTab === 'aftersales') {
-    saveAfterSalesData();
-    document.getElementById('warrantyInfoViewMode').style.display = '';
-    document.getElementById('warrantyInfoEditMode').style.display = 'none';
-  }
-  isEditing = false;
-  document.getElementById('editBtn').style.display = '';
-  showEditFooter(false);
-  Common.showToast('保存成功', 'success');
-  if (currentTab === 'business' && currentBusinessTab === 'aftersales') renderWarrantyInfoView();
-}
-
 function goBack() {
-  if (isEditing) { Common.showToast('请先保存或取消编辑', 'error'); return; }
   if (getActiveArchiveEditor()) { guardArchiveEditor(goBack); return; }
   window.location.href = './vehicle-asset-list.html';
 }
@@ -4618,50 +4932,63 @@ function closeBomTimeline() {
   Common.closeModal('bomTimelineOverlay');
 }
 
-// ===== 变更日志 =====
+// ===== 操作日志 =====
 const logData = [
-  { type:'修改', field:'车辆资产状态', before:'待分配', after:'待部署', user:'王强', time:'2025-03-15 10:30:00', source:'Web端' },
-  { type:'修改', field:'归属项目', before:'—', after:'鸠江项目', user:'王强', time:'2025-03-15 10:30:00', source:'Web端' },
-  { type:'修改', field:'运营负责人', before:'李明', after:'王强', user:'王强', time:'2025-05-20 10:15:00', source:'Web端' },
-  { type:'修改', field:'车辆资产状态', before:'待部署', after:'在役', user:'李明', time:'2025-05-15 09:00:00', source:'Web端' },
-  { type:'修改', field:'资产来源', before:'租赁', after:'外购', user:'赵伟', time:'2025-05-10 16:45:00', source:'Web端' },
-  { type:'修改', field:'备注', before:'—', after:'麒麟清扫车，配有前后清扫装置', user:'王强', time:'2025-05-05 11:20:00', source:'Web端' },
-  { type:'删除', field:'—', before:'—', after:'—', user:'管理员', time:'2025-04-28 15:30:00', source:'Web端' },
-  { type:'修改', field:'网联编号', before:'WL000', after:'14156', user:'王强', time:'2025-04-20 08:30:00', source:'APP端' },
+  { opType:'修改', module:'车辆档案', group:'车辆基础信息', object:'车牌号', before:'皖A12345', after:'皖A67890', detail:null, user:'王强', time:'2026-12-12 10:20:00', source:'Web端' },
+  { opType:'修改', module:'车辆档案', group:'摄像头信息', object:'前视摄像头 · Track_ID 1', before:'分辨率：1920x1080；帧率：30', after:'分辨率：1280x720；帧率：25', detail:[
+    { field:'分辨率', before:'1920x1080', after:'1280x720' },
+    { field:'帧率', before:'30', after:'25' },
+    { field:'优先级', before:'高', after:'中' }
+  ], user:'李四', time:'2026-12-11 16:05:00', source:'Web端' },
+  { opType:'新增', module:'车辆档案', group:'硬件信息', object:'激光雷达（LD-009）', before:'—', after:'激光雷达 / ADU / LD-009', detail:null, user:'王强', time:'2026-12-10 09:30:00', source:'Web端' },
+  { opType:'删除', module:'车辆档案', group:'软件信息', object:'定位SDK', before:'定位SDK / V2.1', after:'—', detail:null, user:'李四', time:'2026-12-09 14:12:00', source:'Web端' },
+  { opType:'修改', module:'车辆档案', group:'摄像头信息', object:'摄像头信息（整组）', before:'原 2 条配置', after:'复制自 LSVAU2A8X（5 条配置）', detail:null, user:'王强', time:'2026-12-08 11:40:00', source:'Web端' },
+  { opType:'新增', module:'标签管理', group:'', object:'夜间作业', before:'—', after:'夜间作业', detail:null, user:'李明', time:'2026-12-07 10:00:00', source:'Web端' },
+  { opType:'删除', module:'标签管理', group:'', object:'试运营', before:'试运营', after:'—', detail:null, user:'李明', time:'2026-12-06 15:20:00', source:'Web端' },
+  { opType:'修改', module:'车辆调度', group:'', object:'归属项目', before:'镜湖区项目', after:'鸠江项目', detail:null, user:'王强', time:'2026-12-05 14:20:00', source:'Web端' },
+  { opType:'修改', module:'车辆调度', group:'', object:'车辆资产状态', before:'待分配', after:'待部署', detail:null, user:'王强', time:'2026-12-05 14:20:00', source:'Web端', batchNo:'B20261205001' },
+  { opType:'修改', module:'资产台账', group:'', object:'车辆资产状态', before:'禁用', after:'在役', detail:null, user:'王强', time:'2026-12-04 09:10:00', source:'Web端' },
+  { opType:'修改', module:'车辆档案', group:'车辆基础信息', object:'备注', before:'—', after:'麒麟清扫车，配有前后清扫装置', detail:null, user:'王强', time:'2026-12-03 11:20:00', source:'Web端' },
 ];
 // 唯一键：避免使用页码内索引导致切页后勾选错位；并按操作时间倒序展示
 logData.forEach((d, i) => { d.id = 'LOG' + String(i + 1).padStart(3, '0'); });
 logData.sort((a, b) => b.time.localeCompare(a.time));
 
 let logPage = 1, logPageSize = 10, logSelected = new Set();
-const logFilterState = { type: '', field: '' };
+const logFilterState = { type: '', object: '', dateStart: '', dateEnd: '' };
 
 function getFilteredLogData() {
   return logData.filter(d => {
-    if (logFilterState.type && d.type !== logFilterState.type) return false;
-    if (logFilterState.field && d.field !== logFilterState.field) return false;
+    if (logFilterState.type && d.opType !== logFilterState.type) return false;
+    if (logFilterState.object && d.object !== logFilterState.object) return false;
+    const day = d.time.slice(0, 10);
+    if (logFilterState.dateStart && day < logFilterState.dateStart) return false;
+    if (logFilterState.dateEnd && day > logFilterState.dateEnd) return false;
     return true;
   });
 }
 
 function renderLogTable() {
-  refreshLogFieldOptions();
+  refreshLogObjectOptions();
   const tbody = document.getElementById('logTableBody');
   const filteredData = getFilteredLogData();
   const start = (logPage - 1) * logPageSize;
   const pageData = filteredData.slice(start, start + logPageSize);
+  const typeClassMap = { '新增':'tag-green log-type-add', '修改':'tag-blue log-type-modify', '删除':'tag-red log-type-delete' };
   tbody.innerHTML = pageData.map(d => {
     const ck = logSelected.has(d.id) ? 'checked' : '';
-    const typeTag = d.type === '修改' ? 'tag-blue log-type-modify' : 'tag-red log-type-delete';
+    const typeTag = typeClassMap[d.opType] || 'tag-default';
+    const hasMore = d.detail && d.detail.length > 2;
+    const detailLink = hasMore ? `<div class="log-detail-link" onclick="openLogDetail('${d.id}')">共 ${d.detail.length} 项变更 · 查看明细</div>` : '';
     return `<tr>
       <td class="col-center"><input type="checkbox" data-id="${d.id}" ${ck} onchange="toggleLogCheck('${d.id}',this)"></td>
-      <td class="col-center"><span class="tag ${typeTag}">${d.type}</span></td>
-      <td class="col-left">${d.field}</td>
-      <td class="col-left ellipsis" title="${d.before}">${d.before}</td>
-      <td class="col-left ellipsis" title="${d.after}">${d.after}</td>
-      <td class="col-left">${d.user}</td>
-      <td class="col-center">${d.time}</td>
-      <td class="col-left">${d.source}</td>
+      <td class="col-center"><span class="tag ${typeTag}">${escapeHtml(d.opType)}</span></td>
+      <td class="col-left ellipsis" title="${escapeHtml(d.object)}">${escapeHtml(d.object)}</td>
+      <td class="col-left ellipsis" title="${escapeHtml(d.before)}">${escapeHtml(d.before)}</td>
+      <td class="col-left">${escapeHtml(d.after)}${detailLink}</td>
+      <td class="col-left">${escapeHtml(d.user)}</td>
+      <td class="col-center">${escapeHtml(d.time)}</td>
+      <td class="col-left">${escapeHtml(d.source)}</td>
     </tr>`;
   }).join('');
   // 表头全选态与当前页数据保持一致
@@ -4674,22 +5001,49 @@ function renderLogTable() {
   });
 }
 function searchLog() {
+  const dateStart = document.getElementById('logDateStart').value;
+  const dateEnd = document.getElementById('logDateEnd').value;
+  if (dateStart && dateEnd && dateStart > dateEnd) {
+    Common.showToast('开始日期不能晚于结束日期', 'error');
+    return;
+  }
   logFilterState.type = document.getElementById('logTypeFilter').value;
-  logFilterState.field = document.getElementById('logFieldFilter').value;
+  logFilterState.object = document.getElementById('logObjectFilter').value;
+  logFilterState.dateStart = dateStart;
+  logFilterState.dateEnd = dateEnd;
   logPage = 1;
   logSelected.clear();
   renderLogTable();
   Common.showToast('查询完成', 'success');
 }
 function resetLogSearch() {
-  document.getElementById('logTypeFilter').value = '';
-  document.getElementById('logFieldFilter').value = '';
+  ['logTypeFilter', 'logObjectFilter', 'logDateStart', 'logDateEnd'].forEach(id => {
+    const element = document.getElementById(id);
+    if (element) element.value = '';
+  });
   logFilterState.type = '';
-  logFilterState.field = '';
+  logFilterState.object = '';
+  logFilterState.dateStart = '';
+  logFilterState.dateEnd = '';
   logPage = 1;
   logSelected.clear();
+  refreshLogObjectOptions();
   renderLogTable();
   Common.showToast('已重置查询条件', 'success');
+}
+function openLogDetail(id) {
+  const item = logData.find(d => d.id === id);
+  if (!item || !item.detail) return;
+  document.getElementById('logDetailTitle').textContent = `${item.object} · 变更明细`;
+  document.getElementById('logDetailBody').innerHTML = `
+    <table class="log-detail-table">
+      <thead><tr><th>字段</th><th>变更前</th><th>变更后</th></tr></thead>
+      <tbody>${item.detail.map(d => `<tr><td>${escapeHtml(d.field)}</td><td>${escapeHtml(d.before)}</td><td>${escapeHtml(d.after)}</td></tr>`).join('')}</tbody>
+    </table>`;
+  Common.openModal('logDetailOverlay');
+}
+function closeLogDetail() {
+  Common.closeModal('logDetailOverlay');
 }
 function changeLogPageSize() {
   logPageSize = parseInt(document.getElementById('logPageSizeSelect').value);
@@ -4722,7 +5076,6 @@ renderOverviewByVehicleType();
 renderMonitorData();
 // 单车360度档案 - 生命周期 Tab 初始化（列表渲染在切到该 Tab 时触发）
 bindLifecycleFilter();
-updateEditButton();
 
 // 支持评审与回归测试直接打开指定一级Tab，例如 ?tab=lifecycle。
 (function resolveInitialTab() {
@@ -4983,291 +5336,573 @@ document.addEventListener('keydown', function(e) {
 
 
     // ============================================================
-    // ===== 售后维保模块 =====
+    // ===== 维保信息 - 周期运维（只读消费周期运维任务台账） =====
     // ============================================================
 
-    // --- 字段渲染辅助函数（使用与基础信息一致的CSS类） ---
-    function infoField(label, value, style) {
-      const val = value || '—';
-      const sty = style ? ' style="' + style + '"' : '';
-      return '<div class="info-field"><span class="field-label">' + label + '</span><span class="field-value"' + sty + '>' + val + '</span></div>';
-    }
-
-    // 编辑态字段：使用公共 .form-row（标签左置外置，规范一.1）
-    function editField(label, dataPath, value, type) {
-      const inputType = type || 'text';
-      return '<div class="form-row"><label>' + label + '</label><div class="control"><input type="' + inputType + '" data-field="' + dataPath + '" value="' + (value || '') + '"></div></div>';
-    }
-
-    // --- 售后维保数据 ---
-    const afterSalesData = {
-      vehicleWarranty: {
-        warrantyStartDate: '2024-03-15',
-        warrantyPeriod: '5年',
-        warrantyEndDate: '2029-03-14',
-        warrantyMileage: '15万公里',
-        remainingDays: 1033,
-        status: 'active'
-      },
-      batteryWarranty: {
-        warrantyStartDate: '2024-03-15',
-        warrantyPeriod: '8年',
-        warrantyEndDate: '2032-03-14',
-        warrantyMileage: '15万公里',
-        remainingDays: 3953,
-        status: 'active'
-      },
-      motorWarranty: {
-        warrantyStartDate: '2024-03-15',
-        warrantyPeriod: '8年',
-        warrantyEndDate: '2032-03-14',
-        warrantyMileage: '15万公里',
-        remainingDays: 3953,
-        status: 'active'
-      },
-      electronicControlWarranty: {
-        warrantyStartDate: '2024-03-15',
-        warrantyPeriod: '8年',
-        warrantyEndDate: '2032-03-14',
-        warrantyMileage: '15万公里',
-        remainingDays: 3953,
-        status: 'active'
-      },
-      serviceProvider: {
-        providerName: '比亚迪汽车售后服务（北京朝阳站）',
-        contactPerson: '李明辉',
-        contactPhone: '010-8765-4321',
-        address: '北京市朝阳区建国路88号',
-        serviceArea: '华北区',
-        serviceType: '授权服务站',
-        contractStartDate: '2024-03-15',
-        contractEndDate: '2029-03-14'
-      },
-      maintenancePlan: {
-        planName: '2025年度维保计划',
-        planCycle: '每6个月/1万公里',
-        lastMaintenanceDate: '2025-04-20',
-        nextMaintenanceDate: '2025-10-20',
-        nextMaintenanceMileage: '9,800公里',
-        planStatus: '执行中'
-      },
-      attachments: [
-        { name: '整车质保条款_V2.1.pdf', size: '2.3MB', type: 'pdf' },
-        { name: '三电质保补充协议.pdf', size: '1.1MB', type: 'pdf' },
-        { name: '售后服务合同.pdf', size: '3.5MB', type: 'pdf' },
-        { name: '2025年维保计划书.pdf', size: '856KB', type: 'pdf' }
-      ]
+    const PM_TYPE_ORDER = ['day', 'short', 'medium', 'long'];
+    const PM_TYPE_META = {
+      day:    { name: '日例保', color: '#1677ff' },
+      short:  { name: '短维保', color: '#13c2c2' },
+      medium: { name: '中维保', color: '#fa8c16' },
+      long:   { name: '长维保', color: '#722ed1' }
     };
+    // 同一类型多任务聚合时，数值越小代表状态越严重。
+    const PM_STATUS_META = {
+      '逾期':     { key: 'overdue',   cls: 'pm-status-overdue',      order: 1 },
+      '进行中':   { key: 'running',   cls: 'pm-status-running',      order: 2 },
+      '待开始':   { key: 'pending',   cls: 'pm-status-pending',      order: 3 },
+      '逾期完成': { key: 'completed', cls: 'pm-status-overdue-done', order: 4 },
+      '已完成':   { key: 'completed', cls: 'pm-status-completed',    order: 5 },
+      '已失效':   { key: 'invalid',   cls: 'pm-status-invalid',      order: 6 },
+      '已取消':   { key: 'cancelled', cls: 'pm-status-cancelled',    order: 7 }
+    };
+    const PM_INVALID_STATUS = ['已失效', '已取消'];
 
-    // --- 获取质保状态标签 ---
-    function getWarrantyStatusTag(status, remainingDays) {
-      if (status === 'expired') return '<span class="warranty-tag warranty-tag-gray">已过期</span>';
-      if (remainingDays <= 90) return '<span class="warranty-tag warranty-tag-red">即将到期</span>';
-      if (remainingDays <= 180) return '<span class="warranty-tag warranty-tag-orange">临近到期</span>';
-      return '<span class="warranty-tag warranty-tag-green">质保中</span>';
+    const pmState = {
+      initialized: false,
+      referenceDate: '',
+      rangeKey: 'month',
+      rangeStart: '',
+      rangeEnd: '',
+      calendarMonth: '',
+      view: 'calendar',
+      showInvalid: false,
+      filters: { id: '', type: '', status: '' },
+      page: 1,
+      pageSize: 10,
+      tasks: [],
+      error: false
+    };
+    let pmPager = null;
+    let pmCycleMap = {};
+
+    function pmPad(n) { return String(n).padStart(2, '0'); }
+    function pmYmd(date) { return date.getFullYear() + '-' + pmPad(date.getMonth() + 1) + '-' + pmPad(date.getDate()); }
+    function pmParseDate(text) {
+      const parts = String(text || '').slice(0, 10).split('-').map(Number);
+      return parts.length === 3 && parts[0] && parts[1] && parts[2] ? new Date(parts[0], parts[1] - 1, parts[2]) : null;
+    }
+    function pmTaskDate(task) { return String((task && task.generated) || '').slice(0, 10); }
+
+    function pmCycleMeta(cycleId) {
+      return pmCycleMap[cycleId] || { id: cycleId, name: cycleId || '—', type: '其他' };
+    }
+    function pmTypeKey(cycleId) {
+      const type = pmCycleMeta(cycleId).type;
+      return ({ '日例保': 'day', '短维保': 'short', '中维保': 'medium', '长维保': 'long' })[type] || 'day';
+    }
+    function pmStatusMeta(status) {
+      return PM_STATUS_META[status] || { key: 'pending', cls: 'pm-status-pending', order: 99 };
+    }
+    function pmStatusTag(status) {
+      const meta = pmStatusMeta(status);
+      return '<span class="pm-status-tag ' + meta.cls + '">' + escapeHtml(status || '—') + '</span>';
     }
 
-    // --- 概览统计条渲染 ---
-    function renderWarrantyStatBar() {
-      const bar = document.getElementById('warrantyStatBar');
-      if (!bar) return;
-      const vw = afterSalesData.vehicleWarranty;
-      const bw = afterSalesData.batteryWarranty;
-      bar.innerHTML = '<div class="stat-group"><span class="stat-icon">\u{1F697}</span><span class="stat-label-text">整车质保</span>'
-        + getWarrantyStatusTag(vw.status, vw.remainingDays)
-        + '<span class="stat-date">' + vw.warrantyStartDate + ' ~ ' + vw.warrantyEndDate + '</span>'
-        + '<span class="stat-duration">（剩余 ' + vw.remainingDays + ' 天）</span></div>'
-        + '<span class="stat-sep">|</span>'
-        + '<div class="stat-group"><span class="stat-icon">\u{1F50B}</span><span class="stat-label-text">三电质保</span>'
-        + getWarrantyStatusTag(bw.status, bw.remainingDays)
-        + '<span class="stat-date">' + bw.warrantyStartDate + ' ~ ' + bw.warrantyEndDate + '</span>'
-        + '<span class="stat-duration">（剩余 ' + bw.remainingDays + ' 天）</span></div>';
+    // --- 任务台账读取：唯一数据源为周期运维任务台账，按车架号/车辆编号匹配 ---
+    function pmLoadTasks() {
+      pmState.tasks = [];
+      pmState.error = false;
+      pmCycleMap = {};
+      try {
+        const store = window.MaintenanceStore;
+        if (!store || typeof store.tasks !== 'function') throw new Error('周期运维任务台账不可用');
+        (store.cycles || []).forEach(function (cycle) { pmCycleMap[cycle.id] = cycle; });
+        const vin = String((vehicleData && vehicleData.vin) || '').toUpperCase();
+        const iotCode = String((vehicleData && vehicleData.iot_code) || '');
+        const all = store.tasks() || [];
+        let matched = vin ? all.filter(function (task) { return String(task.vin || '').toUpperCase() === vin; }) : [];
+        if (!matched.length && iotCode) matched = all.filter(function (task) { return String(task.iotCode || '') === iotCode; });
+        pmState.tasks = matched.map(function (task) {
+          return Object.assign({}, task, { typeKey: pmTypeKey(task.cycle) });
+        });
+      } catch (error) {
+        console.error('周期运维任务加载失败', error);
+        pmState.error = true;
+      }
+    }
+
+    // 以样例数据基准日作为“今天”：当前月无任务时回退到最近任务日期，避免评审时间漂移导致空数据。
+    function pmResolveReferenceDate() {
+      const today = pmYmd(new Date());
+      const dates = pmState.tasks.map(pmTaskDate).filter(Boolean).sort();
+      if (!dates.length) return today;
+      if (dates.some(function (date) { return date.slice(0, 7) === today.slice(0, 7); })) return today;
+      return dates[dates.length - 1];
+    }
+
+    function pmRangeFor(key, refDate) {
+      const date = pmParseDate(refDate) || new Date();
+      let start;
+      let end;
+      if (key === 'quarter') {
+        const quarterStart = Math.floor(date.getMonth() / 3) * 3;
+        start = new Date(date.getFullYear(), quarterStart, 1);
+        end = new Date(date.getFullYear(), quarterStart + 3, 0);
+      } else if (key === 'year') {
+        start = new Date(date.getFullYear(), 0, 1);
+        end = new Date(date.getFullYear(), 11, 31);
+      } else {
+        start = new Date(date.getFullYear(), date.getMonth(), 1);
+        end = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+      }
+      return { start: pmYmd(start), end: pmYmd(end) };
+    }
+
+    function pmInitState() {
+      pmLoadTasks();
+      pmState.referenceDate = pmResolveReferenceDate();
+      const range = pmRangeFor('month', pmState.referenceDate);
+      pmState.rangeKey = 'month';
+      pmState.rangeStart = range.start;
+      pmState.rangeEnd = range.end;
+      pmState.calendarMonth = range.end.slice(0, 7);
+      const select = document.getElementById('pmRangeSelect');
+      if (select) select.value = 'month';
+      const startInput = document.getElementById('pmRangeStart');
+      const endInput = document.getElementById('pmRangeEnd');
+      if (startInput) startInput.value = range.start;
+      if (endInput) endInput.value = range.end;
+      pmState.initialized = true;
+    }
+
+    function pmTasksInRange() {
+      return pmState.tasks.filter(function (task) {
+        const date = pmTaskDate(task);
+        return date && date >= pmState.rangeStart && date <= pmState.rangeEnd;
+      });
+    }
+
+    function pmComputeStats(list) {
+      const count = function (status) { return list.filter(function (task) { return task.status === status; }).length; };
+      const invalid = count('已失效');
+      const cancelled = count('已取消');
+      const completed = count('已完成') + count('逾期完成');
+      const valid = list.length - invalid - cancelled;
+      return {
+        total: list.length,
+        completed: completed,
+        running: count('进行中'),
+        pending: count('待开始'),
+        overdue: count('逾期'),
+        invalid: invalid,
+        cancelled: cancelled,
+        valid: valid,
+        rate: valid ? Math.round((completed / valid) * 1000) / 10 : null
+      };
+    }
+
+    function pmRangeText() {
+      return pmState.rangeStart + ' 至 ' + pmState.rangeEnd;
+    }
+
+    function renderPmOverview() {
+      const host = document.getElementById('pmOverview');
+      const scope = document.getElementById('pmScopeLabel');
+      if (scope) scope.textContent = '统计范围：' + pmRangeText();
+      if (!host) return;
+      if (pmState.error) {
+        host.innerHTML = '<div class="pm-empty">周期运维任务加载失败，请刷新重试<br><button type="button" class="btn" onclick="reloadPmData()">重新加载</button></div>';
+        return;
+      }
+      const list = pmTasksInRange();
+      const stats = pmComputeStats(list);
+      const activeStatus = pmState.filters.status;
+      const activeCls = function (status) {
+        return (status && activeStatus === status && !pmState.filters.type && !pmState.filters.id) ? ' active' : '';
+      };
+      const rateText = stats.rate === null ? '—' : stats.rate + '%';
+
+      let html = '<div class="pm-kpi-grid">';
+      html += '<button type="button" class="pm-kpi' + activeCls('') + '" onclick="pmFilterByStatus(\'\')">'
+        + '<div class="pm-kpi-label">任务总数</div><div class="pm-kpi-value">' + stats.total + '</div>'
+        + '<div class="pm-kpi-foot">全部任务</div></button>';
+      html += '<button type="button" class="pm-kpi' + activeCls('completed') + '" onclick="pmFilterByStatus(\'completed\')">'
+        + '<div class="pm-kpi-label">已完成</div><div class="pm-kpi-value is-primary">' + stats.completed + '</div>'
+        + '<div class="pm-kpi-foot">含逾期完成</div></button>';
+      html += '<div class="pm-kpi pm-kpi-static">'
+        + '<div class="pm-kpi-label">完成率</div><div class="pm-kpi-value">' + rateText + '</div>'
+        + '<div class="pm-kpi-foot">完成 ÷ 有效</div></div>';
+      html += '<button type="button" class="pm-kpi' + activeCls('running') + '" onclick="pmFilterByStatus(\'running\')">'
+        + '<div class="pm-kpi-label">进行中</div><div class="pm-kpi-value">' + stats.running + '</div>'
+        + '<div class="pm-kpi-foot">已开始未完成</div></button>';
+      html += '<button type="button" class="pm-kpi' + activeCls('pending') + '" onclick="pmFilterByStatus(\'pending\')">'
+        + '<div class="pm-kpi-label">待开始</div><div class="pm-kpi-value">' + stats.pending + '</div>'
+        + '<div class="pm-kpi-foot">已生成未开始</div></button>';
+      html += '<button type="button" class="pm-kpi' + activeCls('overdue') + '" onclick="pmFilterByStatus(\'overdue\')">'
+        + '<div class="pm-kpi-label">逾期</div><div class="pm-kpi-value is-danger">' + stats.overdue + '</div>'
+        + '<div class="pm-kpi-foot">不含逾期完成</div></button>';
+      html += '</div>';
+
+      html += '<div class="pm-type-panel"><div class="pm-type-title">任务类型分布</div><div class="pm-type-list">';
+      PM_TYPE_ORDER.forEach(function (typeKey) {
+        const meta = PM_TYPE_META[typeKey];
+        const items = list.filter(function (task) { return task.typeKey === typeKey; });
+        const validItems = items.filter(function (task) { return PM_INVALID_STATUS.indexOf(task.status) === -1; });
+        const completedItems = items.filter(function (task) { return task.status === '已完成' || task.status === '逾期完成'; });
+        const overdueItems = items.filter(function (task) { return task.status === '逾期'; });
+        const percent = validItems.length ? Math.round((completedItems.length / validItems.length) * 100) : 0;
+        html += '<button type="button" class="pm-type-row" onclick="pmFilterByType(\'' + typeKey + '\')">'
+          + '<span class="pm-type-dot" style="background:' + meta.color + '"></span>'
+          + '<span class="pm-type-name">' + meta.name + '</span>'
+          + '<span class="pm-type-bar"><span style="width:' + percent + '%;background:' + meta.color + '"></span></span>'
+          + '<span class="pm-type-num">' + completedItems.length + '/' + validItems.length
+          + (overdueItems.length ? '<span class="pm-type-overdue"> · 逾期 ' + overdueItems.length + '</span>' : '')
+          + '</span></button>';
+      });
+      html += '</div></div>';
+      host.innerHTML = html;
     }
 
     // --- 子Tab切换 ---
-    function switchAfterSalesSubTab(subtab) {
-      if (isEditing) { Common.showToast('请先保存或取消编辑', 'error'); return; }
-      const item = document.querySelector('.sub-tab-item[data-subtab="' + subtab + '"]');
-      if (item && item.classList.contains('disabled')) return;
-      currentAfterSalesSubTab = subtab;
-      document.querySelectorAll('#aftersalesSubTabBar .sub-tab-item').forEach(function(el) { el.classList.remove('active'); });
-      if (item) item.classList.add('active');
-      document.getElementById('subtab-warranty-info').style.display = (subtab === 'warranty-info') ? '' : 'none';
-      document.getElementById('subtab-repair-info').style.display = (subtab === 'repair-info') ? '' : 'none';
-      document.getElementById('subtab-maintenance-info').style.display = (subtab === 'maintenance-info') ? '' : 'none';
-      const editBtn = document.getElementById('editBtn');
-      if (editBtn && !isEditing) {
-        editBtn.style.display = (subtab === 'warranty-info') ? '' : 'none';
-      }
+    function switchMaintenanceSubTab(subtab) {
+      if (subtab !== 'periodic') return;
+      currentMaintenanceSubTab = subtab;
+      document.querySelectorAll('#maintenanceSubTabBar .sub-tab-item').forEach(function (el) {
+        el.classList.toggle('active', el.dataset.subtab === subtab);
+      });
+      document.getElementById('subtab-periodic').style.display = subtab === 'periodic' ? '' : 'none';
+      document.getElementById('subtab-repair-info').style.display = subtab === 'repair-info' ? '' : 'none';
+      document.getElementById('subtab-maintenance-info').style.display = subtab === 'maintenance-info' ? '' : 'none';
+      renderMaintenanceTab();
     }
 
-    // --- 售后维保Tab主渲染 ---
-    function renderAfterSalesTab() {
-      renderWarrantyStatBar();
-      renderWarrantyInfoView();
+    // --- 维保信息 Tab 主渲染 ---
+    function renderMaintenanceTab() {
+      if (!pmState.initialized) pmInitState();
+      else pmLoadTasks();
+      renderPmOverview();
+      renderPmCalendar();
+      if (pmState.view === 'table') renderPmTable();
     }
 
-    // --- 售后信息查看态渲染 ---
-    function renderWarrantyInfoView() {
-      const container = document.getElementById('warrantyInfoViewMode');
-      if (!container) return;
-      const d = afterSalesData;
-      let html = '';
-
-      // 整车质保信息
-      html += '<div class="info-section"><div class="info-section-title">\u{1F697} 整车质保信息</div><div class="info-grid">';
-      html += infoField('质保起始日期', d.vehicleWarranty.warrantyStartDate);
-      html += infoField('质保周期', d.vehicleWarranty.warrantyPeriod);
-      html += infoField('质保截止日期', d.vehicleWarranty.warrantyEndDate);
-      html += infoField('质保里程', d.vehicleWarranty.warrantyMileage);
-      html += infoField('剩余天数', d.vehicleWarranty.remainingDays + ' 天', d.vehicleWarranty.remainingDays <= 180 ? 'color:var(--error)' : '');
-      html += infoField('质保状态', getWarrantyStatusTag(d.vehicleWarranty.status, d.vehicleWarranty.remainingDays));
-      html += '</div></div>';
-
-      // 三电质保信息
-      html += '<div class="info-section"><div class="info-section-title">\u{1F50B} 三电质保信息</div><div class="info-grid">';
-      html += infoField('电池质保起始日期', d.batteryWarranty.warrantyStartDate);
-      html += infoField('电池质保周期', d.batteryWarranty.warrantyPeriod);
-      html += infoField('电池质保截止日期', d.batteryWarranty.warrantyEndDate);
-      html += infoField('电池质保里程', d.batteryWarranty.warrantyMileage);
-      html += infoField('电机质保起始日期', d.motorWarranty.warrantyStartDate);
-      html += infoField('电机质保周期', d.motorWarranty.warrantyPeriod);
-      html += infoField('电机质保截止日期', d.motorWarranty.warrantyEndDate);
-      html += infoField('电机质保里程', d.motorWarranty.warrantyMileage);
-      html += infoField('电控质保起始日期', d.electronicControlWarranty.warrantyStartDate);
-      html += infoField('电控质保周期', d.electronicControlWarranty.warrantyPeriod);
-      html += infoField('电控质保截止日期', d.electronicControlWarranty.warrantyEndDate);
-      html += infoField('电控质保里程', d.electronicControlWarranty.warrantyMileage);
-      html += '</div></div>';
-
-      // 售后服务商信息
-      html += '<div class="info-section"><div class="info-section-title">\u{1F3E2} 售后服务商信息</div><div class="info-grid">';
-      html += infoField('服务商名称', d.serviceProvider.providerName);
-      html += infoField('联系人', d.serviceProvider.contactPerson);
-      html += infoField('联系电话', d.serviceProvider.contactPhone);
-      html += infoField('服务地址', d.serviceProvider.address);
-      html += infoField('服务区域', d.serviceProvider.serviceArea);
-      html += infoField('服务商类型', d.serviceProvider.serviceType);
-      html += infoField('合同起始日期', d.serviceProvider.contractStartDate);
-      html += infoField('合同截止日期', d.serviceProvider.contractEndDate);
-      html += '</div></div>';
-
-      // 维保计划信息
-      html += '<div class="info-section"><div class="info-section-title">\u{1F4CB} 维保计划信息</div><div class="info-grid">';
-      html += infoField('计划名称', d.maintenancePlan.planName);
-      html += infoField('计划周期', d.maintenancePlan.planCycle);
-      html += infoField('上次维保日期', d.maintenancePlan.lastMaintenanceDate);
-      html += infoField('下次维保日期', d.maintenancePlan.nextMaintenanceDate);
-      html += infoField('下次维保里程', d.maintenancePlan.nextMaintenanceMileage);
-      html += infoField('计划状态', '<span class="warranty-tag warranty-tag-green">' + d.maintenancePlan.planStatus + '</span>');
-      html += '</div></div>';
-
-      // 售后政策附件
-      html += '<div class="info-section"><div class="info-section-title">\u{1F4CE} 售后政策附件</div><div style="display:flex;flex-direction:column;gap:8px;">';
-      for (var i = 0; i < d.attachments.length; i++) {
-        var att = d.attachments[i];
-        html += '<div class="file-item"><span class="file-icon">\u{1F4C4}</span><span class="file-name">' + att.name + '</span><span class="file-size">' + att.size + '</span><span class="file-link" onclick="Common.showToast(\'下载功能开发中\',\'info\')">下载</span></div>';
+    function reloadPmData() {
+      pmLoadTasks();
+      if (!pmState.rangeStart || !pmState.rangeEnd) {
+        const range = pmRangeFor(pmState.rangeKey === 'custom' ? 'month' : pmState.rangeKey, pmState.referenceDate);
+        pmState.rangeStart = range.start;
+        pmState.rangeEnd = range.end;
+        pmState.calendarMonth = range.end.slice(0, 7);
       }
-      html += '</div></div>';
-
-      container.innerHTML = html;
+      renderMaintenanceTab();
     }
 
-    // --- 售后信息编辑态渲染 ---
-    function renderWarrantyInfoEdit() {
-      const container = document.getElementById('warrantyInfoEditMode');
-      if (!container) return;
-      const d = afterSalesData;
-      let html = '';
-
-      // 整车质保信息
-      html += '<div class="form-section"><div class="section-title">整车质保信息</div><div class="form-grid">';
-      html += editField('质保起始日期', 'vehicleWarranty.warrantyStartDate', d.vehicleWarranty.warrantyStartDate, 'date');
-      html += editField('质保周期', 'vehicleWarranty.warrantyPeriod', d.vehicleWarranty.warrantyPeriod, 'text');
-      html += editField('质保截止日期', 'vehicleWarranty.warrantyEndDate', d.vehicleWarranty.warrantyEndDate, 'date');
-      html += editField('质保里程', 'vehicleWarranty.warrantyMileage', d.vehicleWarranty.warrantyMileage, 'text');
-      html += '</div></div>';
-
-      // 三电质保信息
-      html += '<div class="form-section"><div class="section-title">三电质保信息</div><div class="form-grid">';
-      html += editField('电池质保起始日期', 'batteryWarranty.warrantyStartDate', d.batteryWarranty.warrantyStartDate, 'date');
-      html += editField('电池质保周期', 'batteryWarranty.warrantyPeriod', d.batteryWarranty.warrantyPeriod, 'text');
-      html += editField('电池质保截止日期', 'batteryWarranty.warrantyEndDate', d.batteryWarranty.warrantyEndDate, 'date');
-      html += editField('电池质保里程', 'batteryWarranty.warrantyMileage', d.batteryWarranty.warrantyMileage, 'text');
-      html += editField('电机质保起始日期', 'motorWarranty.warrantyStartDate', d.motorWarranty.warrantyStartDate, 'date');
-      html += editField('电机质保周期', 'motorWarranty.warrantyPeriod', d.motorWarranty.warrantyPeriod, 'text');
-      html += editField('电机质保截止日期', 'motorWarranty.warrantyEndDate', d.motorWarranty.warrantyEndDate, 'date');
-      html += editField('电机质保里程', 'motorWarranty.warrantyMileage', d.motorWarranty.warrantyMileage, 'text');
-      html += editField('电控质保起始日期', 'electronicControlWarranty.warrantyStartDate', d.electronicControlWarranty.warrantyStartDate, 'date');
-      html += editField('电控质保周期', 'electronicControlWarranty.warrantyPeriod', d.electronicControlWarranty.warrantyPeriod, 'text');
-      html += editField('电控质保截止日期', 'electronicControlWarranty.warrantyEndDate', d.electronicControlWarranty.warrantyEndDate, 'date');
-      html += editField('电控质保里程', 'electronicControlWarranty.warrantyMileage', d.electronicControlWarranty.warrantyMileage, 'text');
-      html += '</div></div>';
-
-      // 售后服务商信息
-      html += '<div class="form-section"><div class="section-title">售后服务商信息</div><div class="form-grid">';
-      html += editField('服务商名称', 'serviceProvider.providerName', d.serviceProvider.providerName, 'text');
-      html += editField('联系人', 'serviceProvider.contactPerson', d.serviceProvider.contactPerson, 'text');
-      html += editField('联系电话', 'serviceProvider.contactPhone', d.serviceProvider.contactPhone, 'text');
-      html += editField('服务地址', 'serviceProvider.address', d.serviceProvider.address, 'text');
-      html += editField('服务区域', 'serviceProvider.serviceArea', d.serviceProvider.serviceArea, 'text');
-      html += editField('服务商类型', 'serviceProvider.serviceType', d.serviceProvider.serviceType, 'text');
-      html += editField('合同起始日期', 'serviceProvider.contractStartDate', d.serviceProvider.contractStartDate, 'date');
-      html += editField('合同截止日期', 'serviceProvider.contractEndDate', d.serviceProvider.contractEndDate, 'date');
-      html += '</div></div>';
-
-      // 维保计划信息
-      html += '<div class="form-section"><div class="section-title">维保计划信息</div><div class="form-grid">';
-      html += editField('计划名称', 'maintenancePlan.planName', d.maintenancePlan.planName, 'text');
-      html += editField('计划周期', 'maintenancePlan.planCycle', d.maintenancePlan.planCycle, 'text');
-      html += editField('上次维保日期', 'maintenancePlan.lastMaintenanceDate', d.maintenancePlan.lastMaintenanceDate, 'date');
-      html += editField('下次维保日期', 'maintenancePlan.nextMaintenanceDate', d.maintenancePlan.nextMaintenanceDate, 'date');
-      html += editField('下次维保里程', 'maintenancePlan.nextMaintenanceMileage', d.maintenancePlan.nextMaintenanceMileage, 'text');
-      html += '</div></div>';
-
-      // 售后政策附件
-      html += '<div class="form-section"><div class="section-title">售后政策附件</div><div style="display:flex;flex-direction:column;gap:8px;">';
-      for (var i = 0; i < d.attachments.length; i++) {
-        var att = d.attachments[i];
-        html += '<div class="file-item"><span class="file-icon">\u{1F4C4}</span><span class="file-name">' + att.name + '</span><span class="file-size">' + att.size + '</span><span class="file-link" onclick="Common.showToast(\'下载功能开发中\',\'info\')">下载</span></div>';
+    // --- 统计范围 ---
+    function onPmRangeChange() {
+      const select = document.getElementById('pmRangeSelect');
+      if (!select) return;
+      const key = select.value;
+      const custom = document.getElementById('pmCustomRange');
+      if (key === 'custom') {
+        if (custom) custom.style.display = '';
+        const startInput = document.getElementById('pmRangeStart');
+        const endInput = document.getElementById('pmRangeEnd');
+        if (startInput && !startInput.value) startInput.value = pmState.rangeStart;
+        if (endInput && !endInput.value) endInput.value = pmState.rangeEnd;
+        return;
       }
-      html += '<div style="margin-top:8px;"><button class="btn" onclick="Common.showToast(\'上传功能开发中\',\'info\')">+ 上传附件</button></div>';
-      html += '</div></div>';
-
-      container.innerHTML = html;
+      if (custom) custom.style.display = 'none';
+      pmState.rangeKey = key;
+      const range = pmRangeFor(key, pmState.referenceDate);
+      pmState.rangeStart = range.start;
+      pmState.rangeEnd = range.end;
+      pmState.calendarMonth = range.end.slice(0, 7);
+      pmState.page = 1;
+      renderMaintenanceTab();
     }
 
-    // --- 保存售后数据 ---
-    function saveAfterSalesData() {
-      const editContainer = document.getElementById('warrantyInfoEditMode');
-      if (!editContainer) return;
-      var inputs = editContainer.querySelectorAll('input[data-field]');
-      for (var i = 0; i < inputs.length; i++) {
-        setNestedValue(afterSalesData, inputs[i].dataset.field, inputs[i].value);
-      }
-      recalcRemainingDays(afterSalesData.vehicleWarranty);
-      recalcRemainingDays(afterSalesData.batteryWarranty);
-      recalcRemainingDays(afterSalesData.motorWarranty);
-      recalcRemainingDays(afterSalesData.electronicControlWarranty);
+    function applyPmCustomRange() {
+      const startInput = document.getElementById('pmRangeStart');
+      const endInput = document.getElementById('pmRangeEnd');
+      const start = startInput ? startInput.value : '';
+      const end = endInput ? endInput.value : '';
+      if (!start || !end) { Common.showToast('请选择完整的统计时间范围', 'error'); return; }
+      if (start > end) { Common.showToast('开始日期不能晚于结束日期', 'error'); return; }
+      pmState.rangeKey = 'custom';
+      pmState.rangeStart = start;
+      pmState.rangeEnd = end;
+      pmState.calendarMonth = end.slice(0, 7);
+      pmState.page = 1;
+      renderMaintenanceTab();
     }
 
-    function recalcRemainingDays(obj) {
-      if (obj.warrantyEndDate) {
-        var end = new Date(obj.warrantyEndDate);
-        var now = new Date();
-        obj.remainingDays = Math.max(0, Math.ceil((end - now) / (1000 * 60 * 60 * 24)));
-        obj.status = obj.remainingDays > 0 ? 'active' : 'expired';
-      }
+    // --- 视图切换 ---
+    function switchPmView(view) {
+      pmState.view = view;
+      document.querySelectorAll('[data-pm-view]').forEach(function (el) {
+        el.classList.toggle('active', el.dataset.pmView === view);
+      });
+      const calendarView = document.getElementById('pmCalendarView');
+      const tableView = document.getElementById('pmTableView');
+      if (calendarView) calendarView.style.display = view === 'calendar' ? '' : 'none';
+      if (tableView) tableView.style.display = view === 'table' ? '' : 'none';
+      if (view === 'table') renderPmTable();
     }
 
-    function setNestedValue(obj, path, value) {
-      var keys = path.split('.');
-      var current = obj;
-      for (var i = 0; i < keys.length - 1; i++) {
-        if (current[keys[i]] === undefined) current[keys[i]] = {};
-        current = current[keys[i]];
+    function pmFilterByStatus(status) {
+      pmState.filters.id = '';
+      pmState.filters.type = '';
+      pmState.filters.status = status;
+      pmState.page = 1;
+      const idInput = document.getElementById('pmTaskId');
+      const typeSelect = document.getElementById('pmTaskType');
+      const statusSelect = document.getElementById('pmTaskStatus');
+      if (idInput) idInput.value = '';
+      if (typeSelect) typeSelect.value = '';
+      if (statusSelect) statusSelect.value = status;
+      switchPmView('table');
+      renderPmOverview();
+    }
+
+    function pmFilterByType(typeKey) {
+      pmState.filters.id = '';
+      pmState.filters.type = typeKey;
+      pmState.filters.status = '';
+      pmState.page = 1;
+      const idInput = document.getElementById('pmTaskId');
+      const typeSelect = document.getElementById('pmTaskType');
+      const statusSelect = document.getElementById('pmTaskStatus');
+      if (idInput) idInput.value = '';
+      if (typeSelect) typeSelect.value = typeKey;
+      if (statusSelect) statusSelect.value = '';
+      switchPmView('table');
+      renderPmOverview();
+    }
+
+    // --- 日历视图 ---
+    function pmCalendarTasks(month) {
+      return pmState.tasks.filter(function (task) {
+        if (pmTaskDate(task).slice(0, 7) !== month) return false;
+        return pmState.showInvalid || PM_INVALID_STATUS.indexOf(task.status) === -1;
+      });
+    }
+
+    function pmAggregateDay(dayTasks) {
+      const map = {};
+      dayTasks.forEach(function (task) {
+        const current = map[task.typeKey];
+        if (!current || pmStatusMeta(task.status).order < pmStatusMeta(current.status).order) map[task.typeKey] = task;
+      });
+      return map;
+    }
+
+    function renderPmCalendar() {
+      const host = document.getElementById('pmCalendar');
+      const monthLabel = document.getElementById('pmCalendarMonth');
+      if (!host) return;
+      const month = pmState.calendarMonth || (pmState.rangeEnd || '').slice(0, 7);
+      const parts = month.split('-').map(Number);
+      const year = parts[0];
+      const monthIndex = parts[1];
+      if (!year || !monthIndex) return;
+      if (monthLabel) monthLabel.textContent = year + ' 年 ' + monthIndex + ' 月';
+      const firstDay = new Date(year, monthIndex - 1, 1);
+      const offset = (firstDay.getDay() + 6) % 7; // 周一为每周第一天
+      const daysInMonth = new Date(year, monthIndex, 0).getDate();
+      const prevMonthDays = new Date(year, monthIndex - 1, 0).getDate();
+      const monthTasks = pmCalendarTasks(month);
+      const byDate = {};
+      monthTasks.forEach(function (task) {
+        const date = pmTaskDate(task);
+        (byDate[date] = byDate[date] || []).push(task);
+      });
+      const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+      let html = ['一', '二', '三', '四', '五', '六', '日'].map(function (weekday) {
+        return '<div class="pm-calendar-week">周' + weekday + '</div>';
+      }).join('');
+      for (let index = 0; index < totalCells; index++) {
+        const dayNumber = index - offset + 1;
+        if (dayNumber < 1 || dayNumber > daysInMonth) {
+          const otherDay = dayNumber < 1 ? prevMonthDays + dayNumber : dayNumber - daysInMonth;
+          html += '<div class="pm-cal-day is-other"><div class="pm-cal-date">' + otherDay + '</div></div>';
+          continue;
+        }
+        const date = year + '-' + pmPad(monthIndex) + '-' + pmPad(dayNumber);
+        const dayTasks = byDate[date] || [];
+        const doneCount = dayTasks.filter(function (task) { return task.status === '已完成' || task.status === '逾期完成'; }).length;
+        const isToday = date === pmState.referenceDate;
+        const typeMap = pmAggregateDay(dayTasks);
+        const chips = PM_TYPE_ORDER.filter(function (typeKey) { return typeMap[typeKey]; }).map(function (typeKey) {
+          const task = typeMap[typeKey];
+          return '<span class="pm-cal-chip ' + pmStatusMeta(task.status).cls + '" title="' + PM_TYPE_META[typeKey].name + ' · ' + escapeHtml(task.status) + '">'
+            + PM_TYPE_META[typeKey].name.charAt(0) + '</span>';
+        }).join('');
+        html += '<div class="pm-cal-day' + (isToday ? ' is-today' : '') + (dayTasks.length ? ' has-tasks' : '')
+          + '" role="button" tabindex="0" aria-label="' + date + '，' + (dayTasks.length ? dayTasks.length + ' 项任务' : '无任务')
+          + '" onclick="openPmDay(\'' + date + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openPmDay(\'' + date + '\');}">'
+          + '<div class="pm-cal-date">' + dayNumber + '</div>'
+          + (dayTasks.length ? '<div class="pm-cal-summary">' + doneCount + '/' + dayTasks.length + '</div>' : '')
+          + (chips ? '<div class="pm-cal-chips">' + chips + '</div>' : '')
+          + '</div>';
       }
-      current[keys[keys.length - 1]] = value;
+      host.innerHTML = html;
+      const empty = document.getElementById('pmCalendarEmpty');
+      if (empty) {
+        empty.style.display = monthTasks.length ? 'none' : '';
+        empty.textContent = pmState.error ? '周期运维任务加载失败，请刷新重试' : '当前展示月份暂无周期运维任务';
+      }
+      renderPmLegend();
+      const toggle = document.getElementById('pmShowInvalid');
+      if (toggle) toggle.checked = pmState.showInvalid;
+    }
+
+    function renderPmLegend() {
+      const host = document.getElementById('pmLegend');
+      if (!host) return;
+      const items = [
+        ['pm-status-completed', '已完成'], ['pm-status-overdue-done', '逾期完成'], ['pm-status-running', '进行中'],
+        ['pm-status-pending', '待开始'], ['pm-status-overdue', '逾期'], ['pm-status-invalid', '已失效/已取消']
+      ];
+      host.innerHTML = items.map(function (item) {
+        return '<span class="pm-legend-item"><span class="pm-legend-dot ' + item[0] + '"></span>' + item[1] + '</span>';
+      }).join('');
+    }
+
+    function pmShiftMonth(delta) {
+      const month = pmState.calendarMonth || (pmState.rangeEnd || '').slice(0, 7);
+      const parts = month.split('-').map(Number);
+      const date = new Date(parts[0], parts[1] - 1 + delta, 1);
+      pmState.calendarMonth = date.getFullYear() + '-' + pmPad(date.getMonth() + 1);
+      renderPmCalendar();
+    }
+
+    function pmGoToday() {
+      pmState.calendarMonth = (pmState.referenceDate || pmYmd(new Date())).slice(0, 7);
+      renderPmCalendar();
+    }
+
+    function pmToggleInvalid(checked) {
+      pmState.showInvalid = !!checked;
+      renderPmCalendar();
+    }
+
+    // --- 当日任务明细弹窗 ---
+    function openPmDay(date) {
+      if (!date) return;
+      const tasks = pmState.tasks.filter(function (task) {
+        if (pmTaskDate(task) !== date) return false;
+        return pmState.showInvalid || PM_INVALID_STATUS.indexOf(task.status) === -1;
+      }).sort(function (a, b) {
+        return PM_TYPE_ORDER.indexOf(a.typeKey) - PM_TYPE_ORDER.indexOf(b.typeKey) || String(a.id).localeCompare(String(b.id));
+      });
+      const title = document.getElementById('pmDayTitle');
+      if (title) title.textContent = date + ' 周期运维任务';
+      const summary = document.getElementById('pmDaySummary');
+      const doneCount = tasks.filter(function (task) { return task.status === '已完成' || task.status === '逾期完成'; }).length;
+      if (summary) {
+        summary.innerHTML = tasks.length
+          ? '共 <strong>' + tasks.length + '</strong> 项任务，已完成 <strong>' + doneCount + '</strong> 项'
+            + (pmState.showInvalid ? '' : '<span class="pm-day-tip">· 已失效/已取消任务默认不展示</span>')
+          : '';
+      }
+      const body = document.getElementById('pmDayBody');
+      if (body) {
+        body.innerHTML = tasks.length ? tasks.map(function (task) {
+          return '<tr>'
+            + '<td class="col-center">' + escapeHtml(task.id) + '</td>'
+            + '<td class="col-center">' + PM_TYPE_META[task.typeKey].name + '</td>'
+            + '<td class="col-center">' + escapeHtml(pmCycleMeta(task.cycle).name) + '</td>'
+            + '<td class="col-center">' + pmStatusTag(task.status) + '</td>'
+            + '<td class="col-center">' + escapeHtml(task.deadline || '—') + '</td>'
+            + '<td class="col-center">' + escapeHtml(task.completed || '—') + '</td>'
+            + '<td class="col-center">' + escapeHtml(task.completedBy || '—') + '</td>'
+            + '<td class="col-center"><a class="pm-detail-link" href="../maintenance/maintenance-task-detail.html?id=' + encodeURIComponent(task.id) + '" target="_blank" rel="noopener">查看详情</a></td>'
+            + '</tr>';
+        }).join('') : '<tr><td class="table-empty" colspan="8">当日无周期运维任务</td></tr>';
+      }
+      Common.openModal('pmDayModal');
+    }
+
+    // --- 表格视图 ---
+    function pmGetTableRows() {
+      const filters = pmState.filters;
+      return pmTasksInRange().filter(function (task) {
+        if (filters.id && String(task.id).toLowerCase().indexOf(filters.id.toLowerCase()) === -1) return false;
+        if (filters.type && task.typeKey !== filters.type) return false;
+        if (filters.status) {
+          if (filters.status === 'completed') {
+            if (task.status !== '已完成' && task.status !== '逾期完成') return false;
+          } else if (pmStatusMeta(task.status).key !== filters.status) return false;
+        }
+        return true;
+      }).sort(function (a, b) {
+        return String(b.generated || '').localeCompare(String(a.generated || '')) || String(b.id).localeCompare(String(a.id));
+      });
+    }
+
+    function searchPmTable() {
+      const idInput = document.getElementById('pmTaskId');
+      const typeSelect = document.getElementById('pmTaskType');
+      const statusSelect = document.getElementById('pmTaskStatus');
+      pmState.filters.id = idInput ? idInput.value.trim() : '';
+      pmState.filters.type = typeSelect ? typeSelect.value : '';
+      pmState.filters.status = statusSelect ? statusSelect.value : '';
+      pmState.page = 1;
+      renderPmTable();
+      renderPmOverview();
+    }
+
+    function resetPmTableQuery() {
+      pmState.filters = { id: '', type: '', status: '' };
+      pmState.page = 1;
+      const idInput = document.getElementById('pmTaskId');
+      const typeSelect = document.getElementById('pmTaskType');
+      const statusSelect = document.getElementById('pmTaskStatus');
+      if (idInput) idInput.value = '';
+      if (typeSelect) typeSelect.value = '';
+      if (statusSelect) statusSelect.value = '';
+      renderPmTable();
+      renderPmOverview();
+    }
+
+    function renderPmTable() {
+      const body = document.getElementById('pmTableBody');
+      const totalEl = document.getElementById('pmTableTotal');
+      if (!body) return;
+      if (pmState.error) {
+        body.innerHTML = '<tr><td class="table-empty" colspan="9">周期运维任务加载失败，请刷新重试</td></tr>';
+        if (totalEl) totalEl.textContent = '0';
+        const pageInfo = document.getElementById('pmPageInfo');
+        if (pageInfo) pageInfo.textContent = '第 1 / 1 页';
+        return;
+      }
+      const rows = pmGetTableRows();
+      const totalPages = Math.max(1, Math.ceil(rows.length / pmState.pageSize));
+      if (pmState.page > totalPages) pmState.page = totalPages;
+      const start = (pmState.page - 1) * pmState.pageSize;
+      const pageRows = rows.slice(start, start + pmState.pageSize);
+      body.innerHTML = pageRows.length ? pageRows.map(function (task) {
+        return '<tr>'
+          + '<td class="col-center">' + escapeHtml(task.id) + '</td>'
+          + '<td class="col-center">' + PM_TYPE_META[task.typeKey].name + '</td>'
+          + '<td class="col-center">' + escapeHtml(pmCycleMeta(task.cycle).name) + '</td>'
+          + '<td class="col-center">' + escapeHtml(task.generated || '—') + '</td>'
+          + '<td class="col-center">' + escapeHtml(task.deadline || '—') + '</td>'
+          + '<td class="col-center">' + pmStatusTag(task.status) + '</td>'
+          + '<td class="col-center">' + escapeHtml(task.completed || '—') + '</td>'
+          + '<td class="col-center">' + escapeHtml(task.completedBy || '—') + '</td>'
+          + '<td class="col-center"><a class="pm-detail-link" href="../maintenance/maintenance-task-detail.html?id=' + encodeURIComponent(task.id) + '" target="_blank" rel="noopener">查看详情</a></td>'
+          + '</tr>';
+      }).join('') : '<tr><td class="table-empty" colspan="9">暂无周期运维任务</td></tr>';
+      if (totalEl) totalEl.textContent = String(rows.length);
+      const pageInfo = document.getElementById('pmPageInfo');
+      if (pageInfo) pageInfo.textContent = '第 ' + pmState.page + ' / ' + totalPages + ' 页';
+      if (window.Pagination) {
+        if (!pmPager) {
+          pmPager = new window.Pagination({
+            container: 'pmPagination',
+            pageSize: pmState.pageSize,
+            pageSizeOptions: [10, 20, 50],
+            onPageChange: function (page, size) {
+              pmState.page = page;
+              pmState.pageSize = size;
+              renderPmTable();
+            }
+          });
+        }
+        pmPager.setTotal(rows.length);
+        pmPager.setPage(pmState.page);
+      }
     }
 </script>
 
@@ -5379,6 +6014,19 @@ document.addEventListener('keydown', function(e) {
     </div>
   </div>
 </div>
+<!-- 操作日志变更明细弹窗（宽 560px） -->
+<div class="modal-overlay" id="logDetailOverlay">
+  <div class="modal-box" style="width:560px;max-width:90vw">
+    <div class="modal-header">
+      <h3 id="logDetailTitle">变更明细</h3>
+      <button class="modal-close" onclick="closeLogDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="logDetailBody"></div>
+    <div class="modal-footer modal-footer--right">
+      <button class="btn" onclick="closeLogDetail()">关闭</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="vehicleQrModal">
   <div class="modal-box vehicle-qr-modal" role="dialog" aria-modal="true" aria-labelledby="vehicleQrModalTitle">
     <div class="modal-header">
@@ -5397,6 +6045,39 @@ document.addEventListener('keydown', function(e) {
     <div class="modal-footer modal-footer--right">
       <button class="btn" type="button" onclick="Common.closeModal('vehicleQrModal')">关闭</button>
       <button class="btn btn-primary" type="button" onclick="downloadVehicleQr()">下载二维码</button>
+    </div>
+  </div>
+</div>
+
+<!-- 周期运维 - 当日任务明细弹窗 -->
+<div class="modal-overlay" id="pmDayModal">
+  <div class="modal-box" style="width:960px;max-width:94vw" role="dialog" aria-modal="true" aria-labelledby="pmDayTitle">
+    <div class="modal-header">
+      <h3 id="pmDayTitle">当日周期运维任务</h3>
+      <button class="modal-close" type="button" onclick="Common.closeModal('pmDayModal')" aria-label="关闭当日任务明细">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="pm-day-summary" id="pmDaySummary"></div>
+      <div class="table-wrapper pm-day-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-center" style="width:160px">任务编号</th>
+              <th class="col-center" style="width:90px">任务类型</th>
+              <th class="col-center" style="width:80px">具体周期</th>
+              <th class="col-center" style="width:100px">任务状态</th>
+              <th class="col-center" style="width:150px">截止时间</th>
+              <th class="col-center" style="width:150px">实际完成时间</th>
+              <th class="col-center" style="width:90px">完成人</th>
+              <th class="col-center" style="width:90px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="pmDayBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="modal-footer modal-footer--right">
+      <button class="btn" type="button" onclick="Common.closeModal('pmDayModal')">关闭</button>
     </div>
   </div>
 </div>
