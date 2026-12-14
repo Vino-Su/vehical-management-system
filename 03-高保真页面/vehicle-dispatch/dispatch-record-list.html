@@ -260,7 +260,7 @@
                         </div>
                     </div>
                     <div class="form-row">
-                        <label>车辆编号</label>
+                        <label>调度车辆编号</label>
                         <div class="control">
                             <input type="text" id="a_vehicle_nos" readonly placeholder="自动汇总">
                         </div>
@@ -329,7 +329,7 @@
                     <table class="vehicle-list-table">
                         <thead>
                             <tr>
-                                <th class="col-center" style="width:110px">车辆编号</th>
+                                <th class="col-center" style="width:120px">调度车辆编号</th>
                                 <th class="col-center" style="width:180px">车架号</th>
                                 <th class="col-left" style="width:200px">车型名称（中）</th>
                                 <th class="col-left" style="width:140px">归属项目</th>
@@ -446,13 +446,13 @@
                     <thead>
                         <tr>
                             <th class="col-center" style="width:50px"><input type="checkbox" id="avCheckAll" onchange="toggleAvCheckAll(this)"></th>
-                            <th class="col-center" style="width:110px">车辆编号</th>
+                            <th class="col-center" style="width:120px">调度车辆编号</th>
                             <th class="col-center" style="width:180px">车架号</th>
                             <th class="col-left" style="width:180px">车型名称（中）</th>
                             <th class="col-left" style="width:100px">车型版本</th>
-                            <th class="col-center" style="width:110px">网联编号</th>
+                            <th class="col-center" style="width:110px">车辆编号</th>
                             <th class="col-left" style="width:130px">归属项目</th>
-                            <th class="col-left" style="width:140px">车辆状态</th>
+                            <th class="col-left" style="width:140px">车辆资产状态</th>
                         </tr>
                     </thead>
                     <tbody id="addVehicleTableBody"></tbody>
@@ -732,10 +732,10 @@ function submitApply() {
         Common.showToast('预计接收时间不能早于今天', 'error');
         return;
     }
-    // 车辆状态校验：所选车辆必须均为「在库-闲置可调出」（PRD 4.2）
-    const invalidVehicles = applyVehicles.filter(v => v.vehicle_status !== '在库-闲置可调出');
+    // 车辆资产状态校验：所选车辆必须均为「在役」（PRD 4.2）
+    const invalidVehicles = applyVehicles.filter(v => v.asset_status !== '在役');
     if (invalidVehicles.length > 0) {
-        Common.showToast('以下车辆状态不是「在库-闲置可调出」，无法提交：' + invalidVehicles.map(v => v.vehicle_no).join('、'), 'error');
+        Common.showToast('以下车辆资产状态不是「在役」，无法提交：' + invalidVehicles.map(v => v.vehicle_no).join('、'), 'error');
         return;
     }
     // 再次提交：回写任务状态为「已提交」（PRD 4.3）
@@ -852,14 +852,14 @@ function doExport() {
 
 // ===== 添加车辆弹窗 =====
 const avMockData = [
-    { id:101, vehicle_no:'V003', vin:'LSVAU2A39EN000003', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14158', project:'镜湖区项目', vehicle_status:'在库-闲置可调出' },
-    { id:102, vehicle_no:'V010', vin:'LSVAU2A39EN000010', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V2.0', iot_code:'11538', project:'椒北街道', vehicle_status:'在库-闲置可调出' },
-    { id:103, vehicle_no:'V013', vin:'LSVAU2A39EN000013', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14163', project:'鸠江项目', vehicle_status:'在库-闲置可调出' },
-    { id:104, vehicle_no:'V014', vin:'LSVAU2A39EN000014', model_name:'三力洒水车', model_version:'V2.0', iot_code:'14164', project:'鸠江江北项目', vehicle_status:'在库-闲置可调出' },
-    { id:105, vehicle_no:'V015', vin:'LSVAU2A39EN000015', model_name:'泰坦智能驾驶洒水车', model_version:'V1.0', iot_code:'11541', project:'经开东区项目', vehicle_status:'在库-闲置可调出' },
-    { id:106, vehicle_no:'V016', vin:'LSVAU2A39EN000016', model_name:'长城多用途货车', model_version:'V1.0', iot_code:'11542', project:'陵水项目', vehicle_status:'在库-闲置可调出' },
-    { id:107, vehicle_no:'V017', vin:'LSVAU2A39EN000017', model_name:'麒麟无人化扫地车', model_version:'V2.0', iot_code:'14165', project:'鸠江开发区项目', vehicle_status:'在库-闲置可调出' },
-    { id:108, vehicle_no:'V018', vin:'LSVAU2A39EN000018', model_name:'独角兽', model_version:'V1.0', iot_code:'11543', project:'嘉定研发', vehicle_status:'在库-闲置可调出' },
+    { id:101, vehicle_no:'V003', vin:'LSVAU2A39EN000003', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14158', project:'镜湖区项目', asset_status:'在役' },
+    { id:102, vehicle_no:'V010', vin:'LSVAU2A39EN000010', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V2.0', iot_code:'11538', project:'椒北街道', asset_status:'在役' },
+    { id:103, vehicle_no:'V013', vin:'LSVAU2A39EN000013', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14163', project:'鸠江项目', asset_status:'在役' },
+    { id:104, vehicle_no:'V014', vin:'LSVAU2A39EN000014', model_name:'三力洒水车', model_version:'V2.0', iot_code:'14164', project:'鸠江江北项目', asset_status:'在役' },
+    { id:105, vehicle_no:'V015', vin:'LSVAU2A39EN000015', model_name:'泰坦智能驾驶洒水车', model_version:'V1.0', iot_code:'11541', project:'经开东区项目', asset_status:'在役' },
+    { id:106, vehicle_no:'V016', vin:'LSVAU2A39EN000016', model_name:'长城多用途货车', model_version:'V1.0', iot_code:'11542', project:'陵水项目', asset_status:'在役' },
+    { id:107, vehicle_no:'V017', vin:'LSVAU2A39EN000017', model_name:'麒麟无人化扫地车', model_version:'V2.0', iot_code:'14165', project:'鸠江开发区项目', asset_status:'在役' },
+    { id:108, vehicle_no:'V018', vin:'LSVAU2A39EN000018', model_name:'独角兽', model_version:'V1.0', iot_code:'11543', project:'嘉定研发', asset_status:'在役' },
 ];
 let avFilteredData = [...avMockData];
 let avSelectedIds = new Set();
@@ -895,7 +895,7 @@ function renderAddVehicleTable() {
             <td class="col-left">${item.model_version}</td>
             <td class="col-center">${item.iot_code}</td>
             <td class="col-left">${item.project}</td>
-            <td class="col-left"><span class="tag tag-orange">${item.vehicle_status}</span></td>
+            <td class="col-left"><span class="tag tag-green">${item.asset_status}</span></td>
         </tr>`;
     });
 }
@@ -933,10 +933,10 @@ function confirmAddVehicles() {
         const item = avMockData.find(d => d.id === id);
         if (item) selectedItems.push(item);
     });
-    // 车辆状态校验：仅「在库-闲置可调出」的车辆可加入清单（PRD 4.2）
-    const invalidItems = selectedItems.filter(item => item.vehicle_status !== '在库-闲置可调出');
+    // 车辆资产状态校验：仅「在役」的车辆可加入清单（PRD 4.2）
+    const invalidItems = selectedItems.filter(item => item.asset_status !== '在役');
     if (invalidItems.length > 0) {
-        Common.showToast('以下车辆状态不是「在库-闲置可调出」，无法添加：' + invalidItems.map(v => v.vehicle_no).join('、'), 'error');
+        Common.showToast('以下车辆资产状态不是「在役」，无法添加：' + invalidItems.map(v => v.vehicle_no).join('、'), 'error');
         return;
     }
     // 项目一致性校验：不同项目的车辆不可加入同一张申请单（PRD 3.7.3）

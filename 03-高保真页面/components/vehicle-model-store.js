@@ -3,6 +3,18 @@
     // 变更日志独立存储：车型级(scope=model)与版本级(scope=version)分域记录，详情页按域读取
     const LOG_KEY = 'vehicle-model-change-log-v1';
 
+    // ===== 车型别名字典（PRD 4.7）=====
+    // 默认 24 项 + 用户新增值；新增值仅存增量，读取时与默认值合并去重。
+    // 存量车型使用过的旧别名（运输车/小型清洗机/小型扫路机等）不出现在新增候选中，
+    // 但通过 aliasOptionsWithHistory() 保留展示与筛选能力。
+    const ALIAS_KEY = 'vehicle-model-alias-options-v1';
+    const DEFAULT_ALIASES = [
+        '独角兽', 'MPV', '轿车', '快保车', '三轮车', '洗扫车', '扫路车', '平板车',
+        '压缩车', '采集车', '小型扫路车', '雾炮车', '洒水车', '对接垃圾车',
+        '挂桶垃圾车', '皮卡', '泰坦水车', '铲车', '无人麒麟水车', '勾臂车',
+        '小型垃圾转运机', '泰坦扫车', '护栏清洗车', '养护车'
+    ];
+
     // ===== 车辆引用关系（原型 mock，PRD 3.6.2 / 4.3）=====
     // 口径：实时引用，且引用锚定在「车型版本」维度（车辆建档必选车型名称 + 车型版本，车型本身不会被直接引用）。
     // 数据以「车辆资产列表」实际 mock 为唯一事实来源（03-高保真页面/vehicle-asset/vehicle-asset-list.html），
@@ -46,6 +58,19 @@
         }
     }
 
+    function normalizeAlias(value) {
+        return value === null || value === undefined ? '' : String(value).trim();
+    }
+
+    function readAliases() {
+        try {
+            const value = JSON.parse(localStorage.getItem(ALIAS_KEY) || '[]');
+            return Array.isArray(value) ? value : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
     function writeLogs(logs) {
         localStorage.setItem(LOG_KEY, JSON.stringify(clone(logs)));
         return logs;
@@ -75,6 +100,44 @@
         init(seed) { return clone(mergeSeed(seed)); },
         all() { return clone(read()); },
         getModel(id) { return read().find(model => Number(model.id) === Number(id)) || null; },
+        // ===== 车型别名字典（PRD 4.7）=====
+        // 新增候选：默认 24 项 + 用户新增值（去重，忽略大小写）
+        aliasOptions() {
+            const result = [];
+            DEFAULT_ALIASES.concat(readAliases()).forEach(value => {
+                const text = normalizeAlias(value);
+                if (text && !result.some(item => item.toLowerCase() === text.toLowerCase())) result.push(text);
+            });
+            return result;
+        },
+        // 候选 + 存量车型实际使用的历史别名（仅用于展示与筛选，不作为新增候选）
+        aliasOptionsWithHistory() {
+            const result = api.aliasOptions();
+            read().forEach(model => {
+                const text = normalizeAlias(model.model_alias);
+                if (text && !result.some(item => item.toLowerCase() === text.toLowerCase())) result.push(text);
+            });
+            return result;
+        },
+        // 校验新增别名：空、纯空格、超长、重复（忽略大小写与首尾空格）
+        validateAlias(value) {
+            const text = normalizeAlias(value);
+            if (!text) return { ok: false, error: '请输入车型别名' };
+            if (text.length > 20) return { ok: false, error: '车型别名不能超过 20 个字符' };
+            if (api.aliasOptions().some(item => item.toLowerCase() === text.toLowerCase())) {
+                return { ok: false, error: '该车型别名已存在' };
+            }
+            return { ok: true, value: text };
+        },
+        // 新增别名：校验通过后仅写入增量，读取时与默认值合并
+        addAlias(value) {
+            const check = api.validateAlias(value);
+            if (!check.ok) return check;
+            const stored = readAliases();
+            stored.push(check.value);
+            localStorage.setItem(ALIAS_KEY, JSON.stringify(stored));
+            return { ok: true, value: check.value };
+        },
         createModel(model) {
             const models = read();
             models.push(clone(model));

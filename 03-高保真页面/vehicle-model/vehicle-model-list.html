@@ -7,6 +7,9 @@
     <!--
       页面用途：车型管理列表页，以「可折叠行」展示车型（外层行）与其版本（内层行）
                 核心功能：查询/重置（默认 4 个条件，可展开全部 11 个）、新建车型、车型/版本编辑删除、分页
+      版本概览：收起态在车型行展示版本数量与版本号（无版本提示「暂无版本」，超过 3 个展示前 3 个 + 总数），
+                鼠标悬停展示只读预览（版本/车辆型号/整车厂商/更新时间，最多 5 个）；
+                版本级条件查询命中后自动展开命中车型，并高亮命中版本行（PRD 3.1.4）
       操作列：车型级操作（车型详情/编辑车型/新建版本/删除车型）位于外层车型行最右侧「操作」列；
               版本级操作（版本详情/编辑版本/新建版本/删除版本）保留在内层版本表最右侧「操作」列，两级操作互不混用；
               两级操作文案统一采用「带层级后缀」口径（对齐 PRD 3.1.4），内外操作列同宽 280px
@@ -18,6 +21,7 @@
     -->
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/form.css">
+    <link rel="stylesheet" href="../components/search-select.css">
     <style>
         /* ========== 查询筛选区（间距 24px 复用 common.css .search-bar，此处仅补卡片外观） ========== */
         .search-bar {
@@ -107,6 +111,48 @@
         .version-table tbody tr:last-child td { border-bottom: none; }
         .version-table tbody tr:hover td { background: var(--bg-hover); }
 
+        /* ========== 版本概览（收起态展示版本信息） ========== */
+        .version-summary-cell { white-space: nowrap; overflow: hidden; }
+        .version-chip {
+            display: inline-block; max-width: 64px; height: 22px; line-height: 20px;
+            padding: 0 6px; margin-right: 4px; border: 1px solid #e5e6eb; border-radius: 4px;
+            background: #f7f8fa; color: var(--text-primary); font-size: 12px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle;
+        }
+        .version-count { color: var(--text-secondary); font-size: 12px; }
+        /* 版本级查询命中：整行浅蓝底 + 左侧色条，标识命中原因 */
+        .version-table tbody tr.version-hit td { background: #e6f2ff; }
+        .version-table tbody tr.version-hit td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
+
+        /* ========== 版本概览悬浮预览（只读，不提供操作） ========== */
+        .version-preview {
+            position: fixed; z-index: 900; width: 520px; padding: 12px 14px;
+            background: var(--bg-container); border: 1px solid var(--border-color);
+            border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .12);
+        }
+        .version-preview .vp-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text-primary);
+        }
+        .version-preview .vp-head span { font-weight: 400; font-size: 12px; color: var(--text-secondary); }
+        .vp-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .vp-table th {
+            padding: 4px 8px 6px 0; border-bottom: 1px solid var(--border-color);
+            text-align: left; font-size: 12px; font-weight: 500; color: var(--text-secondary);
+            white-space: nowrap;
+        }
+        .vp-table td {
+            padding: 6px 8px 6px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px;
+            color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .vp-table tr:last-child td { border-bottom: none; }
+        .vp-table th:last-child, .vp-table td:last-child { padding-right: 0; }
+        .vp-footer {
+            margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-color);
+            font-size: 12px; color: var(--primary); cursor: pointer;
+        }
+        .vp-footer:hover { color: var(--primary-hover); }
+
         /* ========== 操作链接（间距 8px，规范二.2） ========== */
         .action-link { color: var(--primary); font-size: 13px; cursor: pointer; text-decoration: none; white-space: nowrap; }
         .action-link:hover { color: var(--primary-hover); }
@@ -144,10 +190,7 @@
                         </div>
                         <div class="search-item" data-idx="3">
                             <label>车型别名</label>
-                            <select id="s_model_alias">
-                                <option value="">请选择</option>
-                                <option>扫路车</option><option>运输车</option><option>小型清洗机</option><option>小型扫路机</option><option>皮卡</option>
-                            </select>
+                            <div id="ss_search_alias"></div>
                         </div>
                         <div class="search-item" data-idx="4" style="display:none">
                             <label>车型编码</label>
@@ -207,13 +250,14 @@
                         <thead>
                             <tr>
                                 <th class="col-center" style="width:50px"></th>
-                                <th class="col-left" style="width:180px">车型名称（中）</th>
-                                <th class="col-left" style="width:180px">车型名称（英）</th>
-                                <th class="col-left" style="width:140px">车型别名</th>
-                                <th class="col-center" style="width:140px">车型编码</th>
-                                <th class="col-left" style="width:120px">车型来源</th>
-                                <th class="col-left" style="width:120px">创建人</th>
-                                <th class="col-center" style="width:180px">创建时间</th>
+                                <th class="col-left" style="width:170px">车型名称（中）</th>
+                                <th class="col-left" style="width:150px">车型名称（英）</th>
+                                <th class="col-left" style="width:120px">车型别名</th>
+                                <th class="col-center" style="width:130px">车型编码</th>
+                                <th class="col-left" style="width:90px">车型来源</th>
+                                <th class="col-left" style="width:230px">版本概览</th>
+                                <th class="col-left" style="width:100px">创建人</th>
+                                <th class="col-center" style="width:170px">创建时间</th>
                                 <th class="col-center" style="width:280px">操作</th>
                             </tr>
                         </thead>
@@ -251,6 +295,7 @@
 <script src="../components/pagination-component.js"></script>
 <script src="../components/filter-component.js"></script>
 <script src="../components/vehicle-model-store.js"></script>
+<script src="../components/search-select.js"></script>
 <script>
 Common.initLayout({
     basePath: '../',
@@ -413,8 +458,22 @@ ModelStore.all().forEach(model => {
     ModelStore.updateModel(model);
 });
 
+// 查询区车型别名：可搜索单选，候选为字典 + 存量历史值；查询不产生数据，故不开放新增
+const aliasFilter = SearchSelect.init({
+    container: '#ss_search_alias',
+    placeholder: '请选择车型别名',
+    allowCreate: false,
+    items: () => ModelStore.aliasOptionsWithHistory().map(value => ({ value, label: value })),
+    getValue: item => item.value,
+    getLabel: item => item.label,
+    empty: { title: '无可选车型别名' }
+});
+
 let currentPage = 1, pageSize = 10;
 let filteredModels = ModelStore.all();
+// 版本级查询命中：versionHitIds 用于高亮命中版本行，autoExpandModelIds 用于自动展开命中车型
+let versionHitIds = new Set();
+let autoExpandModelIds = new Set();
 
 // 引用校验数据源：统一走 ModelStore.referencedVehicleCount(modelName, version)（PRD 3.6.2 / 4.3）
 // 口径：实时引用，引用锚定在「车型版本」维度；车型删除只校验版本数量，不做车辆引用校验
@@ -443,6 +502,42 @@ function findVersion(vid) {
     return null;
 }
 
+function esc(value) {
+    return String(value === undefined || value === null ? '' : value)
+        .replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
+// 版本概览（PRD 3.1.4）：无版本提示；1 个版本显示版本号 + 「1 个版本」；
+// 2～3 个展示全部版本号；超过 3 个展示前 3 个 + 总数（完整内容通过悬浮预览查看）
+function renderVersionSummary(model) {
+    const versions = model.versions || [];
+    if (!versions.length) {
+        return '<span class="tag tag-orange">暂无版本</span>';
+    }
+    const chips = versions.slice(0, 3)
+        .map(v => '<span class="version-chip">' + esc(v.version) + '</span>')
+        .join('');
+    const countText = versions.length === 1 ? '1 个版本' : '共 ' + versions.length + ' 个';
+    return chips + '<span class="version-count">' + countText + '</span>';
+}
+
+// 版本级查询条件匹配（与 doSearch 的查询口径保持一致）
+function versionMatches(version, filters) {
+    if (filters.version && !(version.version || '').includes(filters.version)) return false;
+    if (filters.power && version.power_type !== filters.power) return false;
+    if (filters.emission && version.emission_std !== filters.emission) return false;
+    if (filters.mfr && !(version.manufacturer || '').includes(filters.mfr)) return false;
+    return true;
+}
+
+function expandModel(modelId) {
+    const wrap = document.getElementById('versions-' + modelId);
+    const row = document.querySelector('.model-row[data-model-id="' + modelId + '"]');
+    if (!wrap || !row) return;
+    wrap.classList.add('show');
+    row.classList.add('expanded');
+}
+
 function renderTable() {
     const start = (currentPage - 1) * pageSize;
     const pageData = sortModelsDesc(filteredModels).slice(start, start + pageSize);
@@ -462,6 +557,7 @@ function renderTable() {
             <td class="col-left">${model.model_alias}</td>
             <td class="col-center">${model.model_code || '—'}</td>
             <td class="col-left">${model.model_source}</td>
+            <td class="col-left version-summary-cell" data-model-id="${model.id}">${renderVersionSummary(model)}</td>
             <td class="col-left">${model.creator}</td>
             <td class="col-center">${model.create_time}</td>
             <td class="col-center" onclick="event.stopPropagation()">
@@ -479,7 +575,7 @@ function renderTable() {
         versionWrap.className = 'version-wrap';
         versionWrap.id = 'versions-' + model.id;
         versionWrap.innerHTML = `
-            <td colspan="9">
+            <td colspan="10">
                 <div class="version-inner">
                     ${model.versions && model.versions.length ? '' : '<div class="empty-version-state">暂无版本。车型可以先建立，添加版本后才可用于车辆建档。<a class="action-link" href="./vehicle-model-new-version.html?modelId=' + model.id + '">立即新建版本</a></div>'}
                     <div class="version-scroll">
@@ -498,7 +594,7 @@ function renderTable() {
                         </thead>
                         <tbody>
                             ${(model.versions || []).map(v => {
-                                return `<tr>
+                                return `<tr class="${versionHitIds.has(v.id) ? 'version-hit' : ''}">
                                     <td class="col-center">${v.version}</td>
                                     <td class="col-center ellipsis" title="${v.vehicle_model}">${v.vehicle_model}</td>
                                     <td class="col-center ellipsis cell-mfr" title="${v.manufacturer}">${v.manufacturer}</td>
@@ -521,6 +617,12 @@ function renderTable() {
             </td>
         `;
         tbody.appendChild(versionWrap);
+
+        // 版本级查询命中：自动展开命中车型（PRD 3.1.4 查询命中规则）
+        if (autoExpandModelIds.has(model.id)) {
+            modelRow.classList.add('expanded');
+            versionWrap.classList.add('show');
+        }
     });
 
     document.getElementById('totalCount').textContent = filteredModels.length;
@@ -540,6 +642,7 @@ function renderTable() {
 }
 
 function toggleModelExpand(modelId) {
+    hideVersionPreview();
     const wrap = document.getElementById('versions-' + modelId);
     const row = document.querySelector('.model-row[data-model-id="' + modelId + '"]');
     if (!wrap || !row) return;
@@ -553,6 +656,112 @@ function toggleModelExpand(modelId) {
     }
 }
 
+// ===== 版本概览悬浮预览（只读，不提供操作；PRD 3.1.4） =====
+let versionPreviewEl = null;
+let versionPreviewTimer = null;
+let versionPreviewHideTimer = null;
+
+function buildVersionPreviewHtml(model) {
+    const versions = model.versions || [];
+    const rows = versions.slice(0, 5).map(v => `
+        <tr>
+            <td title="${esc(v.version)}">${esc(v.version)}</td>
+            <td title="${esc(v.vehicle_model || '')}">${esc(v.vehicle_model || '—')}</td>
+            <td title="${esc(v.manufacturer || '')}">${esc(v.manufacturer || '—')}</td>
+            <td>${esc(v.update_time || v.create_time || '—')}</td>
+        </tr>`).join('');
+    const footer = versions.length > 5
+        ? '<div class="vp-footer" data-action="expand">展开查看全部 ' + versions.length + ' 个版本</div>'
+        : '';
+    return `
+        <div class="vp-head">版本概览<span>共 ${versions.length} 个版本</span></div>
+        <table class="vp-table">
+            <colgroup>
+                <col style="width:70px"><col style="width:120px"><col style="width:140px"><col style="width:160px">
+            </colgroup>
+            <thead>
+                <tr><th>车型版本</th><th>车辆型号</th><th>整车厂商</th><th>更新时间</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+        </table>
+        ${footer}`;
+}
+
+function hideVersionPreview() {
+    clearTimeout(versionPreviewHideTimer);
+    versionPreviewHideTimer = null;
+    if (versionPreviewEl) {
+        versionPreviewEl.remove();
+        versionPreviewEl = null;
+    }
+}
+
+function cancelVersionPreviewHide() {
+    clearTimeout(versionPreviewHideTimer);
+    versionPreviewHideTimer = null;
+}
+
+function scheduleHideVersionPreview() {
+    clearTimeout(versionPreviewHideTimer);
+    versionPreviewHideTimer = setTimeout(hideVersionPreview, 120);
+}
+
+function showVersionPreview(cell) {
+    const model = ModelStore.getModel(Number(cell.dataset.modelId));
+    if (!model || !(model.versions || []).length) return;
+    hideVersionPreview();
+    const el = document.createElement('div');
+    el.className = 'version-preview';
+    el.innerHTML = buildVersionPreviewHtml(model);
+    document.body.appendChild(el);
+    versionPreviewEl = el;
+
+    // 预览使用 fixed 定位，避免被表格横向滚动容器裁剪；下方空间不足时向上翻转
+    const rect = cell.getBoundingClientRect();
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    let left = rect.left;
+    if (left + width > window.innerWidth - 12) left = Math.max(12, window.innerWidth - width - 12);
+    let top = rect.bottom + 8;
+    if (top + height > window.innerHeight - 12) top = Math.max(12, rect.top - height - 8);
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+
+    el.addEventListener('mouseenter', cancelVersionPreviewHide);
+    el.addEventListener('mouseleave', scheduleHideVersionPreview);
+    el.addEventListener('click', function (e) {
+        if (!e.target.closest('[data-action="expand"]')) return;
+        e.stopPropagation();
+        hideVersionPreview();
+        expandModel(Number(cell.dataset.modelId));
+    });
+}
+
+function scheduleVersionPreview(cell) {
+    clearTimeout(versionPreviewTimer);
+    cancelVersionPreviewHide();
+    versionPreviewTimer = setTimeout(() => showVersionPreview(cell), 300);
+}
+
+const tableBodyEl = document.getElementById('tableBody');
+tableBodyEl.addEventListener('mouseover', function (e) {
+    const cell = e.target.closest('.version-summary-cell');
+    if (!cell || cell.contains(e.relatedTarget)) return;
+    scheduleVersionPreview(cell);
+});
+tableBodyEl.addEventListener('mouseout', function (e) {
+    const cell = e.target.closest('.version-summary-cell');
+    if (!cell || cell.contains(e.relatedTarget)) return;
+    clearTimeout(versionPreviewTimer);
+    scheduleHideVersionPreview();
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') hideVersionPreview();
+});
+// 滚动/缩放时关闭预览，避免 fixed 定位与单元格位置脱节
+window.addEventListener('scroll', hideVersionPreview, true);
+window.addEventListener('resize', hideVersionPreview);
+
 /* 查询条件的「展开更多/收起」由 components/filter-component.js 统一接管（legacy 自动绑定模式），
    页面不再自建 toggleExpand()，避免与通用组件两份实现并存 */
 
@@ -560,7 +769,7 @@ function doSearch() {
     const name = document.getElementById('s_model_name').value.trim();
     const nameEn = document.getElementById('s_model_name_en').value.trim();
     const version = document.getElementById('s_model_version').value.trim();
-    const alias = document.getElementById('s_model_alias').value;
+    const alias = aliasFilter.getValue() || '';
     const code = document.getElementById('s_model_code').value.trim();
     const source = document.getElementById('s_model_source').value;
     const power = document.getElementById('s_power_type').value;
@@ -569,6 +778,12 @@ function doSearch() {
     const creator = document.getElementById('s_creator').value.trim();
     const d1 = document.getElementById('s_create_start').value;
     const d2 = document.getElementById('s_create_end').value;
+
+    // 版本级条件命中时记录命中版本与命中车型，供渲染时高亮与自动展开（PRD 3.1.4）
+    const hasVersionFilter = !!(version || power || emission || mfr);
+    const versionFilters = { version, power, emission, mfr };
+    versionHitIds = new Set();
+    autoExpandModelIds = new Set();
 
     filteredModels = ModelStore.all().filter(m => {
         if (name && !m.model_name.includes(name)) return false;
@@ -579,15 +794,12 @@ function doSearch() {
         if (creator && !m.creator.includes(creator)) return false;
         if (d1 && m.create_time < d1 + ' 00:00:00') return false;
         if (d2 && m.create_time > d2 + ' 23:59:59') return false;
-        // 版本级字段查询
-        const vMatch = m.versions.some(v => {
-            if (version && !v.version.includes(version)) return false;
-            if (power && v.power_type !== power) return false;
-            if (emission && v.emission_std !== emission) return false;
-            if (mfr && !v.manufacturer.includes(mfr)) return false;
-            return true;
-        });
-        if ((version || power || emission || mfr) && !vMatch) return false;
+        if (hasVersionFilter) {
+            const hits = (m.versions || []).filter(v => versionMatches(v, versionFilters));
+            if (!hits.length) return false;
+            hits.forEach(v => versionHitIds.add(v.id));
+            autoExpandModelIds.add(m.id);
+        }
         return true;
     });
     currentPage = 1;
@@ -598,7 +810,7 @@ function doReset() {
     document.getElementById('s_model_name').value = '';
     document.getElementById('s_model_name_en').value = '';
     document.getElementById('s_model_version').value = '';
-    document.getElementById('s_model_alias').value = '';
+    aliasFilter.clear();
     document.getElementById('s_model_code').value = '';
     document.getElementById('s_model_source').value = '';
     document.getElementById('s_power_type').value = '';
@@ -607,6 +819,8 @@ function doReset() {
     document.getElementById('s_creator').value = '';
     document.getElementById('s_create_start').value = '';
     document.getElementById('s_create_end').value = '';
+    versionHitIds = new Set();
+    autoExpandModelIds = new Set();
     filteredModels = ModelStore.all();
     currentPage = 1;
     renderTable();

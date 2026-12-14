@@ -1,10 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>车辆建档 - 列表页</title>
     <link rel="stylesheet" href="../components/common.css">
+    <link rel="stylesheet" href="../components/form.css">
     <link rel="stylesheet" href="../components/fixed-table.css">
     <!--
       车辆建档 - 列表页
@@ -55,6 +56,61 @@
         .file-remove:hover { background: #fff2f0; border-radius: 4px; }
 
         /* 导出确认弹窗：.confirm-body / .confirm-icon / .confirm-text 由 common.css 提供 */
+
+        /* ===== 单个录入弹窗：平铺「车辆信息 / 车型信息 / 归属信息」三组（控件样式复用 form.css） ===== */
+        /* 三组共 16 个字段且短字段成对排列，600px 下控件过窄，故取 720px（介于表单弹窗 600 与详情弹窗 800 之间） */
+        .register-modal { width: 720px; max-height: calc(100vh - 32px); }
+        .register-section { margin-bottom: 16px; }
+        .register-section:last-child { margin-bottom: 0; }
+        .register-section-title {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 16px; font-weight: 500; line-height: 24px;
+            color: var(--text-primary); margin-bottom: 10px; padding-bottom: 6px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .register-section-title::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--primary); }
+        .register-grid { gap: 10px 24px; }
+        .register-grid .form-row { margin-bottom: 0; }
+        .register-grid .form-row--full { grid-column: 1 / -1; }
+        /* 国标车架号：输入框内嵌「生成」动作，避免与车架号并排时控件过窄 */
+        .input-action { position: relative; }
+        .input-action input { padding-right: 58px; }
+        .input-action-btn {
+            position: absolute; right: 4px; top: 4px; height: 24px; padding: 0 8px;
+            border: 0; border-radius: 4px; background: transparent;
+            color: var(--primary); font-size: 13px; cursor: pointer;
+        }
+        .input-action-btn:hover { background: #e6f4ff; }
+        .input-action-btn:active { background: #bae0ff; }
+        .register-grid .form-row > label { flex: 0 0 96px; width: 96px; }
+        .register-grid .radio-group { display: flex; align-items: center; gap: 20px; height: 32px; }
+        .register-grid .radio-group label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-primary); cursor: pointer; }
+        .register-grid .radio-group input[type="radio"] { accent-color: var(--primary); }
+        .register-model-summary {
+            grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px;
+            padding: 6px 12px; background: #fafafa; border-radius: var(--radius);
+            font-size: 13px; line-height: 20px; color: var(--text-secondary);
+        }
+        .register-model-summary .sum-item { display: inline-flex; align-items: center; gap: 6px; }
+        .register-model-summary .sum-value { color: var(--text-primary); font-weight: 500; }
+        .register-model-summary .sum-more { color: var(--text-disabled); font-size: 12px; margin-left: auto; }
+        .register-footer-right { display: flex; align-items: center; gap: 12px; }
+        /* 建档成功态 */
+        .register-success { text-align: center; padding: 32px 24px 24px; }
+        .register-success-icon {
+            width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%;
+            background: #f6ffed; color: #52c41a; font-size: 28px; line-height: 56px;
+        }
+        .register-success-title { font-size: 20px; font-weight: 600; line-height: 30px; color: var(--text-primary); }
+        .register-success-vin { margin-top: 8px; font-size: 16px; font-weight: 500; line-height: 24px; color: var(--text-primary); }
+        .register-success-meta { margin-top: 4px; font-size: 14px; line-height: 22px; color: var(--text-secondary); }
+        .register-success-tip {
+            margin: 16px auto 0; max-width: 460px; padding: 12px 16px; text-align: left;
+            background: #f6f8fa; border-radius: var(--radius); font-size: 13px; line-height: 20px; color: var(--text-secondary);
+        }
+        .register-success-tip b { color: var(--text-primary); font-weight: 500; }
+        /* 新建行高亮（2s 后由脚本移除） */
+        tr.row-new { background: #e6f4ff; }
     </style>
 </head>
 <body>
@@ -70,15 +126,7 @@
                         <div class="search-item visible"><label>车架号</label><input type="text" id="s_vin" placeholder="请输入车架号"></div>
                         <div class="search-item visible"><label>车牌号</label><input type="text" id="s_plate" placeholder="请输入车牌号"></div>
                         <div class="search-item visible"><label>车型名称（中）</label><input type="text" id="s_model" placeholder="请输入车型名称"></div>
-                        <div class="search-item visible"><label>车辆状态</label>
-                            <select id="s_status">
-                                <option value="">请选择</option>
-                                <option>在库-正常使用</option><option>在库-闲置留用</option><option>在库-闲置可调出</option>
-                                <option>在库-维修</option><option>在库-保养中</option><option>在库-待报废</option>
-                                <option>待分配</option><option>已报废</option><option>已处置</option>
-                            </select>
-                        </div>
-                        <div class="search-item"><label>网联编号</label><input type="text" id="s_iot" placeholder="请输入网联编号"></div>
+                        <div class="search-item"><label>车辆编号</label><input type="text" id="s_iot" placeholder="请输入车辆编号"></div>
                         <div class="search-item"><label>车型编码</label><input type="text" id="s_mcode" placeholder="请输入车型编码"></div>
                         <div class="search-item"><label>资产属性</label>
                             <select id="s_attr">
@@ -112,7 +160,7 @@
 
                 <!-- 操作栏 -->
                 <div class="action-bar">
-                    <button class="btn btn-primary" onclick="window.location.href='./vehicle-register-add.html'">单个录入</button>
+                    <button class="btn btn-primary" onclick="openRegisterModal()">单个录入</button>
                     <button class="btn" onclick="openBatchImport()">批量导入</button>
                     <button class="btn push-right" onclick="doExport()">导出</button>
                 </div>
@@ -127,10 +175,9 @@
                                 <th class="col-center" style="width:180px">车架号</th>
                                 <th class="ellipsis" style="width:200px">车型名称（中）</th>
                                 <th class="col-center" style="width:120px">车牌号</th>
-                                <th class="col-center" style="width:110px">网联编号</th>
+                                <th class="col-center" style="width:110px">车辆编号</th>
                                 <th class="col-center" style="width:120px">车型编码</th>
                                 <th style="width:150px">资产属性</th>
-                                <th style="width:140px">车辆状态</th>
                                 <th class="ellipsis" style="width:130px">归属项目</th>
                                 <th style="width:100px">建档人</th>
                                 <th class="col-center" style="width:170px">建档时间</th>
@@ -163,6 +210,7 @@
 </div>
 
 <script src="../components/common.js"></script>
+<script src="../components/vehicle-model-store.js"></script>
 <script src="../components/export-component.js"></script>
 <script src="../components/pagination-component.js"></script>
 <script src="../components/filter-component.js"></script>
@@ -178,28 +226,24 @@ Common.initLayout({
 
 // ===== 模拟数据（参照01-需求文档/示例数据参考.md） =====
 const mockData = [
-    { id:1,  create_type:'单个录入', vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', plate_no:'京ADG090', iot_code:'14156', model_code:'QL-QJ01', asset_attr:'运营车辆-电动', status:'在库-正常使用', project:'鸠江项目', creator:'王强', create_time:'2025-03-15 10:30:00' },
-    { id:2,  create_type:'批量导入', vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'京ADG091', iot_code:'11527', model_code:'ART-GY01', asset_attr:'运营车辆-电动', status:'在库-正常使用', project:'椒北街道', creator:'王强', create_time:'2025-03-15 10:35:00' },
-    { id:3,  create_type:'采购系统', vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', plate_no:'浙JAR6538', iot_code:'14158', model_code:'ZL-QX01', asset_attr:'运营车辆-电动', status:'在库-闲置留用', project:'镜湖区项目', creator:'李明', create_time:'2025-04-20 14:00:00' },
-    { id:4,  create_type:'MES系统', vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', plate_no:'京ADH066', iot_code:'11530', model_code:'TT-SS01', asset_attr:'智能驾驶设备', status:'待分配', project:'经开东区项目', creator:'赵伟', create_time:'2025-05-10 09:20:00' },
-    { id:5,  create_type:'单个录入', vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', plate_no:'浙JDB1062', iot_code:'14159', model_code:'SL-SS01', asset_attr:'运营车辆-电动', status:'在库-维修', project:'鸠江江北项目', creator:'李明', create_time:'2025-06-01 16:45:00' },
-    { id:6,  create_type:'批量导入', vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', plate_no:'沪AAB124', iot_code:'11532', model_code:'DJS-ZN01', asset_attr:'智能驾驶设备', status:'在库-正常使用', project:'嘉定研发', creator:'赵伟', create_time:'2025-06-01 16:50:00' },
-    { id:7,  create_type:'采购系统', vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', plate_no:'京ADJ055', iot_code:'14160', model_code:'QL-WR01', asset_attr:'智能驾驶设备', status:'在库-正常使用', project:'鸠江开发区项目', creator:'王强', create_time:'2025-07-12 08:30:00' },
-    { id:8,  create_type:'MES系统', vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', plate_no:'京ADJ056', iot_code:'11535', model_code:'CC-HY01', asset_attr:'乘用车', status:'在库-正常使用', project:'陵水项目', creator:'李明', create_time:'2025-08-22 11:15:00' },
-    { id:9,  create_type:'单个录入', vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', plate_no:'粤AEE077', iot_code:'14161', model_code:'QL-QJ01', asset_attr:'运营车辆-电动', status:'在库-正常使用', project:'鸠江项目', creator:'赵伟', create_time:'2025-09-05 15:00:00' },
-    { id:10, create_type:'批量导入', vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'粤AEE078', iot_code:'11538', model_code:'ART-GY01', asset_attr:'运营车辆-电动', status:'在库-闲置留用', project:'椒北街道', creator:'王强', create_time:'2025-10-18 09:00:00' },
-    { id:11, create_type:'采购系统', vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', plate_no:'京ADK033', iot_code:'14162', model_code:'ZL-QX01', asset_attr:'运营车辆-电动', status:'在库-正常使用', project:'镜湖区项目', creator:'李明', create_time:'2025-11-01 14:20:00' },
-    { id:12, create_type:'MES系统', vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', plate_no:'京ADG092', iot_code:'11540', model_code:'SL-SS01', asset_attr:'运营车辆-电动', status:'在库-正常使用', project:'鸠江江北项目', creator:'王强', create_time:'2025-12-10 10:00:00' },
+    { id:1,  create_type:'单个录入', vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', plate_no:'京ADG090', iot_code:'14156', model_code:'QL-QJ01', asset_attr:'运营车辆-电动', status:'在役', project:'鸠江项目', creator:'王强', create_time:'2025-03-15 10:30:00' },
+    { id:2,  create_type:'批量导入', vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'京ADG091', iot_code:'11527', model_code:'ART-GY01', asset_attr:'运营车辆-电动', status:'在役', project:'椒北街道', creator:'王强', create_time:'2025-03-15 10:35:00' },
+    { id:3,  create_type:'采购系统', vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', plate_no:'浙JAR6538', iot_code:'14158', model_code:'ZL-QX01', asset_attr:'运营车辆-电动', status:'在役', project:'镜湖区项目', creator:'李明', create_time:'2025-04-20 14:00:00' },
+    { id:4,  create_type:'MES系统', vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', plate_no:'京ADH066', iot_code:'11530', model_code:'TT-SS01', asset_attr:'智能驾驶设备', status:'待分配', project:'', creator:'赵伟', create_time:'2025-05-10 09:20:00' },
+    { id:5,  create_type:'单个录入', vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', plate_no:'浙JDB1062', iot_code:'14159', model_code:'SL-SS01', asset_attr:'运营车辆-电动', status:'禁用', project:'鸠江江北项目', creator:'李明', create_time:'2025-06-01 16:45:00' },
+    { id:6,  create_type:'批量导入', vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', plate_no:'沪AAB124', iot_code:'11532', model_code:'DJS-ZN01', asset_attr:'智能驾驶设备', status:'待部署', project:'嘉定研发', creator:'赵伟', create_time:'2025-06-01 16:50:00' },
+    { id:7,  create_type:'采购系统', vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', plate_no:'京ADJ055', iot_code:'14160', model_code:'QL-WR01', asset_attr:'智能驾驶设备', status:'调拨中', project:'鸠江开发区项目', creator:'王强', create_time:'2025-07-12 08:30:00' },
+    { id:8,  create_type:'MES系统', vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', plate_no:'京ADJ056', iot_code:'11535', model_code:'CC-HY01', asset_attr:'乘用车', status:'待报废', project:'陵水项目', creator:'李明', create_time:'2025-08-22 11:15:00' },
+    { id:9,  create_type:'单个录入', vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', plate_no:'粤AEE077', iot_code:'14161', model_code:'QL-QJ01', asset_attr:'运营车辆-电动', status:'已报废', project:'鸠江项目', creator:'赵伟', create_time:'2025-09-05 15:00:00' },
+    { id:10, create_type:'批量导入', vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'粤AEE078', iot_code:'11538', model_code:'ART-GY01', asset_attr:'运营车辆-电动', status:'在役', project:'椒北街道', creator:'王强', create_time:'2025-10-18 09:00:00' },
+    { id:11, create_type:'采购系统', vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', plate_no:'京ADK033', iot_code:'14162', model_code:'ZL-QX01', asset_attr:'运营车辆-电动', status:'待处置', project:'镜湖区项目', creator:'李明', create_time:'2025-11-01 14:20:00' },
+    { id:12, create_type:'MES系统', vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', plate_no:'京ADG092', iot_code:'11540', model_code:'SL-SS01', asset_attr:'运营车辆-电动', status:'已处置', project:'鸠江江北项目', creator:'王强', create_time:'2025-12-10 10:00:00' },
 ];
 
 let currentPage = 1, pageSize = 10;
 let filteredData = [...mockData];
-// 状态标签复用 common.css 的 .tag-* 公共类（Ant Design 标准色值）
-const statusTagClass = {
-    '在库-正常使用':'tag-green', '在库-闲置留用':'tag-blue', '在库-闲置可调出':'tag-orange',
-    '在库-维修':'tag-red', '在库-保养中':'tag-yellow', '在库-待报废':'tag-default',
-    '待分配':'tag-purple', '已报废':'tag-default', '已处置':'tag-default'
-};
+// 新建行高亮：建档成功后置为新车 id，2s 后清除（renderTable 内消费）
+let highlightId = null;
 
 // 列表统一按建档时间由近到远倒序（PRD 要求），分页与全选共用同一份排序结果
 function getSortedData() {
@@ -213,9 +257,9 @@ function renderTable() {
     tbody.innerHTML = '';
     pageData.forEach((item, idx) => {
         const ck = selectedIds.has(item.id) ? 'checked' : '';
-        const selCls = selectedIds.has(item.id) ? ' class="selected"' : '';
-        const tagCls = statusTagClass[item.status] || 'tag-default';
-        tbody.innerHTML += `<tr${selCls}>
+        const rowCls = [selectedIds.has(item.id) ? 'selected' : '', item.id === highlightId ? 'row-new' : ''].filter(Boolean).join(' ');
+        const selCls = rowCls ? ` class="${rowCls}"` : '';
+        tbody.innerHTML += `<tr${selCls} data-id="${item.id}">
             <td class="col-center"><input type="checkbox" data-id="${item.id}" ${ck} onchange="toggleCheck(${item.id},this)"></td>
             <td class="col-center ellipsis" title="${item.vin}">${item.vin}</td>
             <td class="ellipsis" title="${item.model_name}">${item.model_name}</td>
@@ -223,7 +267,6 @@ function renderTable() {
             <td class="col-center">${item.iot_code}</td>
             <td class="col-center">${item.model_code}</td>
             <td>${item.asset_attr}</td>
-            <td><span class="tag ${tagCls}">${item.status}</span></td>
             <td class="ellipsis" title="${item.project || '—'}">${item.project || '—'}</td>
             <td>${item.creator}</td>
             <td class="col-center">${item.create_time}</td>
@@ -245,11 +288,11 @@ function renderPagination() {
 }
 function changePageSize() { pageSize = parseInt(document.getElementById('pageSizeSelect').value); currentPage = 1; renderTable(); }
 
-function doSearch() {
+// 查询条件 → 结果集：查询按钮与建档成功后刷新共用同一套过滤逻辑
+function filterRows() {
     const sv = document.getElementById('s_vin').value.trim().toLowerCase();
     const sp = document.getElementById('s_plate').value.trim().toLowerCase();
     const sm = document.getElementById('s_model').value.trim().toLowerCase();
-    const ss = document.getElementById('s_status').value;
     const si = document.getElementById('s_iot').value.trim().toLowerCase();
     const sc = document.getElementById('s_mcode').value.trim().toLowerCase();
     const sa = document.getElementById('s_attr').value;
@@ -258,11 +301,10 @@ function doSearch() {
     const scr = document.getElementById('s_creator').value.trim().toLowerCase();
     const srs = document.getElementById('s_start').value;
     const sre = document.getElementById('s_end').value;
-    filteredData = mockData.filter(item => {
+    return mockData.filter(item => {
         if (sv && !item.vin.toLowerCase().includes(sv)) return false;
         if (sp && !item.plate_no.toLowerCase().includes(sp)) return false;
         if (sm && !item.model_name.toLowerCase().includes(sm)) return false;
-        if (ss && item.status !== ss) return false;
         if (si && !item.iot_code.toLowerCase().includes(si)) return false;
         if (sc && !item.model_code.toLowerCase().includes(sc)) return false;
         if (sa && item.asset_attr !== sa) return false;
@@ -275,6 +317,10 @@ function doSearch() {
         if (sre && item.create_time > sre + ' 23:59:59') return false;
         return true;
     });
+}
+
+function doSearch() {
+    filteredData = filterRows();
     currentPage = 1; renderTable();
 }
 function doReset() {
@@ -403,6 +449,421 @@ function doExport() {
     });
 }
 
+// =========================================================================
+// 单个录入弹窗（轻量建档）：车辆信息 → 车型信息 → 归属信息，平铺展示
+// 仅必答「车架号 / 车型名称 / 车型版本」；车辆编号留空由系统自动生成；
+// 其余档案资料在车辆详情「车辆档案」按分组补充（见《车辆建档PRD》3.2）。
+// =========================================================================
+// 车型下拉优先读取车型管理维护的数据；本地尚未初始化时使用内置兜底数据，且不写入 localStorage，
+// 避免影响车型管理模块已维护的车型与版本。
+const REGISTER_FALLBACK_MODELS = [
+    { id: 1, model_name: '麒麟清扫车', model_alias: '扫路车', model_code: 'QL-QJ-001', vehicle_category: '作业机动车', versions: [
+        { id: 101, version: 'V1.0', vehicle_model: 'C_UN_V0.6', power_type: '纯电动', emission_std: '纯电动', manufacturer: '麒麟智能汽车', max_weight: 8500, curb_weight: 3200, load_class: '重卡', chassis_mfr: '东风底盘', chassis_model: 'DF-C850', main_eng_mfr: '宁德时代', main_eng_model: 'CATL-200', peak_power: 120 },
+        { id: 102, version: 'V2.0', vehicle_model: 'C_UN_V0.9', power_type: '纯电动', emission_std: '纯电动', manufacturer: '麒麟智能汽车', max_weight: 9000, curb_weight: 3500, load_class: '重卡', chassis_mfr: '东风底盘', chassis_model: 'DF-C900', main_eng_mfr: '宁德时代', main_eng_model: 'CATL-250', peak_power: 150 }
+    ] },
+    { id: 3, model_name: '泰坦智能驾驶洒水车', model_alias: '运输车', model_code: 'TT-SS-001', vehicle_category: '作业机动车', versions: [
+        { id: 301, version: 'V1.0', vehicle_model: 'TT-SP001', power_type: '纯电动', emission_std: '纯电动', manufacturer: '泰坦智能科技', max_weight: 12000, curb_weight: 4500, load_class: '重卡', chassis_mfr: '重汽底盘', chassis_model: 'ZQ-C12', main_eng_mfr: '宁德时代', main_eng_model: 'CATL-300', peak_power: 200 }
+    ] },
+    { id: 4, model_name: '中联清洗车', model_alias: '小型清洗机', model_code: 'ZL-QX-001', vehicle_category: '作业机动车', versions: [
+        { id: 401, version: 'V1.0', vehicle_model: 'ZL-C800', power_type: '柴油', emission_std: '国五', manufacturer: '中联重科', max_weight: 8000, curb_weight: 3500, load_class: '重卡', chassis_mfr: '福田底盘', chassis_model: 'FT-C80', main_eng_mfr: '康明斯', main_eng_model: 'CUM-D180', peak_power: 0 },
+        { id: 402, version: 'V2.0', vehicle_model: 'ZL-C900', power_type: '柴油', emission_std: '国六', manufacturer: '中联重科', max_weight: 9500, curb_weight: 4000, load_class: '重卡', chassis_mfr: '福田底盘', chassis_model: 'FT-C95', main_eng_mfr: '康明斯', main_eng_model: 'CUM-D200', peak_power: 0 }
+    ] },
+    { id: 2, model_name: '爱瑞特纯电动高压冲洗车', model_alias: '小型清洗机', model_code: 'ART-GY-001', vehicle_category: '作业机动车', versions: [
+        { id: 201, version: 'V1.0', vehicle_model: 'ART-HP100', power_type: '纯电动', emission_std: '纯电动', manufacturer: '爱瑞特环保科技', max_weight: 2800, curb_weight: 1500, load_class: '微卡', chassis_mfr: '江淮底盘', chassis_model: 'JH-C28', main_eng_mfr: '比亚迪', main_eng_model: 'BYD-80', peak_power: 80 }
+    ] },
+    { id: 6, model_name: '麒麟无人化扫地车', model_alias: '扫路车', model_code: 'QL-WR-001', vehicle_category: '作业机动车', versions: [
+        { id: 601, version: 'V1.0', vehicle_model: 'C_UN_R1.0', power_type: '纯电动', emission_std: '纯电动', manufacturer: '麒麟智能汽车', max_weight: 3500, curb_weight: 1800, load_class: '轻卡', chassis_mfr: '麒麟自研底盘', chassis_model: 'QL-C35', main_eng_mfr: '宁德时代', main_eng_model: 'CATL-100', peak_power: 60 }
+    ] }
+];
+const REGISTER_PROJECTS = ['嘉定研发', '椒北街道', '经开东区项目', '镜湖区项目', '鸠江江北项目', '鸠江开发区项目', '鸠江项目', '陵水项目'];
+const REGISTER_ASSET_SOURCES = ['外购', '租赁', '融资租赁', '借用', '自研'];
+const REGISTER_ASSET_CLASSES = ['固定资产'];
+const REGISTER_CONTRACT_ENTITIES = ['北京XXX科技有限公司', '上海XXX信息技术有限公司'];
+const REGISTER_ASSET_ATTRS = ['非机动车', '运营车辆-电动', '运营车辆-油动', '运营车辆-气动', '智能驾驶设备', '运输设备', '乘用车'];
+
+let registerDirty = false;
+let registerDiscarding = false;
+let registerSuccessId = null;
+// 国标车架号是否由系统生成：为 true 时车架号变化会重新生成，手工修改后不再覆盖
+let gbVinAuto = false;
+
+function regEl(id) { return document.getElementById(id); }
+function regEscape(text) {
+    return String(text === null || text === undefined ? '' : text)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function registerModelRows() {
+    const stored = (window.ModelStore && ModelStore.all()) || [];
+    const models = stored.length ? stored : REGISTER_FALLBACK_MODELS;
+    return models.reduce((rows, model) => {
+        (model.versions || []).forEach(version => {
+            rows.push(Object.assign({}, version, {
+                model_name: model.model_name,
+                model_alias: model.model_alias,
+                model_code: model.model_code,
+                vehicle_category: model.vehicle_category
+            }));
+        });
+        return rows;
+    }, []);
+}
+function regFillSelect(select, values, placeholder) {
+    select.replaceChildren(new Option(placeholder, ''));
+    values.forEach(value => select.add(new Option(value, value)));
+}
+
+function initRegisterModal() {
+    regFillSelect(regEl('regProject'), REGISTER_PROJECTS, '请选择');
+    regFillSelect(regEl('regSource'), REGISTER_ASSET_SOURCES, '请选择');
+    regFillSelect(regEl('regClass'), REGISTER_ASSET_CLASSES, '请选择');
+    regFillSelect(regEl('regEntity'), REGISTER_CONTRACT_ENTITIES, '请选择');
+    regFillSelect(regEl('regAttr'), REGISTER_ASSET_ATTRS, '请选择');
+    const modelNames = Array.from(new Set(registerModelRows().map(row => row.model_name))).sort((a, b) => a.localeCompare(b, 'zh-CN'));
+    regFillSelect(regEl('regModel'), modelNames, '请选择');
+
+    regEl('regModel').addEventListener('change', onRegisterModelChange);
+    regEl('regModelVersion').addEventListener('change', onRegisterVersionChange);
+    regEl('regVin').addEventListener('blur', onRegisterVinBlur);
+    regEl('regVin').addEventListener('input', function () {
+        // 车架号变更后，系统生成的国标车架号同步失效，待失焦时按新 VIN 重新生成
+        if (gbVinAuto) regEl('regGbVin').value = '';
+    });
+    regEl('regGbVin').addEventListener('input', function () { gbVinAuto = false; });
+    regEl('regPlate').addEventListener('blur', function () {
+        this.value = this.value.trim().toUpperCase().replace(/\s+/g, '');
+        clearRegError(this);
+    });
+    regEl('registerForm').addEventListener('input', function (e) {
+        registerDirty = true;
+        clearRegError(e.target);
+    });
+    regEl('registerForm').addEventListener('change', function () { registerDirty = true; });
+    // 遮罩/ESC/× 关闭统一由 Common.closeModal 触发，这里拦截未保存的填写
+    regEl('registerModal').addEventListener('modal:close', onRegisterModalClose);
+    // 兼容旧「单个录入」入口（vehicle-register-add.html 会跳转到 ?action=create）
+    if (new URLSearchParams(window.location.search).get('action') === 'create') openRegisterModal();
+}
+
+function currentRegisterVersion() {
+    const id = regEl('regModelVersion').value;
+    return registerModelRows().find(row => String(row.id) === id) || null;
+}
+function onRegisterModelChange() {
+    const name = regEl('regModel').value;
+    const rows = registerModelRows().filter(row => row.model_name === name);
+    const select = regEl('regModelVersion');
+    if (!rows.length) {
+        select.replaceChildren(new Option('请先选择车型名称', ''));
+        select.disabled = true;
+    } else {
+        const versionCount = rows.reduce((map, row) => { map[row.version] = (map[row.version] || 0) + 1; return map; }, {});
+        select.replaceChildren(new Option('请选择', ''));
+        rows.forEach(row => {
+            const label = versionCount[row.version] > 1 ? `${row.version}（${row.vehicle_model}）` : row.version;
+            select.add(new Option(label, String(row.id)));
+        });
+        select.disabled = false;
+    }
+    regEl('regModelSummary').style.display = 'none';
+    clearRegError(regEl('regModel'));
+    clearRegError(select);
+}
+function onRegisterVersionChange() {
+    const row = currentRegisterVersion();
+    const summary = regEl('regModelSummary');
+    if (!row) { summary.style.display = 'none'; return; }
+    // 按需求仅展示车型编码 / 车辆型号 / 车型别名，完整车型参数在车辆档案中查看
+    regEl('sumModelCode').textContent = row.model_code || '—';
+    regEl('sumVehicleModel').textContent = row.vehicle_model || '—';
+    regEl('sumModelAlias').textContent = row.model_alias || '—';
+    summary.style.display = 'flex';
+    clearRegError(regEl('regModelVersion'));
+}
+function isVinTaken(vin) {
+    const value = String(vin || '').toUpperCase();
+    return mockData.some(item => String(item.vin || '').toUpperCase() === value);
+}
+function isIotTaken(code) {
+    const value = String(code || '');
+    return mockData.some(item => String(item.iot_code || '') === value);
+}
+function generateIotCode() {
+    // 原型口径：沿用现有编号的数值序列自增；正式环境由服务端按编码规则生成
+    const used = new Set(mockData.map(item => String(item.iot_code || '')).filter(Boolean));
+    let max = 0;
+    used.forEach(code => { const num = Number(code); if (Number.isFinite(num) && num > max) max = num; });
+    let next = max + 1;
+    while (used.has(String(next))) next += 1;
+    return String(next);
+}
+function validateRegisterVin() {
+    const input = regEl('regVin');
+    input.value = input.value.trim().toUpperCase().replace(/\s+/g, '');
+    if (!input.value) return false;
+    if (!/^[A-Z0-9]{17}$/.test(input.value)) { setRegError(input, '车架号格式不正确，应为 17 位字母数字'); return false; }
+    if (isVinTaken(input.value)) { setRegError(input, '该车架号已存在'); return false; }
+    clearRegError(input);
+    return true;
+}
+// ===== 国标车架号：由车架号转换生成 =====
+// 原型规则：按 GB 16735 字母—数字对照表将 17 位 VIN 转换为 17 位数字串。
+// 正式转换规则（如国标平台下发的编码规则）确认后，仅需替换本函数。
+const GB_VIN_LETTER_MAP = {
+    A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1,
+    K: 2, L: 3, M: 4, N: 5, P: 7, R: 9, S: 2, T: 3,
+    U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9
+};
+function gbVinFromVin(vin) {
+    return String(vin || '').toUpperCase().replace(/[^A-Z0-9]/g, '').split('').map(ch => {
+        if (/[0-9]/.test(ch)) return ch;
+        return Object.prototype.hasOwnProperty.call(GB_VIN_LETTER_MAP, ch) ? String(GB_VIN_LETTER_MAP[ch]) : '';
+    }).join('');
+}
+function onRegisterVinBlur() {
+    if (!validateRegisterVin()) return;
+    // 车架号合法时自动带出国标车架号；已手工修改过的值不覆盖
+    if (!regEl('regGbVin').value || gbVinAuto) generateGbVin(false);
+}
+function generateGbVin(manual) {
+    const vin = regEl('regVin').value.trim().toUpperCase().replace(/\s+/g, '');
+    if (!/^[A-Z0-9]{17}$/.test(vin)) {
+        if (manual) Common.showToast('请先输入 17 位车架号', 'warning');
+        return;
+    }
+    const value = gbVinFromVin(vin);
+    regEl('regGbVin').value = value;
+    gbVinAuto = true;
+    clearRegError(regEl('regGbVin'));
+    if (manual) Common.showToast('国标车架号已生成', 'success');
+}
+
+function setRegError(el, message) {
+    const row = el.closest('.form-row');
+    if (!row) return;
+    row.classList.add('has-error');
+    const control = el.closest('.control') || row;
+    let error = control.querySelector('.field-error');
+    if (!error) { error = document.createElement('div'); error.className = 'field-error'; control.appendChild(error); }
+    error.textContent = message;
+}
+function clearRegError(el) {
+    const row = el && el.closest ? el.closest('.form-row') : null;
+    if (!row) return;
+    row.classList.remove('has-error');
+    row.querySelectorAll('.field-error').forEach(error => error.remove());
+}
+function clearRegErrors() {
+    document.querySelectorAll('#registerForm .form-row.has-error').forEach(row => row.classList.remove('has-error'));
+    document.querySelectorAll('#registerForm .field-error').forEach(error => error.remove());
+}
+
+function collectRegisterData() {
+    const version = currentRegisterVersion();
+    return {
+        vin: regEl('regVin').value.trim().toUpperCase(),
+        gbt_vin: regEl('regGbVin').value.trim(),
+        plate_no: regEl('regPlate').value.trim().toUpperCase(),
+        iot_code: regEl('regIot').value.trim(),
+        is_test: (document.querySelector('input[name="regTest"]:checked') || {}).value || '',
+        is_network: (document.querySelector('input[name="regNetwork"]:checked') || {}).value || '',
+        model_name: regEl('regModel').value,
+        model_version_id: regEl('regModelVersion').value,
+        model_version: version ? version.version : '',
+        model_code: version ? version.model_code : '',
+        model_alias: version ? version.model_alias : '',
+        vehicle_model: version ? version.vehicle_model : '',
+        model_params: version,
+        city: regEl('regCity').value.trim(),
+        project: regEl('regProject').value,
+        operator: regEl('regOperator').value.trim(),
+        asset_source: regEl('regSource').value,
+        asset_class: regEl('regClass').value,
+        contract_entity: regEl('regEntity').value,
+        fixed_asset_code: regEl('regAssetCode').value.trim(),
+        asset_attr: regEl('regAttr').value
+    };
+}
+
+function registerNowText() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function submitRegister(continueNext) {
+    clearRegErrors();
+    const data = collectRegisterData();
+    let error = null;
+    if (!data.vin) error = { el: regEl('regVin'), message: '请输入车架号' };
+    else if (!/^[A-Z0-9]{17}$/.test(data.vin)) error = { el: regEl('regVin'), message: '车架号格式不正确，应为 17 位字母数字' };
+    else if (isVinTaken(data.vin)) error = { el: regEl('regVin'), message: '该车架号已存在' };
+    else if (data.plate_no && !/^[\u4e00-\u9fa5][A-Z][A-Z0-9]{5,6}$/.test(data.plate_no)) error = { el: regEl('regPlate'), message: '车牌号格式不正确，如 京A12345' };
+    else if (!data.model_name) error = { el: regEl('regModel'), message: '请选择车型名称' };
+    else if (!data.model_version_id) error = { el: regEl('regModelVersion'), message: '请选择车型版本' };
+    else if (data.iot_code && isIotTaken(data.iot_code)) error = { el: regEl('regIot'), message: '该车辆编号已存在' };
+    else if (!data.is_test) error = { el: document.querySelector('input[name="regTest"]'), message: '请选择是否为测试车' };
+    else if (!data.is_network) error = { el: document.querySelector('input[name="regNetwork"]'), message: '请选择是否支持网联' };
+    if (error) {
+        setRegError(error.el, error.message);
+        error.el.focus({ preventScroll: true });
+        error.el.scrollIntoView({ block: 'center' });
+        Common.showToast(error.message, 'error');
+        return;
+    }
+
+    const autoIot = !data.iot_code;
+    if (autoIot) data.iot_code = generateIotCode();
+    const row = {
+        id: mockData.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1,
+        create_type: '单个录入',
+        vin: data.vin,
+        gbt_vin: data.gbt_vin,
+        model_name: data.model_name,
+        model_version: data.model_version,
+        model_alias: data.model_alias,
+        vehicle_model: data.vehicle_model,
+        plate_no: data.plate_no || '—',
+        iot_code: data.iot_code,
+        model_code: data.model_code || '—',
+        asset_attr: data.asset_attr || '—',
+        status: data.project ? '待部署' : '待分配',
+        project: data.project,
+        city: data.city,
+        operator: data.operator,
+        asset_source: data.asset_source,
+        asset_class: data.asset_class,
+        contract_entity: data.contract_entity,
+        fixed_asset_code: data.fixed_asset_code,
+        is_test: data.is_test,
+        is_network: data.is_network,
+        creator: '王强',
+        create_time: registerNowText()
+    };
+
+    mockData.unshift(row);
+    filteredData = filterRows();
+    currentPage = 1;
+    highlightId = row.id;
+    renderTable();
+    window.setTimeout(function () {
+        if (highlightId !== row.id) return;
+        highlightId = null;
+        const tr = document.querySelector('#tableBody tr[data-id="' + row.id + '"]');
+        if (tr) tr.classList.remove('row-new');
+    }, 2400);
+    // 供车辆档案详情页读取，保证「去补充资料」打开的是同一台车（原型数据衔接）
+    try { sessionStorage.setItem('dsh:lastCreatedVehicle', JSON.stringify(Object.assign({}, row, { model_params: data.model_params }))); } catch (e) { /* 忽略存储异常 */ }
+
+    registerDirty = false;
+    if (continueNext) {
+        Common.showToast('已建档，可继续新增', 'success');
+        resetRegisterForm(true);
+        regEl('regVin').focus();
+        return;
+    }
+    registerSuccessId = row.id;
+    showRegisterSuccess(row, data, autoIot);
+}
+
+function showRegisterSuccess(row, data, autoIot) {
+    regEl('registerFormBody').style.display = 'none';
+    regEl('registerFormFooter').style.display = 'none';
+    regEl('registerSuccessBody').style.display = 'block';
+    regEl('registerSuccessFooter').style.display = 'flex';
+    regEl('registerModalTitle').textContent = '建档成功';
+    regEl('successVin').textContent = row.vin;
+    regEl('successMeta').textContent = `${row.model_name} · ${row.model_version}`;
+    regEl('successTip').innerHTML = `车辆编号 <b>${regEscape(row.iot_code)}</b> ${autoIot ? '已由系统自动生成' : '已保存'}。` +
+        '归属、证照、部件、设备等资料可在「车辆档案」中随时补充。';
+    regEl('registerSuccessFooter').querySelector('[data-primary]').focus();
+}
+
+function hideRegisterSuccess() {
+    if (!regEl('registerSuccessBody')) return;
+    regEl('registerSuccessBody').style.display = 'none';
+    regEl('registerSuccessFooter').style.display = 'none';
+    regEl('registerFormBody').style.display = 'block';
+    regEl('registerFormFooter').style.display = 'flex';
+    regEl('registerModalTitle').textContent = '新增车辆';
+    registerSuccessId = null;
+}
+
+function resetRegisterForm(keepBase) {
+    clearRegErrors();
+    regEl('regVin').value = '';
+    regEl('regGbVin').value = '';
+    gbVinAuto = false;
+    regEl('regPlate').value = '';
+    regEl('regIot').value = '';
+    if (!keepBase) {
+        regEl('regModel').value = '';
+        regEl('regModelVersion').replaceChildren(new Option('请先选择车型名称', ''));
+        regEl('regModelVersion').disabled = true;
+        regEl('regModelSummary').style.display = 'none';
+        regEl('regCity').value = '';
+        regEl('regProject').value = '';
+        regEl('regOperator').value = '';
+        regEl('regSource').value = '';
+        regEl('regClass').value = '';
+        regEl('regEntity').value = '';
+        regEl('regAssetCode').value = '';
+        regEl('regAttr').value = '';
+        // 必填项：打开/重置时清空选择，要求用户主动作答
+        document.querySelectorAll('input[name="regTest"], input[name="regNetwork"]').forEach(radio => { radio.checked = false; });
+    }
+    registerDirty = false;
+}
+
+function openRegisterModal() {
+    hideRegisterSuccess();
+    resetRegisterForm(false);
+    Common.openModal('registerModal');
+    window.setTimeout(function () { regEl('regVin').focus(); }, 30);
+}
+
+function requestCloseRegister() {
+    const successVisible = regEl('registerSuccessBody').style.display !== 'none';
+    if (successVisible || !registerDirty) { closeRegisterModal(); return; }
+    Common.confirm({
+        title: '放弃填写？',
+        content: '已填写的内容将不会保存，确定关闭吗？',
+        okText: '确定关闭',
+        danger: true,
+        onOk: closeRegisterModal
+    });
+}
+function closeRegisterModal() {
+    registerDiscarding = true;
+    Common.closeModal('registerModal');
+}
+function onRegisterModalClose() {
+    // 遮罩/ESC 关闭时若存在未保存内容，先确认；确认后重新关闭并清理
+    if (!registerDiscarding && registerDirty) {
+        Common.openModal('registerModal');
+        Common.confirm({
+            title: '放弃填写？',
+            content: '已填写的内容将不会保存，确定关闭吗？',
+            okText: '确定关闭',
+            danger: true,
+            onOk: closeRegisterModal
+        });
+        return;
+    }
+    registerDiscarding = false;
+    hideRegisterSuccess();
+    resetRegisterForm(false);
+}
+function registerAgain() {
+    hideRegisterSuccess();
+    resetRegisterForm(true);
+    regEl('regVin').focus();
+}
+function goRegisterArchive() {
+    if (!registerSuccessId) { closeRegisterModal(); return; }
+    window.location.href = `../vehicle-asset/vehicle-asset-detail.html?id=${registerSuccessId}&tab=archive`;
+}
+
+document.addEventListener('DOMContentLoaded', initRegisterModal);
 
 </script>
 
@@ -429,6 +890,143 @@ function doExport() {
         <div class="modal-footer">
             <button class="btn" type="button" onclick="closeBatchImport()">取消</button>
             <button class="btn btn-primary" type="button" onclick="confirmImport()">确认</button>
+        </div>
+    </div>
+</div>
+
+<!-- 单个录入弹窗：平铺「车辆信息 / 车型信息 / 归属信息」三组，其余档案资料在车辆档案中补充 -->
+<div class="modal-overlay" id="registerModal">
+    <div class="modal-box register-modal">
+        <div class="modal-header">
+            <h3 id="registerModalTitle">新增车辆</h3>
+            <button class="modal-close" type="button" onclick="requestCloseRegister()">×</button>
+        </div>
+
+        <div class="modal-body" id="registerFormBody">
+            <form id="registerForm" autocomplete="off" novalidate onsubmit="return false">
+                <section class="register-section">
+                    <div class="register-section-title">车辆信息</div>
+                    <div class="form-grid register-grid">
+                        <div class="form-row">
+                            <label for="regVin"><span class="required">*</span>车架号</label>
+                            <div class="control">
+                                <input type="text" id="regVin" maxlength="17" placeholder="请输入 17 位车架号" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regGbVin">国标车架号</label>
+                            <div class="control">
+                                <div class="input-action">
+                                    <input type="text" id="regGbVin" maxlength="17" placeholder="输入车架号后生成" autocomplete="off" title="按 GB 16735 字母—数字对照由车架号转换生成，可手工修改">
+                                    <button class="input-action-btn" type="button" onclick="generateGbVin(true)">生成</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regPlate">车牌号</label>
+                            <div class="control"><input type="text" id="regPlate" maxlength="8" placeholder="如 京A12345" autocomplete="off"></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regIot"><span class="required">*</span>车辆编号</label>
+                            <div class="control">
+                                <input type="text" id="regIot" maxlength="20" placeholder="留空由系统自动生成编号" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label><span class="required">*</span>是否为测试车</label>
+                            <div class="control"><div class="radio-group">
+                                <label><input type="radio" name="regTest" value="否"> 否</label>
+                                <label><input type="radio" name="regTest" value="是"> 是</label>
+                            </div></div>
+                        </div>
+                        <div class="form-row">
+                            <label><span class="required">*</span>是否支持网联</label>
+                            <div class="control"><div class="radio-group">
+                                <label><input type="radio" name="regNetwork" value="否"> 否</label>
+                                <label><input type="radio" name="regNetwork" value="是"> 是</label>
+                            </div></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="register-section">
+                    <div class="register-section-title">车型信息</div>
+                    <div class="form-grid register-grid">
+                        <div class="form-row">
+                            <label for="regModel"><span class="required">*</span>车型名称</label>
+                            <div class="control"><select id="regModel"><option value="">请选择</option></select></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regModelVersion"><span class="required">*</span>车型版本</label>
+                            <div class="control"><select id="regModelVersion" disabled><option value="">请先选择车型名称</option></select></div>
+                        </div>
+                        <div class="register-model-summary" id="regModelSummary" style="display:none">
+                            <span class="sum-item"><span class="sum-label">车型编码</span><span class="sum-value" id="sumModelCode">—</span></span>
+                            <span class="sum-item"><span class="sum-label">车辆型号</span><span class="sum-value" id="sumVehicleModel">—</span></span>
+                            <span class="sum-item"><span class="sum-label">车型别名</span><span class="sum-value" id="sumModelAlias">—</span></span>
+                            <span class="sum-more">其余车型参数在「车辆档案」中查看</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="register-section">
+                    <div class="register-section-title">归属信息</div>
+                    <div class="form-grid register-grid">
+                        <div class="form-row">
+                            <label for="regCity">所在城市</label>
+                            <div class="control"><input type="text" id="regCity" placeholder="请输入所在城市" autocomplete="off"></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regProject">归属项目</label>
+                            <div class="control"><select id="regProject"><option value="">请选择</option></select></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regOperator">运营负责人</label>
+                            <div class="control"><input type="text" id="regOperator" placeholder="请输入运营负责人" autocomplete="off"></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regSource">资产来源</label>
+                            <div class="control"><select id="regSource"><option value="">请选择</option></select></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regClass">资产分类</label>
+                            <div class="control"><select id="regClass"><option value="">请选择</option></select></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regEntity">合同主体</label>
+                            <div class="control"><select id="regEntity"><option value="">请选择</option></select></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regAssetCode">固定资产编码</label>
+                            <div class="control"><input type="text" id="regAssetCode" placeholder="请输入固定资产编码" autocomplete="off"></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regAttr">资产属性</label>
+                            <div class="control"><select id="regAttr"><option value="">请选择</option></select></div>
+                        </div>
+                    </div>
+                </section>
+            </form>
+        </div>
+
+        <div class="modal-footer" id="registerFormFooter">
+            <button class="btn" type="button" onclick="requestCloseRegister()">取消</button>
+            <div class="register-footer-right">
+                <button class="btn" type="button" onclick="submitRegister(true)">建档并继续新增</button>
+                <button class="btn btn-primary" type="button" onclick="submitRegister(false)">建档</button>
+            </div>
+        </div>
+
+        <div class="modal-body register-success" id="registerSuccessBody" style="display:none">
+            <div class="register-success-icon">✓</div>
+            <div class="register-success-title">建档成功</div>
+            <div class="register-success-vin" id="successVin"></div>
+            <div class="register-success-meta" id="successMeta"></div>
+            <div class="register-success-tip" id="successTip"></div>
+        </div>
+        <div class="modal-footer" id="registerSuccessFooter" style="display:none; justify-content:flex-end">
+            <button class="btn" type="button" onclick="registerAgain()">再建一台</button>
+            <button class="btn btn-primary" type="button" data-primary onclick="goRegisterArchive()">去补充资料</button>
         </div>
     </div>
 </div>

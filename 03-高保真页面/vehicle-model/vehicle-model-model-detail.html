@@ -6,6 +6,7 @@
     <title>车型详情</title>
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/form.css">
+    <link rel="stylesheet" href="../components/search-select.css">
     <style>
         .info-section { margin-bottom: 28px; }
         .section-title { font-size: 20px; font-weight: 600; line-height: 30px; color: var(--text-primary); padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 20px; display:flex; align-items:center; gap:8px; }
@@ -23,6 +24,9 @@
         .edit-mode { display:none; }
         .edit-mode.show { display:block; }
         .view-mode.hide { display:none; }
+        /* ===== 编辑态底部操作栏：布局复用 common.css .edit-footer-bar，此处仅控制显隐 ===== */
+        .edit-footer-bar { display:none; }
+        .edit-footer-bar.show { display:flex; }
         .danger-link { color:var(--error); cursor:pointer; }
         /* ===== 变更日志（车型级）：沿用版本详情页列口径，只读、倒序、不提供导出 ===== */
         .table-wrapper thead th.col-center { text-align:center; }
@@ -54,15 +58,38 @@
         </div>
     </div>
     <div id="editMode" class="edit-mode"><form id="modelForm" onsubmit="return false"><div class="info-section"><div class="section-title">编辑车型信息</div><div class="form-grid">
-        <div class="form-row"><label>车型来源</label><div class="control"><input type="text" id="e_source" readonly></div></div><div class="form-row"><label><span class="required">*</span>车型名称（中）</label><div class="control"><input type="text" id="e_name" placeholder="请输入车型名称，全局唯一"></div></div><div class="form-row"><label>车型名称（英）</label><div class="control"><input type="text" id="e_name_en" placeholder="请输入英文名称"></div></div><div class="form-row"><label><span class="required">*</span>车型别名</label><div class="control"><select id="e_alias"><option value="">请选择</option><option>扫路车</option><option>运输车</option><option>小型清洗机</option><option>小型扫路机</option><option>皮卡</option></select></div></div><div class="form-row"><label><span class="required">*</span>用途分类</label><div class="control"><select id="e_category"><option value="">请选择</option><option>作业机动车</option><option>非机动车</option><option>乘用车</option><option>其他</option></select></div></div><div class="form-row"><label>车型编码</label><div class="control"><input type="text" id="e_code" placeholder="请输入车型编码，全局唯一"></div></div><div class="form-row"><label>编码头</label><div class="control"><input type="text" id="e_header" readonly></div></div>
+        <div class="form-row"><label>车型来源</label><div class="control"><input type="text" id="e_source" readonly></div></div><div class="form-row"><label><span class="required">*</span>车型名称（中）</label><div class="control"><input type="text" id="e_name" placeholder="请输入车型名称，全局唯一"></div></div><div class="form-row"><label>车型名称（英）</label><div class="control"><input type="text" id="e_name_en" placeholder="请输入英文名称"></div></div><div class="form-row"><label><span class="required">*</span>车型别名</label><div class="control"><div id="ss_edit_alias"></div></div></div><div class="form-row"><label><span class="required">*</span>用途分类</label><div class="control"><select id="e_category"><option value="">请选择</option><option>作业机动车</option><option>非机动车</option><option>乘用车</option><option>其他</option></select></div></div><div class="form-row"><label>车型编码</label><div class="control"><input type="text" id="e_code" placeholder="请输入车型编码，全局唯一"></div></div><div class="form-row"><label>编码头</label><div class="control"><input type="text" id="e_header" readonly></div></div>
     </div></div></form></div>
 </div></div></div><div class="edit-footer-bar" id="editFooter"><button class="btn" onclick="cancelEdit()">取消</button><button class="btn btn-primary" onclick="saveModel()">确定</button></div></div>
-<script src="../components/common.js"></script><script src="../components/vehicle-model-store.js"></script>
+<script src="../components/common.js"></script><script src="../components/vehicle-model-store.js"></script><script src="../components/search-select.js"></script>
 <script>
 const params=new URLSearchParams(location.search), modelId=Number(params.get('modelId'))||1;
 Common.initLayout({basePath:'../',sidebarId:'sidebar',activeMenuId:'vehicle-model',headerId:'header',headerOptions:{showProject:false}});
 const seed=[{id:1,model_name:'麒麟清扫车',model_name_en:'Kirin Sweeper',model_alias:'扫路车',model_code:'QL-QJ-001',model_source:'自研',header_code:'5100',vehicle_category:'作业机动车',versions:[{id:101,version:'V1.0',vehicle_model:'C_UN_V0.6',manufacturer:'麒麟智能汽车',creator:'王强',create_time:'2025-03-15 10:30:00',updater:'王强',update_time:'2025-03-15 10:30:00'}]},{id:2,model_name:'爱瑞特纯电动高压冲洗车',model_name_en:'Airit Electric High Pressure Washer',model_alias:'小型清洗机',model_code:'ART-GY-001',model_source:'非自研',header_code:'5100',vehicle_category:'作业机动车',versions:[]}];
 ModelStore.init(seed); let model=ModelStore.getModel(modelId); if(!model){model=ModelStore.getModel(1);}
+// ===== 车型别名：可搜索 + 可新增（PRD 3.7.3 / 4.7）=====
+// 存量车型的历史别名保留为候选；新增值在保存成功后才写入字典，取消/校验失败不落库。
+const pendingAlias=new Set();
+const currentUser=Common.getCurrentUser();
+const canCreateAlias=currentUser.name==='管理员'||currentUser.name==='项目经理';
+function editAliasItems(){
+    const list=ModelStore.aliasOptions().map(value=>({value,label:value}));
+    const current=model&&model.model_alias?String(model.model_alias).trim():'';
+    if(current&&!list.some(item=>item.value.toLowerCase()===current.toLowerCase()))list.unshift({value:current,label:current});
+    pendingAlias.forEach(value=>{if(!list.some(item=>item.value.toLowerCase()===value.toLowerCase()))list.push({value,label:value});});
+    return list;
+}
+const aliasSelect=SearchSelect.init({
+    container:'#ss_edit_alias',
+    placeholder:canCreateAlias?'输入或选择车型别名，可新增':'请选择车型别名',
+    allowCreate:canCreateAlias,
+    items:editAliasItems,
+    getValue:item=>item.value,
+    getLabel:item=>item.label,
+    createText:value=>'＋ 新增车型别名「'+value+'」',
+    createValidator:value=>{const check=ModelStore.validateAlias(value);return check.ok?null:check.error;},
+    onCreate:value=>{const check=ModelStore.validateAlias(value);if(!check.ok)return null;pendingAlias.add(check.value);return{value:check.value,label:check.value};}
+});
 // 引用校验数据源：统一走 ModelStore.referencedVehicleCount(modelName, version)（PRD 3.6.2 / 4.3）
 // 版本删除阻断时跳转车辆资产列表并按车型名称 + 车型版本自动筛选（PRD 3.6.5）
 function referencedVehiclesUrl(modelName,version){return '../vehicle-asset/vehicle-asset-list.html?modelName='+encodeURIComponent(modelName||'')+'&modelVersion='+encodeURIComponent(version||'');}
@@ -73,9 +100,9 @@ function render(){text('v_source',model.model_source);text('v_name',model.model_
 const MODEL_FIELD_LABELS={model_name:'车型名称（中）',model_name_en:'车型名称（英）',model_alias:'车型别名',vehicle_category:'用途分类',model_code:'车型编码'};
 // 渲染车型级变更日志：仅本车型、只读、按操作时间倒序（PRD 4.6；版本级记录在版本详情页查看）
 function renderLogs(){const tbody=document.getElementById('modelLogTableBody');const logs=ModelStore.logs({modelId:model.id,scope:'model'});tbody.innerHTML=logs.length?logs.map(log=>`<tr><td class="col-left ellipsis" title="${log.targetName||''}" style="max-width:180px">${log.targetName||'—'}</td><td class="col-center"><span class="tag tag-blue">${log.type}</span></td><td class="col-left ellipsis" title="${log.field||''}" style="max-width:130px">${log.field||'—'}</td><td class="col-left">${log.before||'—'}</td><td class="col-left">${log.after||'—'}</td><td class="col-left">${log.operator||'—'}</td><td class="col-center">${log.time||'—'}</td><td class="col-left">${log.source||'—'}</td></tr>`).join(''):`<tr><td colspan="8" class="col-center" style="color:var(--text-secondary)">暂无变更记录</td></tr>`;}
-function enterEdit(){document.getElementById('viewMode').classList.add('hide');document.getElementById('editMode').classList.add('show');document.getElementById('editFooter').classList.add('show');document.getElementById('contentArea').classList.add('has-footer');document.getElementById('editBtn').style.display='none';document.getElementById('e_source').value=model.model_source;document.getElementById('e_name').value=model.model_name;document.getElementById('e_name_en').value=model.model_name_en||'';document.getElementById('e_alias').value=model.model_alias;document.getElementById('e_category').value=model.vehicle_category;document.getElementById('e_code').value=model.model_code||'';document.getElementById('e_header').value=model.header_code||'';}
-function cancelEdit(){document.getElementById('viewMode').classList.remove('hide');document.getElementById('editMode').classList.remove('show');document.getElementById('editFooter').classList.remove('show');document.getElementById('contentArea').classList.remove('has-footer');document.getElementById('editBtn').style.display='';}
-function saveModel(){const name=document.getElementById('e_name').value.trim(), alias=document.getElementById('e_alias').value, category=document.getElementById('e_category').value, code=document.getElementById('e_code').value.trim();if(!name||!alias||!category){Common.showToast('请完善车型必填项','warning');return;}const all=ModelStore.all();if(all.some(item=>item.id!==model.id&&item.model_name===name)){Common.showToast('车型名称（中）已存在','error');return;}if(code&&all.some(item=>item.id!==model.id&&item.model_code===code)){Common.showToast('车型编码已存在','error');return;}const before={model_name:model.model_name||'',model_name_en:model.model_name_en||'',model_alias:model.model_alias||'',vehicle_category:model.vehicle_category||'',model_code:model.model_code||''};model.model_name=name;model.model_name_en=document.getElementById('e_name_en').value.trim();model.model_alias=alias;model.vehicle_category=category;model.model_code=code;model.updater='当前用户';model.update_time=new Date().toISOString().slice(0,19).replace('T',' ');ModelStore.updateModel(model);ModelStore.appendChanges({scope:'model',modelId:model.id,targetId:model.id,targetName:model.model_name,labels:MODEL_FIELD_LABELS,before,after:{model_name:model.model_name||'',model_name_en:model.model_name_en||'',model_alias:model.model_alias||'',vehicle_category:model.vehicle_category||'',model_code:model.model_code||''},operator:'当前用户',source:'Web端'});render();renderLogs();cancelEdit();Common.showToast('车型信息保存成功','success');}
+function enterEdit(){pendingAlias.clear();document.getElementById('viewMode').classList.add('hide');document.getElementById('editMode').classList.add('show');document.getElementById('editFooter').classList.add('show');document.getElementById('contentArea').classList.add('has-footer');document.getElementById('editBtn').style.display='none';document.getElementById('e_source').value=model.model_source;document.getElementById('e_name').value=model.model_name;document.getElementById('e_name_en').value=model.model_name_en||'';aliasSelect.setValue(model.model_alias);document.getElementById('e_category').value=model.vehicle_category;document.getElementById('e_code').value=model.model_code||'';document.getElementById('e_header').value=model.header_code||'';}
+function cancelEdit(){pendingAlias.clear();document.getElementById('viewMode').classList.remove('hide');document.getElementById('editMode').classList.remove('show');document.getElementById('editFooter').classList.remove('show');document.getElementById('contentArea').classList.remove('has-footer');document.getElementById('editBtn').style.display='';}
+function saveModel(){const name=document.getElementById('e_name').value.trim(), alias=aliasSelect.getValue()||'', category=document.getElementById('e_category').value, code=document.getElementById('e_code').value.trim();if(!name||!alias||!category){Common.showToast('请完善车型必填项','warning');return;}const all=ModelStore.all();if(all.some(item=>item.id!==model.id&&item.model_name===name)){Common.showToast('车型名称（中）已存在','error');return;}if(code&&all.some(item=>item.id!==model.id&&item.model_code===code)){Common.showToast('车型编码已存在','error');return;}const before={model_name:model.model_name||'',model_name_en:model.model_name_en||'',model_alias:model.model_alias||'',vehicle_category:model.vehicle_category||'',model_code:model.model_code||''};model.model_name=name;model.model_name_en=document.getElementById('e_name_en').value.trim();model.model_alias=alias;model.vehicle_category=category;model.model_code=code;model.updater='当前用户';model.update_time=new Date().toISOString().slice(0,19).replace('T',' ');ModelStore.updateModel(model);if(pendingAlias.has(model.model_alias))ModelStore.addAlias(model.model_alias);ModelStore.appendChanges({scope:'model',modelId:model.id,targetId:model.id,targetName:model.model_name,labels:MODEL_FIELD_LABELS,before,after:{model_name:model.model_name||'',model_name_en:model.model_name_en||'',model_alias:model.model_alias||'',vehicle_category:model.vehicle_category||'',model_code:model.model_code||''},operator:'当前用户',source:'Web端'});render();renderLogs();cancelEdit();Common.showToast('车型信息保存成功','success');}
 function newVersion(){location.href='./vehicle-model-new-version.html?modelId='+model.id;}
 function deleteVersion(id){const v=(model.versions||[]).find(item=>Number(item.id)===Number(id));if(!v)return;const refCount=ModelStore.referencedVehicleCount(model.model_name,v.version);if(refCount>0){Common.confirm({title:'无法删除',content:'该车型版本已被 '+refCount+' 台车辆引用，不可删除。请先在车辆资产中解除相关车辆的车型引用后再删除。',okText:'我知道了',cancelText:'查看车辆',onOk:()=>{},onCancel:()=>gotoReferencedVehicles(model.model_name,v.version)});return;}Common.confirm({title:'删除版本确认',content:'确定删除「'+model.model_name+' '+v.version+'」吗？删除后不可恢复。',danger:true,onOk:()=>{ModelStore.deleteVersion(model.id,id);model=ModelStore.getModel(model.id);render();Common.showToast('版本删除成功','success');}});}
 function goBack(){location.href='./vehicle-model-list.html';}

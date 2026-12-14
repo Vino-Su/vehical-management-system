@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>车辆故障信息 - 运行监管</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/fixed-table.css">
     <!--
@@ -34,6 +35,134 @@
         .empty-mark::before { content: ""; position: absolute; left: 9px; right: 9px; top: 12px; height: 1px; background: #d9d9d9; box-shadow: 0 7px 0 #e5e5e5; }
         .empty-text { font-size: 14px; }
         input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+        .fault-view-switch {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: #fafafa;
+        }
+        .fault-view-switch button {
+            height: 28px;
+            padding: 0 12px;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .fault-view-switch button:hover { color: var(--primary); }
+        .fault-view-switch button.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+        }
+        .fault-merge-hint {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            padding: 0 12px;
+            margin-bottom: 16px;
+            border: 1px solid #bae0ff;
+            border-radius: var(--radius);
+            background: #f0f8ff;
+            color: #3c6380;
+            font-size: 12px;
+        }
+        .fault-merge-hint strong { color: #1677ff; font-weight: 600; }
+        .fault-merge-hint .hint-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #1677ff;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .fault-cell-stack { display: inline-flex; align-items: center; gap: 6px; }
+        .fault-count-link { padding: 0; border: 0; background: transparent; color: var(--primary); cursor: pointer; font-size: 13px; }
+        .fault-count-link:hover { color: var(--primary-hover); text-decoration: underline; }
+        .fault-ongoing { color: #fa8c16; }
+        .fault-detail-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 20px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: #fafafa;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+        .fault-detail-summary strong { color: var(--text-primary); font-weight: 600; }
+        .fault-detail-table { width: 100%; table-layout: fixed; }
+        .fault-detail-table th, .fault-detail-table td { text-align: center; }
+        .fault-detail-table td { font-variant-numeric: tabular-nums; }
+        .fault-detail-modal { width: 800px; }
+
+        /* ========== 列设置 ==========
+           入口位于操作栏最右侧，浮层沿用车辆资产台账的列设置样式 */
+        .col-setting-wrap {
+            position: relative; display: inline-block;
+            margin-left: auto;
+        }
+        .col-setting-trigger { width: 32px; padding: 0; }
+        .col-setting-panel {
+            display: none; position: absolute; right: 0; top: 40px; z-index: 100;
+            width: 300px; background: var(--bg-container);
+            border: 1px solid var(--border-color); border-radius: var(--radius);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
+            flex-direction: column;
+        }
+        .col-setting-panel.show { display: flex; }
+        .col-setting-title {
+            padding: 12px 16px; font-size: 14px; font-weight: 600;
+            color: var(--text-primary); border-bottom: 1px solid var(--border-color);
+        }
+        .col-setting-hint {
+            padding: 8px 16px 0; font-size: 12px; color: var(--text-secondary);
+        }
+        .col-setting-list {
+            padding: 8px; max-height: 320px; overflow-y: auto;
+        }
+        .col-setting-item {
+            display: flex; align-items: center; gap: 8px;
+            min-height: 32px; padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 13px; color: var(--text-primary);
+            user-select: none;
+        }
+        .col-setting-item[draggable="true"] { cursor: grab; }
+        .col-setting-item[draggable="true"]:hover { background: var(--bg-hover); }
+        .col-setting-item[draggable="true"]:active { cursor: grabbing; }
+        .col-setting-item.is-dragging { opacity: .5; background: var(--primary-bg); }
+        .col-drag-handle {
+            width: 14px; flex-shrink: 0; color: var(--text-disabled);
+            font-size: 16px; line-height: 1; text-align: center; cursor: inherit;
+        }
+        .col-setting-lock {
+            width: 14px; flex-shrink: 0; font-size: 12px; line-height: 1;
+            text-align: center; color: var(--text-disabled);
+        }
+        .col-setting-name {
+            flex: 1; min-width: 0; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap;
+        }
+        .col-setting-item.is-locked { color: var(--text-secondary); }
+        .col-setting-item.is-locked input[type="checkbox"] { cursor: not-allowed; }
+        .col-setting-actions {
+            display: flex; justify-content: flex-end; gap: 8px;
+            padding: 10px 16px; border-top: 1px solid var(--border-color);
+        }
+
         @media (max-width: 1500px) {
             .filter-control { width: 156px; }
             .filter-control--wide { width: 184px; }
@@ -59,8 +188,8 @@
                             <input class="ant-input filter-control" id="filterPlate" type="text" placeholder="请输入车牌号">
                         </div>
                         <div class="filter-item">
-                            <label for="filterIot">网联编号</label>
-                            <input class="ant-input filter-control" id="filterIot" type="text" placeholder="请输入网联编号">
+                            <label for="filterIot">车辆编号</label>
+                            <input class="ant-input filter-control" id="filterIot" type="text" placeholder="请输入车辆编号">
                         </div>
                         <div class="filter-actions">
                             <button class="btn btn-primary" type="button" onclick="searchFaults()">查询</button>
@@ -78,6 +207,14 @@
                                 <option value="">全部车型</option>
                                 <option>独角兽</option><option>麒麟-扫车</option><option>麒麟-洒水车</option>
                                 <option>浩克-扫车</option><option>浩克-洒水车</option><option>麒麟-R3S</option>
+                            </select>
+                        </div>
+                        <div class="filter-item">
+                            <label for="filterDomain">所属系统</label>
+                            <select class="ant-input filter-control" id="filterDomain">
+                                <option value="">全部</option>
+                                <option>底盘</option>
+                                <option>上装</option>
                             </select>
                         </div>
                         <div class="filter-item">
@@ -117,28 +254,35 @@
                     </div>
                 </div>
 
-                <div class="table-toolbar">
-                    <button class="btn" type="button" onclick="exportFaults()" title="导出车辆故障信息">导出</button>
+                <div class="fault-merge-hint" id="faultMergeHint" role="status">
+                    <span class="hint-icon" aria-hidden="true">i</span>
+                    <span><strong>连续故障合并</strong>：同一车架号、所属系统、故障系统和故障码持续上报时合并为一条事件，直至不再传输该故障信息；结束时间取事件内最后一次上报时间。</span>
                 </div>
 
-                <div class="table-wrapper fixed-table" id="faultTableWrapper" data-fixed-first="2" data-fixed-start="0" data-fixed-min-width="1616px" role="region" aria-label="故障上报记录，可横向滚动" tabindex="0">
+                <div class="table-toolbar">
+                    <button class="btn" type="button" onclick="exportFaults()" title="导出车辆故障信息">导出</button>
+                    <div class="fault-view-switch" role="group" aria-label="故障列表视图">
+                        <button type="button" id="mergedViewBtn" class="active" aria-pressed="true" onclick="setFaultViewMode('merged')">连续故障</button>
+                        <button type="button" id="rawViewBtn" aria-pressed="false" onclick="setFaultViewMode('raw')">原始上报</button>
+                    </div>
+                    <div class="col-setting-wrap">
+                        <button class="btn col-setting-trigger" id="btnColSetting" type="button" title="列设置" aria-label="列设置" aria-haspopup="dialog" aria-expanded="false" onclick="toggleFaultColSetting(event)"><span class="btn-icon" aria-hidden="true">⚙</span></button>
+                        <div class="col-setting-panel" id="faultColSettingPanel" role="dialog" aria-label="列设置">
+                            <div class="col-setting-title">列设置</div>
+                            <div class="col-setting-hint">拖拽调整顺序，勾选控制显示</div>
+                            <div class="col-setting-list" id="faultColSettingList"></div>
+                            <div class="col-setting-actions">
+                                <button class="btn btn-sm" type="button" onclick="resetFaultColSetting()">恢复默认</button>
+                                <button class="btn btn-primary btn-sm" type="button" onclick="applyFaultColSetting()">确定</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-wrapper fixed-table" id="faultTableWrapper" data-fixed-first="1" data-fixed-start="1" data-fixed-min-width="1616px" role="region" aria-label="故障上报记录，可横向滚动" tabindex="0">
                     <table class="fault-table" id="faultTable">
-                        <thead>
-                            <tr>
-                                <th scope="col" style="width:56px"><input id="checkAll" type="checkbox" aria-label="全选当前页" onchange="toggleCurrentPage(this)"></th>
-                                <th scope="col" data-field="vin" data-cell-class="ellipsis" style="width:176px">车架号</th>
-                                <th scope="col" data-field="iot" data-cell-class="num" style="width:96px">网联编号</th>
-                                <th scope="col" data-field="project" data-cell-class="ellipsis" style="width:132px">所属项目</th>
-                                <th scope="col" data-field="model" data-cell-class="ellipsis" style="width:128px">车型</th>
-                                <th scope="col" data-field="code" data-cell-class="fault-code ellipsis" style="width:112px">故障码</th>
-                                <th scope="col" data-field="faultPart" data-cell-class="ellipsis" style="width:112px">故障部件</th>
-                                <th scope="col" data-field="faultName" data-cell-class="ellipsis" style="width:216px">故障名称</th>
-                                <th scope="col" data-field="faultLevel" data-cell-class="num" style="width:96px">故障等级</th>
-                                <th scope="col" data-field="recoveryCondition" data-cell-class="ellipsis" style="width:140px">恢复条件</th>
-                                <th scope="col" data-field="reportTime" data-cell-class="num" style="width:176px">故障上报时间</th>
-                                <th scope="col" data-field="receiveTime" data-cell-class="num" style="width:176px">平台接收时间</th>
-                            </tr>
-                        </thead>
+                        <!-- 表头由列配置动态渲染（renderFaultTableHead），支持列设置 -->
+                        <thead><tr></tr></thead>
                         <tbody id="faultTableBody"></tbody>
                     </table>
                 </div>
@@ -152,6 +296,27 @@
                 </div>
             </section>
         </main>
+    </div>
+</div>
+
+<div class="modal-overlay" id="faultDetailModal" role="dialog" aria-modal="true" aria-labelledby="faultDetailTitle">
+    <div class="modal-box modal-box--lg fault-detail-modal" role="document">
+        <div class="modal-header">
+            <h3 id="faultDetailTitle">连续故障上报明细</h3>
+            <button class="modal-close" id="faultDetailClose" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="fault-detail-summary" id="faultDetailSummary"></div>
+            <div class="table-wrapper" role="region" aria-label="连续故障上报明细，可横向滚动" tabindex="0">
+                <table class="fault-detail-table">
+                    <thead><tr><th style="width:72px">序号</th><th style="width:190px">故障上报时间</th><th style="width:190px">平台接收时间</th><th>故障码</th></tr></thead>
+                    <tbody id="faultDetailBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="modal-footer modal-footer--right">
+            <button class="btn" id="faultDetailDone" type="button">关闭</button>
+        </div>
     </div>
 </div>
 
@@ -170,6 +335,11 @@ Common.initLayout({
 });
 
 // 交互演示数据。车牌号与故障系统仍用于查询。
+// 所属系统（底盘/上装）由车端上报字段确定；原型按故障系统字典映射填充，缺失时展示“—”，不根据故障码前缀推断。
+const FAULT_SYSTEM_DOMAIN = {
+    '整车': '底盘', '驱动系统': '底盘', '电池系统': '底盘', '制动系统': '底盘', '转向系统': '底盘',
+    '上装系统': '上装', '扫盘系统': '上装', '滚扫电机': '上装', '风机电机': '上装'
+};
 const faultVehicles = [
     { vin: 'LSVAU2A39EN000001', plate: '京ADG090', iot: '14156', project: '鸠江项目', model: '麒麟-扫车' },
     { vin: 'LSVAU2A39EN000002', plate: '浙JAR6538', iot: '11527', project: '椒北街道', model: '独角兽' },
@@ -208,20 +378,158 @@ const faultRecords = [
     { id: 24, vehicle: 3, system: '风机电机', code: 'FAN-0004', faultPart: '风机电机', faultName: '风机电机过温', vehicleLevel: null, bodyLevel: 1, reportTime: '2026-09-09 09:27:34', receiveTime: '2026-09-09 09:27:37' },
     { id: 25, vehicle: 4, system: '整车', code: 'VCU-0099', vehicleLevel: null, bodyLevel: null, reportTime: null, receiveTime: '2026-09-09 08:15:21' }
 ].map(function (item) {
-    return Object.assign({}, faultVehicles[item.vehicle], item);
+    return Object.assign({}, faultVehicles[item.vehicle], item, { systemDomain: FAULT_SYSTEM_DOMAIN[item.system] || null });
 }).sort(function (a, b) {
     return (b.reportTime || '').localeCompare(a.reportTime || '') || (b.receiveTime || '').localeCompare(a.receiveTime || '') || b.id - a.id;
 });
 
-const faultColumns = Array.from(document.querySelectorAll('#faultTable th[data-field]'), function (header) {
-    return { key: header.dataset.field, label: header.textContent.trim(), cellClass: header.dataset.cellClass };
+// 连续故障合并规则：同一车架号、所属系统、故障系统、故障码持续上报时归并为同一事件。
+// 所属系统用于区分同一故障码在底盘与上装下的不同定义，避免跨系统错误合并。
+// 当前上报协议没有独立的恢复时间字段，因此结束时间取该事件最后一次上报时间。
+
+function parseFaultTime(value) {
+    if (!value) return NaN;
+    const time = new Date(String(value).replace(' ', 'T')).getTime();
+    return Number.isNaN(time) ? NaN : time;
+}
+
+function formatFaultDuration(durationMs) {
+    if (!Number.isFinite(durationMs) || durationMs <= 0) return '0秒';
+    const totalSeconds = Math.floor(durationMs / 1000);
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const parts = [];
+    if (days) parts.push(days + '天');
+    if (hours) parts.push(hours + '小时');
+    if (minutes) parts.push(minutes + '分');
+    if (seconds || !parts.length) parts.push(seconds + '秒');
+    return parts.join('');
+}
+
+function getFaultEventKey(record) {
+    if (!record.code || !record.reportTime) return 'standalone::' + record.id;
+    return [record.vin, record.systemDomain || '', record.system, String(record.code).toUpperCase()].join('::');
+}
+
+function getFaultEventId(firstRecord) {
+    return 'FE-' + String(firstRecord.vin || 'UNKNOWN').slice(-6).toUpperCase() + '-' + String(firstRecord.id).padStart(6, '0');
+}
+
+function buildMergedFaultEvents(records, eventIdByKey) {
+    const groups = new Map();
+    records.forEach(function (record) {
+        const key = getFaultEventKey(record);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(record);
+    });
+
+    groups.forEach(function (group) {
+        group.sort(function (a, b) {
+            return parseFaultTime(a.reportTime) - parseFaultTime(b.reportTime) || a.id - b.id;
+        });
+    });
+
+    return Array.from(groups.entries()).map(function (entry, index) {
+        const key = entry[0];
+        const detailRecords = entry[1];
+        detailRecords.sort(function (a, b) {
+            return parseFaultTime(a.reportTime) - parseFaultTime(b.reportTime) || a.id - b.id;
+        });
+        const first = detailRecords[0];
+        const last = detailRecords[detailRecords.length - 1];
+        const start = parseFaultTime(first.reportTime);
+        const end = parseFaultTime(last.reportTime);
+        const eventId = eventIdByKey && eventIdByKey.get(key) ? eventIdByKey.get(key) : getFaultEventId(first);
+        detailRecords.forEach(function (record) {
+            record.relatedEventId = eventId;
+        });
+        return Object.assign({}, first, {
+            id: 'event-' + (first.id || index),
+            eventId: eventId,
+            detailRecords: detailRecords,
+            startTime: first.reportTime,
+            duration: Number.isFinite(start) && Number.isFinite(end) ? formatFaultDuration(end - start) : '—',
+            endTime: last.reportTime,
+            reportCount: detailRecords.length,
+            latestReceiveTime: last.receiveTime || null
+        });
+    }).sort(function (a, b) {
+        return (b.startTime || '').localeCompare(a.startTime || '') || String(b.id).localeCompare(String(a.id));
+    });
+}
+
+const mergedFaultEvents = buildMergedFaultEvents(faultRecords);
+const faultEventIdByKey = new Map();
+mergedFaultEvents.forEach(function (event) {
+    faultEventIdByKey.set(getFaultEventKey(event), event.eventId);
 });
+
+// ===== 列配置：列设置（显隐 + 排序），车架号为锁定列 =====
+const faultColumns = [
+    { key: 'vin',               label: '车架号',       width: 176, cellClass: 'ellipsis', locked: true },
+    { key: 'iot',               label: '车辆编号',     width: 96,  cellClass: 'num' },
+    { key: 'project',           label: '所属项目',     width: 132, cellClass: 'ellipsis' },
+    { key: 'model',             label: '车型',         width: 128, cellClass: 'ellipsis' },
+    { key: 'systemDomain',      label: '所属系统',     width: 96,  cellClass: 'ellipsis' },
+    { key: 'code',              label: '故障码',       width: 112, cellClass: 'fault-code ellipsis' },
+    { key: 'faultPart',         label: '故障部件',     width: 112, cellClass: 'ellipsis' },
+    { key: 'faultName',         label: '故障名称',     width: 216, cellClass: 'ellipsis' },
+    { key: 'faultLevel',        label: '故障等级',     width: 96,  cellClass: 'num' },
+    { key: 'recoveryCondition', label: '恢复条件',     width: 140, cellClass: 'ellipsis' },
+    { key: 'eventId',            label: '故障事件编号', width: 190, cellClass: 'fault-code ellipsis', mode: 'merged' },
+    { key: 'startTime',         label: '开始时间',     width: 176, cellClass: 'num', mode: 'merged' },
+    { key: 'duration',          label: '持续时长',     width: 112, cellClass: 'num', mode: 'merged' },
+    { key: 'endTime',           label: '结束时间',     width: 176, cellClass: 'num', mode: 'merged' },
+    { key: 'reportCount',       label: '连续上报次数', width: 112, cellClass: 'num', mode: 'merged' },
+    { key: 'reportTime',        label: '故障上报时间', width: 176, cellClass: 'num', mode: 'raw' },
+    { key: 'relatedEventId',    label: '关联事件编号', width: 190, cellClass: 'fault-code ellipsis', mode: 'raw' },
+    { key: 'receiveTime',       label: '平台接收时间', width: 176, cellClass: 'num' }
+];
+const faultColumnMap = Object.fromEntries(faultColumns.map(function (col) { return [col.key, col]; }));
+const faultDefaultOrder = faultColumns.filter(function (col) { return !col.locked; }).map(function (col) { return col.key; });
+let faultAppliedOrder = faultDefaultOrder.slice();
+let faultVisibleCols = new Set(faultColumns.map(function (col) { return col.key; }));
+let faultDraftOrder = faultAppliedOrder.slice();
+let faultDraftVisible = new Set(faultVisibleCols);
+let faultViewMode = 'merged';
+
+// 锁定列始终位于数据列首位，可配置列仅能排在其后
+function getVisibleFaultColumns() {
+    const locked = faultColumns.find(function (col) { return col.locked; });
+    const middle = faultAppliedOrder
+        .filter(function (key) { return faultVisibleCols.has(key); })
+        .map(function (key) { return faultColumnMap[key]; })
+        .filter(function (col) { return !col.mode || col.mode === faultViewMode; });
+    return [locked].concat(middle);
+}
+
+function renderFaultTableHead(visibleCols) {
+    const thead = document.querySelector('#faultTable thead');
+    thead.innerHTML = '<tr>' +
+        '<th scope="col" style="width:56px"><input id="checkAll" type="checkbox" aria-label="全选当前页" onchange="toggleCurrentPage(this)"></th>' +
+        visibleCols.map(function (col) {
+            return '<th scope="col" style="width:' + col.width + 'px">' + col.label + '</th>';
+        }).join('') +
+        '</tr>';
+}
+
+function updateFaultTableLayout(visibleCols) {
+    const wrapper = document.getElementById('faultTableWrapper');
+    if (!wrapper) return;
+    // 复选框 56px + 当前可见列宽，列隐藏后同步收缩横向滚动范围
+    const minWidth = 56 + visibleCols.reduce(function (sum, col) { return sum + col.width; }, 0);
+    wrapper.dataset.fixedMinWidth = minWidth + 'px';
+    wrapper.style.setProperty('--fixed-table-min-width', minWidth + 'px');
+    if (window.FixedTable) window.FixedTable.refresh(wrapper);
+}
 
 function displayValue(value) {
     return value === null || value === undefined || String(value).trim() === '' ? '—' : String(value);
 }
 
-let filteredRecords = faultRecords.slice();
+let filteredRecords = mergedFaultEvents.slice();
 let currentPage = 1;
 let pageSize = 10;
 let pager = null;
@@ -238,26 +546,87 @@ function currentPageRecords() {
     return filteredRecords.slice(start, start + pageSize);
 }
 
+function setFaultViewMode(mode) {
+    if (mode !== 'merged' && mode !== 'raw') return;
+    faultViewMode = mode;
+    document.getElementById('mergedViewBtn').classList.toggle('active', mode === 'merged');
+    document.getElementById('rawViewBtn').classList.toggle('active', mode === 'raw');
+    document.getElementById('mergedViewBtn').setAttribute('aria-pressed', String(mode === 'merged'));
+    document.getElementById('rawViewBtn').setAttribute('aria-pressed', String(mode === 'raw'));
+    document.getElementById('faultMergeHint').hidden = mode !== 'merged';
+    currentPage = 1;
+    selectedIds.clear();
+    const rawRows = getFilteredRawRecords();
+    filteredRecords = mode === 'merged' ? buildMergedFaultEvents(rawRows, faultEventIdByKey) : rawRows;
+    renderTable();
+}
+
+function getFilteredRawRecords() {
+    const vin = document.getElementById('filterVin').value.trim().toLowerCase();
+    const plate = document.getElementById('filterPlate').value.trim().toLowerCase();
+    const iot = document.getElementById('filterIot').value.trim().toLowerCase();
+    const project = document.getElementById('filterProject').value;
+    const model = document.getElementById('filterModel').value;
+    const domain = document.getElementById('filterDomain').value;
+    const system = document.getElementById('filterSystem').value;
+    const code = document.getElementById('filterCode').value.trim().toLowerCase();
+    const startValue = document.getElementById('filterStart').value;
+    const endValue = document.getElementById('filterEnd').value;
+    const start = startValue.length === 16 ? startValue + ':00' : startValue;
+    const end = endValue.length === 16 ? endValue + ':59' : endValue;
+    return faultRecords.filter(function (item) {
+        const comparableTime = item.reportTime ? item.reportTime.replace(' ', 'T') : '';
+        return (!vin || item.vin.toLowerCase().includes(vin)) &&
+            (!plate || item.plate.toLowerCase().includes(plate)) &&
+            (!iot || item.iot.toLowerCase().includes(iot)) &&
+            (!project || item.project === project) &&
+            (!model || item.model === model) &&
+            (!domain || item.systemDomain === domain) &&
+            (!system || item.system === system) &&
+            (!code || String(item.code || '').toLowerCase().includes(code)) &&
+            (!start || (comparableTime && comparableTime >= start)) &&
+            (!end || (comparableTime && comparableTime <= end));
+    });
+}
+
+function renderFaultCell(item, column) {
+    if (faultViewMode === 'merged' && column.key === 'reportCount') {
+        const count = Number(item.reportCount) || 0;
+        const label = count + ' 条';
+        if (count <= 1) return '<span>' + label + '</span>';
+        return '<button class="fault-count-link" type="button" onclick="openFaultDetails(\'' + escapeHtml(item.id) + '\')" title="查看连续上报明细">' + label + '</button>';
+    }
+    if (faultViewMode === 'merged' && column.key === 'endTime' && item.endTime === '持续中') {
+        return '<span class="fault-ongoing">持续中</span>';
+    }
+    return escapeHtml(displayValue(item[column.key]));
+}
+
 function renderTable() {
     const rows = currentPageRecords();
+    const visibleCols = getVisibleFaultColumns();
+    renderFaultTableHead(visibleCols);
     const tbody = document.getElementById('faultTableBody');
     if (!rows.length) {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="' + (faultColumns.length + 1) + '"><div class="empty-state"><span class="empty-mark" aria-hidden="true"></span><span class="empty-text">暂无符合条件的故障数据</span></div></td></tr>';
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="' + (visibleCols.length + 1) + '"><div class="empty-state"><span class="empty-mark" aria-hidden="true"></span><span class="empty-text">暂无符合条件的故障数据</span></div></td></tr>';
     } else {
         tbody.innerHTML = rows.map(function (item) {
-            const checked = selectedIds.has(item.id);
+            const itemId = String(item.id);
+            const checked = selectedIds.has(itemId);
+            const rowId = JSON.stringify(itemId);
             return '<tr' + (checked ? ' class="selected"' : '') + '>' +
-                '<td class="col-center"><input type="checkbox" aria-label="选择 ' + escapeHtml(item.vin) + '" data-id="' + item.id + '" ' + (checked ? 'checked' : '') + ' onchange="toggleRecord(' + item.id + ', this)"></td>' +
-                faultColumns.map(function (column) {
+                '<td class="col-center"><input type="checkbox" aria-label="选择 ' + escapeHtml(item.vin) + '" data-id="' + escapeHtml(item.id) + '" ' + (checked ? 'checked' : '') + ' onchange="toggleRecord(' + rowId + ', this)"></td>' +
+                visibleCols.map(function (column) {
                     const text = escapeHtml(displayValue(item[column.key]));
-                    return '<td class="' + column.cellClass + '" title="' + text + '">' + text + '</td>';
+                    const cell = renderFaultCell(item, column);
+                    return '<td class="' + column.cellClass + '" title="' + text + '">' + cell + '</td>';
                 }).join('') +
                 '</tr>';
         }).join('');
     }
     updateSelectionState();
     renderPagination();
-    if (window.FixedTable) requestAnimationFrame(function () { FixedTable.refresh('#faultTableWrapper'); });
+    updateFaultTableLayout(visibleCols);
 }
 
 function renderPagination() {
@@ -281,28 +650,31 @@ function renderPagination() {
         onPageSizeChange: function (size) {
             pageSize = size;
             currentPage = 1;
+            renderTable();
         }
     });
     pager.setTotal(filteredRecords.length);
 }
 
 function toggleRecord(id, checkbox) {
-    if (checkbox.checked) selectedIds.add(id);
-    else selectedIds.delete(id);
+    const itemId = String(id);
+    if (checkbox.checked) selectedIds.add(itemId);
+    else selectedIds.delete(itemId);
     renderTable();
 }
 
 function toggleCurrentPage(checkbox) {
     currentPageRecords().forEach(function (item) {
-        if (checkbox.checked) selectedIds.add(item.id);
-        else selectedIds.delete(item.id);
+        const itemId = String(item.id);
+        if (checkbox.checked) selectedIds.add(itemId);
+        else selectedIds.delete(itemId);
     });
     renderTable();
 }
 
 function updateSelectionState() {
     const rows = currentPageRecords();
-    const selectedOnPage = rows.filter(function (item) { return selectedIds.has(item.id); }).length;
+    const selectedOnPage = rows.filter(function (item) { return selectedIds.has(String(item.id)); }).length;
     const checkAll = document.getElementById('checkAll');
     checkAll.checked = rows.length > 0 && selectedOnPage === rows.length;
     checkAll.indeterminate = selectedOnPage > 0 && selectedOnPage < rows.length;
@@ -314,6 +686,7 @@ function searchFaults(silent) {
     const iot = document.getElementById('filterIot').value.trim().toLowerCase();
     const project = document.getElementById('filterProject').value;
     const model = document.getElementById('filterModel').value;
+    const domain = document.getElementById('filterDomain').value;
     const system = document.getElementById('filterSystem').value;
     const code = document.getElementById('filterCode').value.trim().toLowerCase();
     const startValue = document.getElementById('filterStart').value;
@@ -324,29 +697,19 @@ function searchFaults(silent) {
         Common.showToast('故障上报开始时间不能晚于结束时间', 'warning');
         return;
     }
-    filteredRecords = faultRecords.filter(function (item) {
-        const comparableTime = item.reportTime ? item.reportTime.replace(' ', 'T') : '';
-        return (!vin || item.vin.toLowerCase().includes(vin)) &&
-            (!plate || item.plate.toLowerCase().includes(plate)) &&
-            (!iot || item.iot.toLowerCase().includes(iot)) &&
-            (!project || item.project === project) &&
-            (!model || item.model === model) &&
-            (!system || item.system === system) &&
-            (!code || String(item.code || '').toLowerCase().includes(code)) &&
-            (!start || (comparableTime && comparableTime >= start)) &&
-            (!end || (comparableTime && comparableTime <= end));
-    });
+    const rawRows = getFilteredRawRecords();
+    filteredRecords = faultViewMode === 'merged' ? buildMergedFaultEvents(rawRows, faultEventIdByKey) : rawRows;
     currentPage = 1;
     selectedIds.clear();
     renderTable();
-    if (!silent) Common.showToast('查询完成，共 ' + filteredRecords.length + ' 条数据', 'success');
+    if (!silent) Common.showToast('查询完成，共 ' + filteredRecords.length + ' 条' + (faultViewMode === 'merged' ? '连续故障' : '上报记录'), 'success');
 }
 
 function resetFilters() {
-    ['filterVin', 'filterPlate', 'filterIot', 'filterProject', 'filterModel', 'filterSystem', 'filterCode', 'filterStart', 'filterEnd'].forEach(function (id) {
+    ['filterVin', 'filterPlate', 'filterIot', 'filterProject', 'filterModel', 'filterDomain', 'filterSystem', 'filterCode', 'filterStart', 'filterEnd'].forEach(function (id) {
         document.getElementById(id).value = '';
     });
-    filteredRecords = faultRecords.slice();
+    filteredRecords = faultViewMode === 'merged' ? mergedFaultEvents.slice() : faultRecords.slice();
     currentPage = 1;
     selectedIds.clear();
     renderTable();
@@ -358,11 +721,13 @@ function downloadRecords(records, scopeText) {
         Common.showToast('当前没有可导出的数据', 'warning');
         return;
     }
+    // 导出字段与顺序跟随当前列表可见列（列设置中隐藏的列不导出）
+    const exportColumns = getVisibleFaultColumns();
     exportCSV({
         filename: '车辆故障信息_' + new Date().toISOString().slice(0, 10) + '.csv',
-        headers: faultColumns.map(function (column) { return column.label; }),
+        headers: exportColumns.map(function (column) { return column.label; }),
         rows: records.map(function (item) {
-            return faultColumns.map(function (column) { return displayValue(item[column.key]); });
+            return exportColumns.map(function (column) { return displayValue(item[column.key]); });
         })
     });
     Common.showToast('已导出' + scopeText + '（共 ' + records.length + ' 条）', 'success');
@@ -371,12 +736,163 @@ function downloadRecords(records, scopeText) {
 function exportFaults() {
     ListExport.run({
         rows: filteredRecords, selectedIds, currentPage, pageSize,
+        getId: function (row) { return String(row.id); },
         onExport: (rows, scope) => downloadRecords(rows, scope.selected ? '选中数据' : '当前查询结果')
     });
 }
 
+function openFaultDetails(id) {
+    const event = filteredRecords.find(function (item) { return String(item.id) === String(id); });
+    if (!event || !event.detailRecords) return;
+    const details = event.detailRecords.slice().sort(function (a, b) {
+        return parseFaultTime(a.reportTime) - parseFaultTime(b.reportTime) || a.id - b.id;
+    });
+    document.getElementById('faultDetailSummary').innerHTML =
+        '<span>车架号 <strong>' + escapeHtml(displayValue(event.vin)) + '</strong></span>' +
+        '<span>所属系统 <strong>' + escapeHtml(displayValue(event.systemDomain)) + '</strong></span>' +
+        '<span>故障码 <strong class="fault-code">' + escapeHtml(displayValue(event.code)) + '</strong></span>' +
+        '<span>故障事件编号 <strong class="fault-code">' + escapeHtml(displayValue(event.eventId)) + '</strong></span>' +
+        '<span>开始时间 <strong>' + escapeHtml(displayValue(event.startTime)) + '</strong></span>' +
+        '<span>持续时长 <strong>' + escapeHtml(displayValue(event.duration)) + '</strong></span>' +
+        '<span>连续上报 <strong>' + details.length + ' 次</strong></span>';
+    document.getElementById('faultDetailBody').innerHTML = details.map(function (item, index) {
+        return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(displayValue(item.reportTime)) + '</td><td>' + escapeHtml(displayValue(item.receiveTime)) + '</td><td class="fault-code">' + escapeHtml(displayValue(item.code)) + '</td></tr>';
+    }).join('');
+    Common.openModal('faultDetailModal');
+}
+
+// ===== 列设置：浮层 =====
+function toggleFaultColSetting(event) {
+    if (event) event.stopPropagation();
+    const panel = document.getElementById('faultColSettingPanel');
+    if (panel.classList.contains('show')) { closeFaultColSetting(); return; }
+    faultDraftOrder = faultAppliedOrder.slice();
+    faultDraftVisible = new Set(faultVisibleCols);
+    renderFaultColSettingPanel();
+    panel.classList.add('show');
+    document.getElementById('btnColSetting').setAttribute('aria-expanded', 'true');
+}
+
+function closeFaultColSetting() {
+    const panel = document.getElementById('faultColSettingPanel');
+    if (panel) panel.classList.remove('show');
+    const button = document.getElementById('btnColSetting');
+    if (button) button.setAttribute('aria-expanded', 'false');
+}
+
+function renderFaultColSettingPanel() {
+    const lockedCol = faultColumns.find(function (col) { return col.locked; });
+    const listEl = document.getElementById('faultColSettingList');
+    const lockedRow = function (col) {
+        return `
+        <div class="col-setting-item is-locked" title="默认列，不可隐藏或排序">
+            <span class="col-setting-lock" aria-hidden="true">🔒</span>
+            <input type="checkbox" checked disabled>
+            <span class="col-setting-name">${col.label}</span>
+        </div>`;
+    };
+    const configRow = function (col) {
+        const checked = faultDraftVisible.has(col.key) ? 'checked' : '';
+        return `
+        <label class="col-setting-item" draggable="true" data-col="${col.key}">
+            <span class="col-drag-handle" aria-hidden="true">⠿</span>
+            <input type="checkbox" data-col="${col.key}" ${checked} onchange="onFaultColToggle(this)">
+            <span class="col-setting-name">${col.label}</span>
+        </label>`;
+    };
+    listEl.innerHTML = lockedRow(lockedCol) +
+        `<div class="col-setting-config-list" id="faultColConfigList">${faultDraftOrder.map(function (key) { return configRow(faultColumnMap[key]); }).join('')}</div>`;
+    bindFaultColDrag();
+}
+
+function bindFaultColDrag() {
+    const listEl = document.getElementById('faultColConfigList');
+    if (!listEl) return;
+    let dragged = null;
+    listEl.addEventListener('dragstart', function (event) {
+        const row = event.target.closest('.col-setting-item');
+        if (!row) return;
+        dragged = row;
+        row.classList.add('is-dragging');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', row.dataset.col);
+    });
+    listEl.addEventListener('dragover', function (event) {
+        if (!dragged) return;
+        event.preventDefault();
+        const target = event.target.closest('.col-setting-item');
+        if (!target || target === dragged) return;
+        const rect = target.getBoundingClientRect();
+        const insertAfter = event.clientY > rect.top + rect.height / 2;
+        listEl.insertBefore(dragged, insertAfter ? target.nextSibling : target);
+    });
+    listEl.addEventListener('drop', function (event) {
+        if (dragged) event.preventDefault();
+    });
+    listEl.addEventListener('dragend', function () {
+        if (!dragged) return;
+        dragged.classList.remove('is-dragging');
+        dragged = null;
+        faultDraftOrder = Array.from(listEl.querySelectorAll('.col-setting-item')).map(function (row) { return row.dataset.col; });
+    });
+}
+
+function onFaultColToggle(checkbox) {
+    if (checkbox.checked) faultDraftVisible.add(checkbox.dataset.col);
+    else faultDraftVisible.delete(checkbox.dataset.col);
+}
+
+function applyFaultColSetting() {
+    const listEl = document.getElementById('faultColConfigList');
+    if (listEl) {
+        // 以拖拽后的 DOM 顺序与勾选状态作为最终配置
+        faultDraftOrder = Array.from(listEl.querySelectorAll('.col-setting-item')).map(function (row) { return row.dataset.col; });
+        faultDraftVisible = new Set(
+            Array.from(listEl.querySelectorAll('input[type="checkbox"]'))
+                .filter(function (checkbox) { return checkbox.checked; })
+                .map(function (checkbox) { return checkbox.dataset.col; })
+        );
+    }
+    faultAppliedOrder = faultDraftOrder.slice();
+    faultVisibleCols = new Set(faultDraftVisible);
+    faultColumns.filter(function (col) { return col.locked; }).forEach(function (col) { faultVisibleCols.add(col.key); });
+    closeFaultColSetting();
+    // 列展示配置不影响当前页码与勾选状态
+    renderTable();
+}
+
+function resetFaultColSetting() {
+    // 仅重置面板草稿，点击「确定」后生效
+    faultDraftOrder = faultDefaultOrder.slice();
+    faultDraftVisible = new Set(faultColumns.map(function (col) { return col.key; }));
+    renderFaultColSettingPanel();
+}
+
 document.addEventListener('keydown', function (event) {
     if (event.key === 'Enter' && event.target.closest('.filter-bar')) searchFaults();
+    if (event.key === 'Escape') closeFaultColSetting();
+});
+
+// 点击列设置外部关闭面板（未点击「确定」的草稿不生效）
+document.addEventListener('click', function (event) {
+    const wrap = document.querySelector('.col-setting-wrap');
+    if (wrap && !wrap.contains(event.target)) closeFaultColSetting();
+});
+
+document.getElementById('faultDetailClose').addEventListener('click', function () {
+    Common.closeModal('faultDetailModal');
+});
+document.getElementById('faultDetailDone').addEventListener('click', function () {
+    Common.closeModal('faultDetailModal');
+});
+document.getElementById('faultDetailModal').addEventListener('click', function (event) {
+    if (event.target === this) Common.closeModal('faultDetailModal');
+});
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+        const modal = document.getElementById('faultDetailModal');
+        if (modal && modal.classList.contains('active')) Common.closeModal('faultDetailModal');
+    }
 });
 
 // 接收单车监控已有的跳转参数，仍使用与手动查询一致的筛选规则。

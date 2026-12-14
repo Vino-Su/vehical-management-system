@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>故障码信息维护 - 运行监管</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="../components/common.css">
+    <link rel="stylesheet" href="../components/form.css">
+    <link rel="stylesheet" href="../components/fixed-table.css">
+    <!--
+      页面用途：按车型维护车端上报的故障码字典，维护故障等级与维修建议。
+      核心功能：左侧独角兽车型树，右侧底盘/上装独立页签；独立查询、分页、编辑和批量更新。
+      交互逻辑：来源字段只读；故障等级与维修建议通过编辑弹窗或批量更新维护；保存结果本地持久化。
+    -->
+    <style>
+        .fcm-page { overflow: hidden; }
+
+        /* ===== 左右工作区（沿用工作台布局） ===== */
+        .fcm-workspace {
+            display: flex;
+            align-items: stretch;
+            min-height: 640px;
+            background: var(--bg-container);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+        .fcm-tree-panel {
+            width: 256px;
+            flex: 0 0 256px;
+            padding: 16px 12px;
+            background: var(--bg-container);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+        }
+        .fcm-tree-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 4px 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .fcm-tree-total {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--text-secondary);
+        }
+        .fcm-model-node {
+            width: 100%;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--bg-container);
+            cursor: pointer;
+            outline: none;
+            transition: border-color .2s, background .2s;
+        }
+        .fcm-model-node:hover { background: #fafafa; }
+        .fcm-model-node:focus-visible { border-color: var(--primary); }
+        .fcm-model-node.is-active {
+            border-color: #91caff;
+            background: var(--primary-bg);
+        }
+        .fcm-model-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 22px;
+        }
+        .fcm-model-node.is-active .fcm-model-name {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .fcm-model-count {
+            flex-shrink: 0;
+            color: var(--text-secondary);
+            font-family: var(--font-number);
+            font-size: 12px;
+            line-height: 20px;
+        }
+        .fcm-model-node.is-active .fcm-model-count { color: var(--primary); }
+        /* ===== 右侧主区 ===== */
+        .fcm-main {
+            flex: 1;
+            min-width: 0;
+            padding: 16px 20px;
+        }
+
+        /* ===== 页签（沿用设备管理 tab-bar / tab-item 口径） ===== */
+        .tab-bar {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 16px;
+        }
+        .tab-item {
+            height: 40px;
+            padding: 0 20px;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            line-height: 40px;
+            white-space: nowrap;
+            transition: all .2s;
+            user-select: none;
+        }
+        .tab-item:hover { color: var(--primary); }
+        .tab-item.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            font-weight: 600;
+        }
+        .tab-item .tab-badge { margin-left: 6px; font-size: 12px; font-weight: 400; opacity: .65; }
+
+        /* ===== 查询区 ===== */
+        .fcm-main .filter-bar {
+            padding: 0;
+            margin-bottom: 16px;
+            background: transparent;
+        }
+        .fcm-main .filter-row.filter-primary { flex-wrap: wrap; }
+        .fcm-filter-control { width: 176px; }
+
+        /* ===== 操作栏 ===== */
+        .fcm-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        /* ===== 表格 ===== */
+        .fcm-table-wrap { outline: none; }
+        .fcm-table-wrap:focus-visible { box-shadow: 0 0 0 2px rgba(22, 119, 255, .14); }
+        .fcm-table {
+            table-layout: fixed;
+            width: 100%;
+        }
+        .fcm-table th,
+        .fcm-table td {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .fcm-table .col-center { text-align: center; }
+        .fcm-code {
+            color: #d4380d;
+            font-family: var(--font-number);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: .2px;
+        }
+        .fcm-hex {
+            color: #595959;
+            font-family: var(--font-number);
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+        }
+        .fcm-muted { color: var(--text-disabled); }
+        .fcm-edit-link {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            font-size: 13px;
+        }
+        .fcm-empty-cell { height: 240px !important; }
+        .fcm-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: var(--text-secondary);
+        }
+        .fcm-empty-graphic { margin-bottom: 8px; opacity: .9; }
+        .fcm-empty-title {
+            margin: 0;
+            font-size: 14px;
+            line-height: 22px;
+            color: var(--text-primary);
+        }
+        .fcm-empty-hint { font-size: 12px; line-height: 18px; }
+
+        /* ===== 编辑弹窗 ===== */
+        .fcm-edit-modal { width: 680px; }
+        .fcm-edit-summary {
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            border: 1px solid #f0f0f0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        .fcm-edit-summary-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 11px;
+            margin-bottom: 11px;
+            border-bottom: 1px dashed #e5e5e5;
+        }
+        .fcm-edit-code {
+            color: #d4380d;
+            font-family: var(--font-number);
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 28px;
+            letter-spacing: .4px;
+        }
+        .fcm-edit-badges {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .fcm-edit-model {
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 18px;
+        }
+        .fcm-edit-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 9px 24px;
+            margin: 0;
+        }
+        .fcm-edit-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            min-width: 0;
+        }
+        .fcm-edit-item dt {
+            flex: 0 0 78px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 22px;
+        }
+        .fcm-edit-item dd {
+            min-width: 0;
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 13px;
+            line-height: 22px;
+            word-break: break-word;
+        }
+        .fcm-advice-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 4px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 18px;
+        }
+        .fcm-advice-foot .is-over { color: var(--error); }
+
+        /* ===== 批量更新弹窗 ===== */
+        .fcm-import-modal { width: 600px; }
+        .fcm-template-block { margin-bottom: 16px; }
+        .fcm-template-link,
+        .fcm-error-download {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            font-family: inherit;
+        }
+        .fcm-template-link { font-size: 14px; }
+        .fcm-upload-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: 132px;
+            padding: 20px;
+            border: 1px dashed var(--border-input);
+            border-radius: var(--radius);
+            background: var(--bg-container);
+            cursor: pointer;
+            outline: none;
+            transition: border-color .2s, background .2s;
+        }
+        .fcm-upload-zone:hover,
+        .fcm-upload-zone:focus-visible,
+        .fcm-upload-zone.is-dragover {
+            border-color: var(--primary);
+            background: var(--primary-bg);
+        }
+        .fcm-upload-icon { color: var(--text-disabled); }
+        .fcm-upload-zone:hover .fcm-upload-icon,
+        .fcm-upload-zone:focus-visible .fcm-upload-icon,
+        .fcm-upload-zone.is-dragover .fcm-upload-icon { color: var(--primary); }
+        .fcm-upload-title { color: var(--text-primary); font-size: 14px; line-height: 22px; }
+        .fcm-upload-hint { color: var(--text-secondary); font-size: 12px; line-height: 18px; }
+        .fcm-file-card {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: #fafafa;
+        }
+        .fcm-file-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+        .fcm-file-size { flex-shrink: 0; color: var(--text-secondary); font-size: 12px; }
+        .fcm-file-remove {
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 24px;
+        }
+        .fcm-file-remove:hover { background: #fff2f0; color: var(--error); }
+        .fcm-import-rules {
+            padding: 12px 14px;
+            margin-top: 16px;
+            border-radius: 8px;
+            background: #fafafa;
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 20px;
+        }
+        .fcm-import-rules strong { color: var(--text-primary); font-weight: 600; }
+        .fcm-import-alert {
+            padding: 12px 14px;
+            margin-top: 16px;
+            border: 1px solid #ffccc7;
+            border-radius: 8px;
+            background: #fff2f0;
+            color: var(--text-primary);
+            font-size: 12px;
+            line-height: 20px;
+        }
+        .fcm-import-alert-title { color: var(--error); font-size: 13px; font-weight: 600; }
+        .fcm-error-list {
+            max-height: 150px;
+            margin: 8px 0 0;
+            padding-left: 18px;
+            overflow-y: auto;
+            color: var(--text-secondary);
+        }
+        .fcm-error-download { margin-top: 8px; font-size: 12px; }
+        .fcm-import-modal .btn:disabled,
+        .fcm-import-modal .btn:disabled:hover {
+            color: var(--text-disabled);
+            border-color: var(--border-color);
+            background: var(--bg-container);
+            cursor: not-allowed;
+        }
+        [hidden] { display: none !important; }
+
+        @media (max-width: 1500px) {
+            .fcm-tree-panel {
+                width: 220px;
+                flex-basis: 220px;
+            }
+            .fcm-main { padding: 14px 16px; }
+            .fcm-filter-control { width: 156px; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-area">
+        <div id="header"></div>
+        <main class="content">
+            <section class="page-container fcm-page" aria-label="故障码信息维护">
+                <div class="fcm-workspace">
+                    <aside class="fcm-tree-panel" aria-label="车型树">
+                        <div class="fcm-tree-head">
+                            <span>车型</span>
+                            <span class="fcm-tree-total">1 个车型</span>
+                        </div>
+                        <div role="tree" aria-label="车型列表">
+                            <div class="fcm-model-node is-active" role="treeitem" aria-selected="true" tabindex="0">
+                                <span class="fcm-model-name">独角兽</span>
+                                <span class="fcm-model-count" id="modelNodeCount" aria-label="故障码总数">0</span>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <section class="fcm-main" aria-label="独角兽故障码">
+                        <div class="tab-bar" role="tablist" aria-label="故障系统">
+                            <button class="tab-item active" id="tabChassis" type="button" role="tab" data-tab="chassis" aria-selected="true" aria-controls="codePanel">
+                                底盘<span class="tab-badge" id="chassisTabCount">0</span>
+                            </button>
+                            <button class="tab-item" id="tabUpper" type="button" role="tab" data-tab="upper" aria-selected="false" aria-controls="codePanel">
+                                上装<span class="tab-badge" id="upperTabCount">0</span>
+                            </button>
+                        </div>
+
+                        <div id="codePanel" role="tabpanel" aria-labelledby="tabChassis">
+                            <form class="filter-bar" id="queryForm" data-progressive-filter aria-label="故障码筛选">
+                                <div class="filter-row filter-primary">
+                                    <div class="filter-item">
+                                        <label for="filterCode">故障码</label>
+                                        <input class="ant-input fcm-filter-control" id="filterCode" type="text" placeholder="如 0x0100" autocomplete="off">
+                                    </div>
+                                    <div class="filter-item">
+                                        <label for="filterPrimary">一级显示</label>
+                                        <select class="ant-input fcm-filter-control" id="filterPrimary"></select>
+                                    </div>
+                                    <div class="filter-actions">
+                                        <button class="btn btn-primary" type="submit">查询</button>
+                                        <button class="btn" id="resetQuery" type="button">重置</button>
+                                    </div>
+                                    <button class="filter-more-toggle" type="button" aria-expanded="false">
+                                        <span class="filter-more-text">展开更多</span>
+                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path></svg>
+                                    </button>
+                                </div>
+                                <div class="filter-row filter-extra">
+                                    <div class="filter-item">
+                                        <label for="filterSecondary">次级显示</label>
+                                        <select class="ant-input fcm-filter-control" id="filterSecondary"></select>
+                                    </div>
+                                    <div class="filter-item">
+                                        <label for="filterPart">故障部件</label>
+                                        <input class="ant-input fcm-filter-control" id="filterPart" type="text" placeholder="如 VCU" autocomplete="off">
+                                    </div>
+                                    <div class="filter-item">
+                                        <label for="filterName">故障名称</label>
+                                        <input class="ant-input fcm-filter-control" id="filterName" type="text" placeholder="请输入故障名称" autocomplete="off">
+                                    </div>
+                                    <div class="filter-item">
+                                        <label for="filterMaintain">维护状态</label>
+                                        <select class="ant-input fcm-filter-control" id="filterMaintain">
+                                            <option value="">全部状态</option>
+                                            <option value="maintained">已维护</option>
+                                            <option value="unmaintained">未维护</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-item" id="vehicleStateField">
+                                        <label for="filterVehicleState">车辆状态</label>
+                                        <select class="ant-input fcm-filter-control" id="filterVehicleState">
+                                            <option value="">全部状态</option>
+                                            <option>告警</option>
+                                            <option>停车/禁止行车</option>
+                                            <option>限速</option>
+                                            <option>下电</option>
+                                        </select>
+                                    </div>
+                                    <div class="filter-item" id="partStateField" hidden>
+                                        <label for="filterPartState">部件状态</label>
+                                        <select class="ant-input fcm-filter-control" id="filterPartState"></select>
+                                    </div>
+                                </div>
+                            </form>
+
+                            <div class="fcm-toolbar">
+                                <button class="btn" id="btnBatchUpdate" type="button">批量更新</button>
+                            </div>
+
+                            <div class="table-wrapper fixed-table fcm-table-wrap" id="tableWrap" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="1318px" role="region" aria-label="故障码列表，可横向滚动" tabindex="0">
+                                <table class="fcm-table" id="codeTable">
+                                    <colgroup id="codeCols"></colgroup>
+                                    <thead><tr id="codeHead"></tr></thead>
+                                    <tbody id="codeBody"></tbody>
+                                </table>
+                            </div>
+
+                            <div class="pagination-area">
+                                <div class="pagination-left">
+                                    <div class="pagination-info">共 <strong id="totalCount">0</strong> 条记录</div>
+                                    <span class="pagination-pages" id="pageInfo">第 1 / 1 页</span>
+                                </div>
+                                <div id="pagination"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal-box fcm-edit-modal" role="document">
+        <div class="modal-header">
+            <h3 id="editModalTitle">维护故障码</h3>
+            <button class="modal-close" id="editClose" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="fcm-edit-summary">
+                <div class="fcm-edit-summary-head">
+                    <span class="fcm-edit-code" id="editCode">—</span>
+                    <span class="fcm-edit-badges">
+                        <span class="tag tag-blue" id="editSystem">底盘</span>
+                        <span class="fcm-edit-model">独角兽</span>
+                    </span>
+                </div>
+                <dl class="fcm-edit-grid">
+                    <div class="fcm-edit-item"><dt>故障部件</dt><dd id="editPart">—</dd></div>
+                    <div class="fcm-edit-item"><dt>故障名称</dt><dd id="editName">—</dd></div>
+                    <div class="fcm-edit-item"><dt>一级显示</dt><dd id="editPrimary">—</dd></div>
+                    <div class="fcm-edit-item"><dt>次级显示</dt><dd id="editSecondary">—</dd></div>
+                    <div class="fcm-edit-item" id="editVehicleStateRow"><dt>车辆状态</dt><dd id="editVehicleState">—</dd></div>
+                    <div class="fcm-edit-item" id="editRecoveryRow"><dt>恢复条件</dt><dd id="editRecovery">—</dd></div>
+                    <div class="fcm-edit-item" id="editPartStateRow"><dt>部件状态</dt><dd id="editPartState">—</dd></div>
+                    <div class="fcm-edit-item" id="editAutoRecoverRow"><dt>是否可自动恢复</dt><dd id="editAutoRecover">—</dd></div>
+                </dl>
+            </div>
+
+            <div class="form-row">
+                <label class="form-label" for="editLevel">故障等级 <span class="required">*</span></label>
+                <div class="control">
+                    <select id="editLevel">
+                        <option value="1">1级</option>
+                        <option value="2">2级</option>
+                        <option value="3">3级</option>
+                        <option value="4">4级</option>
+                        <option value="5">5级</option>
+                    </select>
+                    <div class="field-error" id="editLevelError" hidden></div>
+                </div>
+            </div>
+            <div class="form-row">
+                <label class="form-label" for="editAdvice">维修建议</label>
+                <div class="control">
+                    <textarea id="editAdvice" rows="5" maxlength="500" placeholder="请输入维修建议，非必填"></textarea>
+                    <div class="fcm-advice-foot">
+                        <span>非必填，最多500字</span>
+                        <span id="adviceCount">0/500</span>
+                    </div>
+                    <div class="field-error" id="editAdviceError" hidden></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" id="editCancel" type="button">取消</button>
+            <button class="btn btn-primary" id="editSave" type="button">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="batchImportModal" role="dialog" aria-modal="true" aria-labelledby="batchImportTitle">
+    <div class="modal-box fcm-import-modal" role="document">
+        <div class="modal-header">
+            <h3 id="batchImportTitle">批量更新故障码</h3>
+            <button class="modal-close" id="batchImportClose" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="fcm-template-block">
+                <button class="btn-link fcm-template-link" id="downloadTemplate" type="button">下载模板</button>
+            </div>
+
+            <div class="fcm-upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="选择或拖拽上传模板文件">
+                <svg class="fcm-upload-icon" viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true">
+                    <path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"></path>
+                </svg>
+                <div class="fcm-upload-title">点击选择文件或拖拽文件至此处</div>
+                <div class="fcm-upload-hint">仅支持 .xlsx 格式，单文件不超过 5MB</div>
+            </div>
+            <input type="file" id="importFile" accept=".xlsx" hidden>
+
+            <div class="fcm-file-card" id="fileCard" hidden>
+                <span class="fcm-file-name" id="fileName"></span>
+                <span class="fcm-file-size" id="fileSize"></span>
+                <button class="fcm-file-remove" id="removeFile" type="button" aria-label="移除文件">×</button>
+            </div>
+
+            <div class="fcm-import-rules">
+                <div><strong>填写说明</strong></div>
+                <div>1. 故障码必填，需与当前页签故障码一致；</div>
+                <div>2. 故障等级必填，支持 1～5 或 1级～5级；</div>
+                <div>3. 维修建议非必填，最多 500 字，空值不修改原建议；</div>
+                <div>4. 同一故障码请勿重复填写。</div>
+            </div>
+
+            <div class="fcm-import-alert" id="importAlert" hidden>
+                <div class="fcm-import-alert-title" id="importAlertTitle"></div>
+                <ul class="fcm-error-list" id="importErrorList"></ul>
+                <button class="btn-link fcm-error-download" id="downloadErrorReport" type="button">下载失败明细</button>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" id="batchImportCancel" type="button">取消</button>
+            <button class="btn btn-primary" id="batchImportSubmit" type="button" disabled>开始更新</button>
+        </div>
+    </div>
+</div>
+
+<script src="../components/vendor/jszip.min.js"></script>
+<script src="../components/common.js"></script>
+<script src="../components/filter-component.js"></script>
+<script src="../components/pagination-component.js"></script>
+<script src="../components/fixed-table.js"></script>
+<script>
+Common.initLayout({
+    basePath: '../',
+    sidebarId: 'sidebar',
+    activeMenuId: 'vehicle-fault-code',
+    headerId: 'header',
+    headerOptions: { showProject: false }
+});
+
+(function () {
+    'use strict';
+
+    const STORAGE_KEY = 'fault-code-maintenance-v1';
+    const MODEL_NAME = '独角兽';
+    const VEHICLE_STATES = ['告警', '停车/禁止行车', '限速', '下电'];
+    const PART_STATES = ['Error1', 'Error2', 'Warning'];
+
+    // 高保真演示数据：0x0100 为故障码.xlsx 中的示例行，其余为覆盖等级/状态枚举的补充数据。
+    const BASE_DATA = {
+        chassis: [
+            { id: 'chassis-01', code: '0x0100', primary: '0x01', secondary: '0x00', part: 'VCU', name: '绝缘严重故障', level: 5, vehicleState: '下电', recoveryCondition: '阻值恢复后恢复', advice: '', maintained: false },
+            { id: 'chassis-02', code: '0x0101', primary: '0x01', secondary: '0x01', part: 'VCU', name: '绝缘一般故障', level: 3, vehicleState: '告警', recoveryCondition: '绝缘阻值恢复后恢复', advice: '', maintained: false },
+            { id: 'chassis-03', code: '0x0200', primary: '0x02', secondary: '0x00', part: '驱动电机', name: '驱动电机过温', level: 4, vehicleState: '限速', recoveryCondition: '温度降至阈值以下', advice: '检查驱动电机冷却液液位与散热风扇，待温度降至阈值以下后复位。', maintained: true },
+            { id: 'chassis-04', code: '0x0201', primary: '0x02', secondary: '0x01', part: '驱动电机', name: '驱动电机通讯丢失', level: 4, vehicleState: '停车/禁止行车', recoveryCondition: '通讯恢复后恢复', advice: '', maintained: false },
+            { id: 'chassis-05', code: '0x0300', primary: '0x03', secondary: '0x00', part: '电池管理系统', name: '电池单体压差过大', level: 3, vehicleState: '告警', recoveryCondition: '压差恢复至阈值内', advice: '', maintained: false },
+            { id: 'chassis-06', code: '0x0301', primary: '0x03', secondary: '0x01', part: '电池管理系统', name: '电池SOC低', level: 2, vehicleState: '限速', recoveryCondition: '充电后恢复', advice: '及时补电，避免车辆继续运营；若SOC持续异常下降，检查BMS采样。', maintained: true },
+            { id: 'chassis-07', code: '0x0400', primary: '0x04', secondary: '0x00', part: '制动系统', name: '制动气压低', level: 5, vehicleState: '停车/禁止行车', recoveryCondition: '气压恢复后恢复', advice: '检查空压机与气路密封性，气压恢复后清除故障。', maintained: true },
+            { id: 'chassis-08', code: '0x0500', primary: '0x05', secondary: '0x00', part: '转向系统', name: '转向电机过温', level: 3, vehicleState: '告警', recoveryCondition: '温度恢复后恢复', advice: '', maintained: false },
+            { id: 'chassis-09', code: '0x0600', primary: '0x06', secondary: '0x00', part: '整车控制器', name: '整车急停触发', level: 5, vehicleState: '下电', recoveryCondition: '人工复位后恢复', advice: '确认现场安全后人工复位急停开关，并检查急停回路。', maintained: true },
+            { id: 'chassis-10', code: '0x0601', primary: '0x06', secondary: '0x01', part: '整车控制器', name: '整车通讯故障', level: 4, vehicleState: '停车/禁止行车', recoveryCondition: '通讯恢复后恢复', advice: '', maintained: false },
+            { id: 'chassis-11', code: '0x0700', primary: '0x07', secondary: '0x00', part: '充电系统', name: '充电枪未锁止', level: 2, vehicleState: '告警', recoveryCondition: '重新插枪后恢复', advice: '', maintained: false },
+            { id: 'chassis-12', code: '0x0800', primary: '0x08', secondary: '0x00', part: '液压系统', name: '液压油位低', level: 3, vehicleState: '告警', recoveryCondition: '补充液压油后恢复', advice: '', maintained: false },
+            { id: 'chassis-13', code: '0x0900', primary: '0x09', secondary: '0x00', part: '灯光系统', name: '左前转向灯故障', level: 1, vehicleState: '告警', recoveryCondition: '更换灯具后恢复', advice: '', maintained: false }
+        ],
+        upper: [
+            { id: 'upper-01', code: '0x0100', primary: '0x01', secondary: '0x00', part: '左扫盘', name: '左扫盘_通讯丢失', level: 5, partState: 'Error1', autoRecover: true, advice: '', maintained: false },
+            { id: 'upper-02', code: '0x0101', primary: '0x01', secondary: '0x01', part: '左扫盘', name: '左扫盘_电机过流', level: 4, partState: 'Error2', autoRecover: false, advice: '检查左扫盘电机负载与线路，排除卡滞后再复位。', maintained: true },
+            { id: 'upper-03', code: '0x0200', primary: '0x02', secondary: '0x00', part: '右扫盘', name: '右扫盘_通讯丢失', level: 5, partState: 'Error1', autoRecover: true, advice: '', maintained: false },
+            { id: 'upper-04', code: '0x0201', primary: '0x02', secondary: '0x01', part: '右扫盘', name: '右扫盘_限位异常', level: 3, partState: 'Warning', autoRecover: true, advice: '', maintained: false },
+            { id: 'upper-05', code: '0x0300', primary: '0x03', secondary: '0x00', part: '滚扫电机', name: '滚扫电机_过温', level: 4, partState: 'Error2', autoRecover: true, advice: '', maintained: false },
+            { id: 'upper-06', code: '0x0301', primary: '0x03', secondary: '0x01', part: '滚扫电机', name: '滚扫电机_堵转', level: 5, partState: 'Error1', autoRecover: false, advice: '清理滚扫区域异物，检查电机与传动机构是否卡滞。', maintained: true },
+            { id: 'upper-07', code: '0x0400', primary: '0x04', secondary: '0x00', part: '风机电机', name: '风机电机_过载', level: 4, partState: 'Error2', autoRecover: true, advice: '检查风机进风口是否堵塞，测量电机电流。', maintained: true },
+            { id: 'upper-08', code: '0x0401', primary: '0x04', secondary: '0x01', part: '风机电机', name: '风机电机_转速异常', level: 3, partState: 'Warning', autoRecover: true, advice: '', maintained: false },
+            { id: 'upper-09', code: '0x0500', primary: '0x05', secondary: '0x00', part: '洒水泵', name: '洒水泵_压力低', level: 3, partState: 'Warning', autoRecover: true, advice: '', maintained: false },
+            { id: 'upper-10', code: '0x0501', primary: '0x05', secondary: '0x01', part: '洒水泵', name: '洒水泵_通讯丢失', level: 5, partState: 'Error1', autoRecover: true, advice: '', maintained: false },
+            { id: 'upper-11', code: '0x0600', primary: '0x06', secondary: '0x00', part: '垃圾箱', name: '垃圾箱_满载', level: 2, partState: 'Warning', autoRecover: true, advice: '及时清运垃圾箱，满载解除后自动恢复。', maintained: true },
+            { id: 'upper-12', code: '0x0700', primary: '0x07', secondary: '0x00', part: '上装控制器', name: '上装控制器_急停', level: 5, partState: 'Error1', autoRecover: false, advice: '', maintained: false },
+            { id: 'upper-13', code: '0x0800', primary: '0x08', secondary: '0x00', part: '液压阀组', name: '液压阀组_反馈异常', level: 1, partState: 'Warning', autoRecover: true, advice: '', maintained: false }
+        ]
+    };
+
+    const COLUMNS = {
+        chassis: [
+            { key: 'code', label: '故障码', width: 100, center: true },
+            { key: 'primary', label: '一级显示', width: 96, center: true },
+            { key: 'secondary', label: '次级显示', width: 96, center: true },
+            { key: 'part', label: '故障部件', width: 120 },
+            { key: 'name', label: '故障名称', width: 180 },
+            { key: 'vehicleState', label: '车辆状态', width: 126, center: true },
+            { key: 'recoveryCondition', label: '恢复条件', width: 166 },
+            { key: 'level', label: '故障等级', width: 88, center: true },
+            { key: 'advice', label: '维修建议', width: 178 },
+            { key: 'maintained', label: '维护状态', width: 96, center: true },
+            { key: 'actions', label: '操作', width: 72, center: true }
+        ],
+        upper: [
+            { key: 'code', label: '故障码', width: 100, center: true },
+            { key: 'primary', label: '一级显示', width: 96, center: true },
+            { key: 'secondary', label: '次级显示', width: 96, center: true },
+            { key: 'part', label: '故障部件', width: 120 },
+            { key: 'name', label: '故障名称', width: 180 },
+            { key: 'partState', label: '部件状态', width: 110, center: true },
+            { key: 'autoRecover', label: '是否可自动恢复', width: 126, center: true },
+            { key: 'level', label: '故障等级', width: 88, center: true },
+            { key: 'advice', label: '维修建议', width: 178 },
+            { key: 'maintained', label: '维护状态', width: 96, center: true },
+            { key: 'actions', label: '操作', width: 72, center: true }
+        ]
+    };
+
+    let activeTab = 'chassis';
+    let pageNo = 1;
+    let pageSize = 10;
+    let filters = emptyFilters();
+    let pager = null;
+    let editingId = null;
+    let editOriginal = { level: 1, advice: '' };
+    let lastEditTrigger = null;
+    let overrides = loadOverrides();
+    let batchFile = null;
+    let batchScopeTab = 'chassis';
+    let batchErrors = [];
+    let lastBatchTrigger = null;
+    let templateDownloading = false;
+
+    Object.keys(BASE_DATA).forEach(function (system) {
+        BASE_DATA[system].forEach(function (item) {
+            item.system = system;
+            item.model = MODEL_NAME;
+        });
+    });
+    applyOverrides();
+
+    function emptyFilters() {
+        return { code: '', primary: '', secondary: '', part: '', name: '', maintain: '', vehicleState: '', partState: '' };
+    }
+
+    function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+    }
+
+    function text(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value == null ? '' : value;
+    }
+
+    function loadOverrides() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return {};
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function overrideKey(item) {
+        return item.model + '::' + item.system + '::' + item.code;
+    }
+
+    function saveOverride(item) {
+        overrides[overrideKey(item)] = {
+            level: item.level,
+            advice: item.advice,
+            maintained: true,
+            updatedAt: new Date().toISOString()
+        };
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function applyOverrides() {
+        Object.keys(BASE_DATA).forEach(function (system) {
+            BASE_DATA[system].forEach(function (item) {
+                const saved = overrides[item.model + '::' + system + '::' + item.code];
+                if (!saved || typeof saved !== 'object') return;
+                const level = Number(saved.level);
+                if (Number.isInteger(level) && level >= 1 && level <= 5) item.level = level;
+                if (typeof saved.advice === 'string') item.advice = saved.advice.slice(0, 500);
+                if (saved.maintained === true) item.maintained = true;
+            });
+        });
+    }
+
+    function currentData() {
+        return BASE_DATA[activeTab];
+    }
+
+    function filteredData() {
+        return currentData().filter(function (item) {
+            if (filters.code && item.code.toLowerCase().indexOf(filters.code) === -1) return false;
+            if (filters.primary && item.primary !== filters.primary) return false;
+            if (filters.secondary && item.secondary !== filters.secondary) return false;
+            if (filters.part && item.part.toLowerCase().indexOf(filters.part) === -1) return false;
+            if (filters.name && item.name.toLowerCase().indexOf(filters.name) === -1) return false;
+            if (filters.maintain === 'maintained' && !item.maintained) return false;
+            if (filters.maintain === 'unmaintained' && item.maintained) return false;
+            if (activeTab === 'chassis' && filters.vehicleState && item.vehicleState !== filters.vehicleState) return false;
+            if (activeTab === 'upper' && filters.partState && item.partState !== filters.partState) return false;
+            return true;
+        }).sort(function (a, b) {
+            return a.code.localeCompare(b.code) || a.primary.localeCompare(b.primary) || a.secondary.localeCompare(b.secondary);
+        });
+    }
+
+    function levelTag(level) {
+        const lv = Number(level);
+        const cls = lv >= 5 ? 'tag-red' : lv === 4 ? 'tag-orange' : lv === 3 ? 'tag-blue' : 'tag-default';
+        return '<span class="tag ' + cls + '">' + lv + '级</span>';
+    }
+
+    function vehicleStateTag(state) {
+        let cls = 'tag-default';
+        if (state === '告警') cls = 'tag-orange';
+        else if (state === '停车/禁止行车') cls = 'tag-red';
+        else if (state === '限速') cls = 'tag-blue';
+        else if (state === '下电') cls = 'tag-purple';
+        return '<span class="tag ' + cls + '">' + esc(state) + '</span>';
+    }
+
+    function partStateTag(state) {
+        let cls = 'tag-default';
+        if (state === 'Error1') cls = 'tag-red';
+        else if (state === 'Error2') cls = 'tag-orange';
+        else if (state === 'Warning') cls = 'tag-blue';
+        return '<span class="tag ' + cls + '">' + esc(state) + '</span>';
+    }
+
+    function autoRecoverTag(value) {
+        return value
+            ? '<span class="tag tag-green">是</span>'
+            : '<span class="tag tag-default">否</span>';
+    }
+
+    function renderCell(item, col) {
+        switch (col.key) {
+            case 'code':
+                return '<span class="fcm-code">' + esc(item.code) + '</span>';
+            case 'primary':
+            case 'secondary':
+                return '<span class="fcm-hex">' + esc(item[col.key]) + '</span>';
+            case 'level':
+                return levelTag(item.level);
+            case 'vehicleState':
+                return vehicleStateTag(item.vehicleState);
+            case 'partState':
+                return partStateTag(item.partState);
+            case 'autoRecover':
+                return autoRecoverTag(item.autoRecover);
+            case 'maintained':
+                return item.maintained
+                    ? '<span class="tag tag-green">已维护</span>'
+                    : '<span class="tag tag-orange">未维护</span>';
+            case 'advice':
+                return item.advice ? esc(item.advice) : '<span class="fcm-muted">—</span>';
+            case 'actions':
+                return '<button class="btn-link fcm-edit-link" type="button" data-edit-id="' + esc(item.id) + '">编辑</button>';
+            default:
+                return esc(item[col.key] == null || item[col.key] === '' ? '—' : item[col.key]);
+        }
+    }
+
+    function emptyMarkup() {
+        const hasFilter = Object.keys(filters).some(function (key) { return Boolean(filters[key]); });
+        return '<div class="fcm-empty">' +
+            '<svg class="fcm-empty-graphic" viewBox="0 0 64 48" width="64" height="48" fill="none" aria-hidden="true">' +
+            '<rect x="8" y="6" width="48" height="36" rx="4" stroke="#d9d9d9" stroke-width="1.5"></rect>' +
+            '<path d="M8 16h48M20 6v36" stroke="#e5e5e5" stroke-width="1.5"></path>' +
+            '<path d="M28 24h20M28 31h14" stroke="#d9d9d9" stroke-width="2" stroke-linecap="round"></path>' +
+            '</svg>' +
+            '<p class="fcm-empty-title">' + (hasFilter ? '没有符合条件的故障码' : '暂无故障码数据') + '</p>' +
+            '<span class="fcm-empty-hint">' + (hasFilter ? '请调整筛选条件后重新查询' : '当前车型暂未接入故障码数据') + '</span>' +
+            '</div>';
+    }
+
+    function renderTable() {
+        const cols = COLUMNS[activeTab];
+        const rows = filteredData();
+        const total = rows.length;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        if (pageNo > totalPages) pageNo = totalPages;
+        const start = (pageNo - 1) * pageSize;
+        const pageRows = rows.slice(start, start + pageSize);
+
+        const colgroup = document.getElementById('codeCols');
+        colgroup.innerHTML = cols.map(function (col) {
+            return '<col style="width:' + col.width + 'px">';
+        }).join('');
+
+        const wrapper = document.getElementById('tableWrap');
+        const totalWidth = cols.reduce(function (sum, col) { return sum + col.width; }, 0);
+        wrapper.style.setProperty('--fixed-table-min-width', totalWidth + 'px');
+
+        document.getElementById('codeHead').innerHTML = cols.map(function (col) {
+            return '<th scope="col"' + (col.center ? ' class="col-center"' : '') + '>' + esc(col.label) + '</th>';
+        }).join('');
+
+        const tbody = document.getElementById('codeBody');
+        if (!pageRows.length) {
+            tbody.innerHTML = '<tr><td class="fcm-empty-cell" colspan="' + cols.length + '">' + emptyMarkup() + '</td></tr>';
+        } else {
+            tbody.innerHTML = pageRows.map(function (item) {
+                return '<tr>' + cols.map(function (col) {
+                    const title = item[col.key] != null && item[col.key] !== '' && typeof item[col.key] !== 'boolean'
+                        ? ' title="' + esc(item[col.key]) + '"'
+                        : '';
+                    return '<td' + (col.center ? ' class="col-center"' : '') + title + '>' + renderCell(item, col) + '</td>';
+                }).join('') + '</tr>';
+            }).join('');
+        }
+
+        text('totalCount', total);
+        text('pageInfo', '第 ' + pageNo + ' / ' + totalPages + ' 页');
+        updateHeaderCounts();
+        renderPager(total);
+        if (window.FixedTable) window.FixedTable.refresh(wrapper);
+    }
+
+    function renderPager(total) {
+        if (!pager) {
+            pager = new Pagination({
+                container: 'pagination',
+                currentPage: pageNo,
+                pageSize: pageSize,
+                pageSizeOptions: [10, 20, 50, 100],
+                showStats: false,
+                showPageSize: true,
+                onPageChange: function (page) {
+                    pageNo = page;
+                    renderTable();
+                },
+                onPageSizeChange: function (size) {
+                    pageSize = size;
+                    pageNo = 1;
+                    renderTable();
+                }
+            });
+        }
+        pager.setTotal(total);
+        if (pager.getCurrentPage() !== pageNo) pager.setPage(pageNo);
+    }
+
+    function updateHeaderCounts() {
+        const chassis = BASE_DATA.chassis;
+        const upper = BASE_DATA.upper;
+        text('chassisTabCount', chassis.length);
+        text('upperTabCount', upper.length);
+        text('modelNodeCount', chassis.length + upper.length + ' 个');
+    }
+
+    function uniqueValues(key) {
+        const values = currentData().map(function (item) { return String(item[key] == null ? '' : item[key]); });
+        return Array.from(new Set(values)).filter(Boolean).sort();
+    }
+
+    function fillSelect(id, values, placeholder) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = '<option value="">' + esc(placeholder) + '</option>' + values.map(function (value) {
+            return '<option value="' + esc(value) + '">' + esc(value) + '</option>';
+        }).join('');
+    }
+
+    function renderFilterOptions() {
+        fillSelect('filterPrimary', uniqueValues('primary'), '全部');
+        fillSelect('filterSecondary', uniqueValues('secondary'), '全部');
+        fillSelect('filterPartState', PART_STATES, '全部状态');
+        document.getElementById('vehicleStateField').hidden = activeTab !== 'chassis';
+        document.getElementById('partStateField').hidden = activeTab !== 'upper';
+        const panel = document.getElementById('codePanel');
+        panel.setAttribute('aria-labelledby', activeTab === 'chassis' ? 'tabChassis' : 'tabUpper');
+    }
+
+    function readFilters() {
+        function value(id) {
+            const el = document.getElementById(id);
+            return el ? String(el.value || '').trim() : '';
+        }
+        filters = {
+            code: value('filterCode').toLowerCase(),
+            primary: value('filterPrimary'),
+            secondary: value('filterSecondary'),
+            part: value('filterPart').toLowerCase(),
+            name: value('filterName').toLowerCase(),
+            maintain: value('filterMaintain'),
+            vehicleState: activeTab === 'chassis' ? value('filterVehicleState') : '',
+            partState: activeTab === 'upper' ? value('filterPartState') : ''
+        };
+    }
+
+    function resetFilters() {
+        document.getElementById('queryForm').reset();
+        filters = emptyFilters();
+        pageNo = 1;
+        renderFilterOptions();
+        renderTable();
+    }
+
+    function switchTab(tab) {
+        if (tab === activeTab) return;
+        activeTab = tab;
+        pageNo = 1;
+        document.getElementById('queryForm').reset();
+        filters = emptyFilters();
+        document.querySelectorAll('.tab-item').forEach(function (btn) {
+            const isActive = btn.dataset.tab === activeTab;
+            btn.setAttribute('aria-selected', String(isActive));
+            btn.classList.toggle('active', isActive);
+            btn.tabIndex = isActive ? 0 : -1;
+        });
+        renderFilterOptions();
+        renderTable();
+    }
+
+    function findItem(id) {
+        if (!id) return null;
+        const all = BASE_DATA.chassis.concat(BASE_DATA.upper);
+        for (let i = 0; i < all.length; i++) {
+            if (all[i].id === id) return all[i];
+        }
+        return null;
+    }
+
+    function setFieldError(id, message) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (message) {
+            el.textContent = message;
+            el.hidden = false;
+        } else {
+            el.textContent = '';
+            el.hidden = true;
+        }
+    }
+
+    function clearEditErrors() {
+        setFieldError('editLevelError', '');
+        setFieldError('editAdviceError', '');
+    }
+
+    function updateAdviceCount() {
+        const value = document.getElementById('editAdvice').value;
+        const counter = document.getElementById('adviceCount');
+        counter.textContent = value.length + '/500';
+        counter.classList.toggle('is-over', value.length > 500);
+    }
+
+    function openEditModal(id, trigger) {
+        const item = findItem(id);
+        if (!item) return;
+        editingId = id;
+        lastEditTrigger = trigger || null;
+        editOriginal = { level: item.level, advice: item.advice || '' };
+
+        const isChassis = item.system === 'chassis';
+        text('editCode', item.code);
+        text('editPart', item.part);
+        text('editName', item.name);
+        text('editPrimary', item.primary);
+        text('editSecondary', item.secondary);
+
+        const systemTag = document.getElementById('editSystem');
+        systemTag.textContent = isChassis ? '底盘' : '上装';
+        systemTag.className = 'tag ' + (isChassis ? 'tag-blue' : 'tag-purple');
+
+        document.getElementById('editVehicleStateRow').hidden = !isChassis;
+        document.getElementById('editRecoveryRow').hidden = !isChassis;
+        document.getElementById('editPartStateRow').hidden = isChassis;
+        document.getElementById('editAutoRecoverRow').hidden = isChassis;
+
+        if (isChassis) {
+            document.getElementById('editVehicleState').innerHTML = vehicleStateTag(item.vehicleState);
+            text('editRecovery', item.recoveryCondition || '—');
+        } else {
+            document.getElementById('editPartState').innerHTML = partStateTag(item.partState);
+            document.getElementById('editAutoRecover').innerHTML = autoRecoverTag(item.autoRecover);
+        }
+
+        document.getElementById('editLevel').value = String(item.level);
+        document.getElementById('editAdvice').value = item.advice || '';
+        clearEditErrors();
+        updateAdviceCount();
+        Common.openModal('editModal');
+        window.setTimeout(function () {
+            document.getElementById('editLevel').focus();
+        }, 0);
+    }
+
+    function isEditDirty() {
+        const level = Number(document.getElementById('editLevel').value);
+        const advice = document.getElementById('editAdvice').value.trim();
+        return level !== Number(editOriginal.level) || advice !== editOriginal.advice;
+    }
+
+    function forceCloseEditModal() {
+        Common.closeModal('editModal');
+        editingId = null;
+        editOriginal = { level: 1, advice: '' };
+        if (lastEditTrigger && document.body.contains(lastEditTrigger)) {
+            try { lastEditTrigger.focus(); } catch (e) { /* 焦点恢复失败不影响关闭 */ }
+        }
+        lastEditTrigger = null;
+    }
+
+    function requestCloseEditModal() {
+        const modal = document.getElementById('editModal');
+        if (!modal || !modal.classList.contains('active')) return;
+        if (!isEditDirty()) {
+            forceCloseEditModal();
+            return;
+        }
+        Common.confirm({
+            title: '放弃修改',
+            content: '当前有未保存的修改，关闭后将不会保留，确定关闭吗？',
+            okText: '放弃修改',
+            cancelText: '继续编辑',
+            danger: true,
+            onOk: forceCloseEditModal
+        });
+    }
+
+    function saveEdit() {
+        const item = findItem(editingId);
+        if (!item) {
+            Common.showToast('故障码已不存在，请刷新列表', 'error');
+            forceCloseEditModal();
+            return;
+        }
+        const level = Number(document.getElementById('editLevel').value);
+        const advice = document.getElementById('editAdvice').value.trim();
+        let valid = true;
+
+        if (!Number.isInteger(level) || level < 1 || level > 5) {
+            setFieldError('editLevelError', '请选择1～5级故障等级');
+            valid = false;
+        } else {
+            setFieldError('editLevelError', '');
+        }
+
+        if (advice.length > 500) {
+            setFieldError('editAdviceError', '维修建议最多500字');
+            valid = false;
+        } else {
+            setFieldError('editAdviceError', '');
+        }
+
+        if (!valid) {
+            if (!document.getElementById('editLevelError').hidden) {
+                document.getElementById('editLevel').focus();
+            } else {
+                document.getElementById('editAdvice').focus();
+            }
+            return;
+        }
+
+        item.level = level;
+        item.advice = advice;
+        item.maintained = true;
+        const persisted = saveOverride(item);
+        forceCloseEditModal();
+        renderTable();
+        Common.showToast(persisted ? '保存成功' : '保存成功，本地持久化失败', persisted ? 'success' : 'warning');
+    }
+
+    // ===== 批量更新 =====
+    function systemLabel(system) {
+        return system === 'upper' ? '上装' : '底盘';
+    }
+
+    function sortItems(a, b) {
+        return a.code.localeCompare(b.code) || a.primary.localeCompare(b.primary) || a.secondary.localeCompare(b.secondary);
+    }
+
+    function dateStamp() {
+        const now = new Date();
+        return String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function normalizeCode(value) {
+        return String(value == null ? '' : value).trim().toUpperCase();
+    }
+
+    function normalizeLevel(value) {
+        const raw = String(value == null ? '' : value).trim().replace(/级$/, '').trim();
+        const level = Number(raw);
+        return Number.isInteger(level) && level >= 1 && level <= 5 ? level : NaN;
+    }
+
+    function xmlEscape(value) {
+        return String(value == null ? '' : value)
+            .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+    }
+
+    function colLetter(index) {
+        let n = index + 1;
+        let result = '';
+        while (n > 0) {
+            const mod = (n - 1) % 26;
+            result = String.fromCharCode(65 + mod) + result;
+            n = Math.floor((n - 1) / 26);
+        }
+        return result;
+    }
+
+    function colIndexFromLetters(letters) {
+        let n = 0;
+        const upper = String(letters || '').toUpperCase();
+        for (let i = 0; i < upper.length; i++) {
+            n = n * 26 + (upper.charCodeAt(i) - 64);
+        }
+        return n - 1;
+    }
+
+    function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    async function downloadWorkbook(headers, rows, filename, options) {
+        if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载');
+        options = options || {};
+        const data = [headers].concat(rows);
+        const sheetRows = data.map(function (row, rowIndex) {
+            const rowNo = rowIndex + 1;
+            return '<row r="' + rowNo + '">' + row.map(function (value, colIndex) {
+                return '<c r="' + colLetter(colIndex) + rowNo + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEscape(value) + '</t></is></c>';
+            }).join('') + '</row>';
+        }).join('');
+        const lastRow = data.length;
+        const lastCol = colLetter(headers.length - 1);
+        const widths = options.widths || [];
+        const cols = widths.length
+            ? '<cols>' + widths.map(function (width, index) {
+                return '<col min="' + (index + 1) + '" max="' + (index + 1) + '" width="' + width + '" customWidth="1"/>';
+            }).join('') + '</cols>'
+            : '';
+        const levelColumn = typeof options.levelColumn === 'number' ? colLetter(options.levelColumn) : '';
+        const validation = levelColumn && lastRow >= 2
+            ? '<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" errorTitle="故障等级" error="请选择1级～5级" sqref="' + levelColumn + '2:' + levelColumn + lastRow + '"><formula1>"1级,2级,3级,4级,5级"</formula1></dataValidation></dataValidations>'
+            : '';
+        const autoFilter = '<autoFilter ref="A1:' + lastCol + lastRow + '"/>';
+        const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+            '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+            cols +
+            '<sheetData>' + sheetRows + '</sheetData>' +
+            autoFilter +
+            validation +
+            '</worksheet>';
+        const sheetName = xmlEscape(options.sheetName || 'Sheet1');
+        const zip = new JSZip();
+        zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+        zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        zip.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + sheetName + '" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        zip.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        zip.file('xl/worksheets/sheet1.xml', sheetXml);
+        const blob = await zip.generateAsync({
+            type: 'blob',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            compression: 'DEFLATE'
+        });
+        triggerDownload(blob, filename);
+    }
+
+    function textOfNode(node) {
+        return Array.from(node.getElementsByTagName('t')).map(function (item) {
+            return item.textContent || '';
+        }).join('');
+    }
+
+    async function readSharedStrings(zip) {
+        const file = zip.file('xl/sharedStrings.xml');
+        if (!file) return [];
+        const xml = await file.async('string');
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        if (doc.getElementsByTagName('parsererror').length) return [];
+        return Array.from(doc.getElementsByTagName('si')).map(textOfNode);
+    }
+
+    async function resolveSheetPath(zip) {
+        const fallback = 'xl/worksheets/sheet1.xml';
+        try {
+            const workbookFile = zip.file('xl/workbook.xml');
+            if (!workbookFile) return fallback;
+            const workbookDoc = new DOMParser().parseFromString(await workbookFile.async('string'), 'application/xml');
+            const sheet = workbookDoc.getElementsByTagName('sheet')[0];
+            if (!sheet) return fallback;
+            const relId = sheet.getAttribute('r:id') || sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+            if (!relId) return fallback;
+            const relsFile = zip.file('xl/_rels/workbook.xml.rels');
+            if (!relsFile) return fallback;
+            const relsDoc = new DOMParser().parseFromString(await relsFile.async('string'), 'application/xml');
+            const rel = Array.from(relsDoc.getElementsByTagName('Relationship')).find(function (item) {
+                return item.getAttribute('Id') === relId;
+            });
+            if (!rel) return fallback;
+            const target = rel.getAttribute('Target') || '';
+            if (!target) return fallback;
+            if (target.charAt(0) === '/') return target.slice(1);
+            return 'xl/' + target.replace(/^\.\//, '');
+        } catch (error) {
+            return fallback;
+        }
+    }
+
+    async function parseXlsxRows(file) {
+        const buffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(buffer);
+        const sharedStrings = await readSharedStrings(zip);
+        const sheetPath = await resolveSheetPath(zip);
+        const sheetFile = zip.file(sheetPath);
+        if (!sheetFile) throw new Error('未找到工作表');
+        const xml = await sheetFile.async('string');
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        if (doc.getElementsByTagName('parsererror').length) throw new Error('工作表解析失败');
+        return Array.from(doc.getElementsByTagName('row')).map(function (rowEl, rowIndex) {
+            const rowNo = Number(rowEl.getAttribute('r')) || rowIndex + 1;
+            const cells = {};
+            Array.from(rowEl.getElementsByTagName('c')).forEach(function (cell) {
+                const ref = cell.getAttribute('r') || '';
+                const match = ref.match(/^([A-Z]+)/i);
+                const col = match ? colIndexFromLetters(match[1]) : 0;
+                const type = cell.getAttribute('t');
+                let value = '';
+                if (type === 'inlineStr') {
+                    const inline = cell.getElementsByTagName('is')[0];
+                    value = inline ? textOfNode(inline) : '';
+                } else if (type === 's') {
+                    const indexEl = cell.getElementsByTagName('v')[0];
+                    const index = indexEl ? parseInt(indexEl.textContent, 10) : -1;
+                    value = index >= 0 && sharedStrings[index] != null ? sharedStrings[index] : '';
+                } else {
+                    const valueEl = cell.getElementsByTagName('v')[0];
+                    value = valueEl ? (valueEl.textContent || '') : '';
+                }
+                cells[col] = value;
+            });
+            return { rowNo: rowNo, cells: cells };
+        });
+    }
+
+    function rowHasValue(row) {
+        return Object.keys(row.cells).some(function (col) {
+            return String(row.cells[col] == null ? '' : row.cells[col]).trim() !== '';
+        });
+    }
+
+    function cellValue(row, headerMap, name) {
+        const col = headerMap[name];
+        return col == null ? '' : String(row.cells[col] == null ? '' : row.cells[col]);
+    }
+
+    function importValidationError(message) {
+        const error = new Error(message);
+        error.isImportError = true;
+        return error;
+    }
+
+    function parseImportRows(rows) {
+        const nonEmpty = rows.filter(rowHasValue);
+        if (!nonEmpty.length) throw importValidationError('文件中没有可更新的数据');
+        const headerRow = nonEmpty[0];
+        const headerMap = {};
+        Object.keys(headerRow.cells).forEach(function (col) {
+            const name = String(headerRow.cells[col] == null ? '' : headerRow.cells[col]).replace(/^﻿/, '').trim();
+            if (name && headerMap[name] == null) headerMap[name] = Number(col);
+        });
+        const required = ['车型', '系统', '故障码', '故障等级'];
+        const missing = required.filter(function (name) { return headerMap[name] == null; });
+        if (missing.length) throw importValidationError('模板缺少必要列：' + missing.join('、'));
+        const dataRows = nonEmpty.slice(1).filter(rowHasValue);
+        if (!dataRows.length) throw importValidationError('文件中没有可更新的数据');
+        if (dataRows.length > 1000) throw importValidationError('有效数据行超过1000行，请拆分后重试');
+        return { headerMap: headerMap, dataRows: dataRows };
+    }
+
+    function validateImportRows(parsed) {
+        const items = BASE_DATA[batchScopeTab];
+        const byCode = {};
+        items.forEach(function (item) { byCode[normalizeCode(item.code)] = item; });
+        const seen = {};
+        const errors = [];
+        const updates = [];
+        let unchanged = 0;
+        parsed.dataRows.forEach(function (row) {
+            const rowNo = row.rowNo;
+            const model = cellValue(row, parsed.headerMap, '车型').trim();
+            const system = cellValue(row, parsed.headerMap, '系统').trim();
+            const rawCode = cellValue(row, parsed.headerMap, '故障码');
+            const code = rawCode.trim();
+            const name = cellValue(row, parsed.headerMap, '故障名称').trim();
+            const rawLevel = cellValue(row, parsed.headerMap, '故障等级');
+            const advice = cellValue(row, parsed.headerMap, '维修建议').trim();
+            const level = normalizeLevel(rawLevel);
+            const rowErrors = [];
+            if (!model) rowErrors.push('缺少车型');
+            else if (model !== MODEL_NAME) rowErrors.push('车型与当前车型不一致');
+            if (!system) rowErrors.push('缺少系统');
+            else if (system !== systemLabel(batchScopeTab)) rowErrors.push('系统与当前页签不一致');
+            if (!code) rowErrors.push('缺少故障码');
+            if (!String(rawLevel).trim()) rowErrors.push('缺少故障等级');
+            else if (Number.isNaN(level)) rowErrors.push('故障等级仅支持1～5级');
+            if (advice.length > 500) rowErrors.push('维修建议超过500字');
+            let item = null;
+            if (code) {
+                const key = normalizeCode(code);
+                if (seen[key] != null) {
+                    rowErrors.push('故障码重复（与第 ' + seen[key] + ' 行重复）');
+                } else {
+                    seen[key] = rowNo;
+                }
+                item = byCode[key] || null;
+                if (!item) rowErrors.push('故障码不存在');
+            }
+            if (rowErrors.length) {
+                errors.push({
+                    rowNo: rowNo,
+                    code: code || '—',
+                    name: name || '—',
+                    level: String(rawLevel).trim() || '—',
+                    advice: advice || '—',
+                    reason: rowErrors.join('；')
+                });
+                return;
+            }
+            const effectiveAdvice = advice === '' ? (item.advice || '') : advice;
+            if (Number(item.level) === level && (item.advice || '') === effectiveAdvice) {
+                unchanged++;
+            } else {
+                updates.push({ item: item, level: level, advice: effectiveAdvice, rowNo: rowNo });
+            }
+        });
+        return { errors: errors, updates: updates, unchanged: unchanged };
+    }
+
+    function formatImportError(error) {
+        const prefix = error.rowNo ? '第 ' + error.rowNo + ' 行：' : '';
+        const code = error.code && error.code !== '—' ? '故障码 ' + error.code + '，' : '';
+        return prefix + code + error.reason;
+    }
+
+    function showImportErrors(errors) {
+        batchErrors = errors.slice();
+        const list = document.getElementById('importErrorList');
+        list.innerHTML = errors.slice(0, 10).map(function (error) {
+            return '<li>' + esc(formatImportError(error)) + '</li>';
+        }).join('');
+        const rowErrorCount = errors.filter(function (error) { return Boolean(error.rowNo); }).length;
+        document.getElementById('importAlertTitle').textContent = rowErrorCount
+            ? '共 ' + rowErrorCount + ' 行校验失败，本次未更新'
+            : '导入校验失败，本次未更新';
+        document.getElementById('importAlert').hidden = false;
+        document.getElementById('downloadErrorReport').hidden = false;
+    }
+
+    function hideImportAlert() {
+        batchErrors = [];
+        const alert = document.getElementById('importAlert');
+        if (alert) alert.hidden = true;
+        const list = document.getElementById('importErrorList');
+        if (list) list.innerHTML = '';
+    }
+
+    function updateBatchSubmitState() {
+        const submit = document.getElementById('batchImportSubmit');
+        if (submit) submit.disabled = !batchFile;
+    }
+
+    function openBatchImport(trigger) {
+        batchScopeTab = activeTab;
+        lastBatchTrigger = trigger || null;
+        batchFile = null;
+        hideImportAlert();
+        const fileInput = document.getElementById('importFile');
+        if (fileInput) fileInput.value = '';
+        text('fileName', '');
+        text('fileSize', '');
+        document.getElementById('fileCard').hidden = true;
+        document.getElementById('uploadZone').hidden = false;
+        document.getElementById('batchImportSubmit').textContent = '开始更新';
+        updateBatchSubmitState();
+        Common.openModal('batchImportModal');
+        window.setTimeout(function () {
+            document.getElementById('downloadTemplate').focus();
+        }, 0);
+    }
+
+    function forceCloseBatchImport() {
+        Common.closeModal('batchImportModal');
+        batchFile = null;
+        hideImportAlert();
+        const fileInput = document.getElementById('importFile');
+        if (fileInput) fileInput.value = '';
+        document.getElementById('fileCard').hidden = true;
+        document.getElementById('uploadZone').hidden = false;
+        document.getElementById('batchImportSubmit').textContent = '开始更新';
+        updateBatchSubmitState();
+        if (lastBatchTrigger && document.body.contains(lastBatchTrigger)) {
+            try { lastBatchTrigger.focus(); } catch (error) { /* 焦点恢复失败不影响关闭 */ }
+        }
+        lastBatchTrigger = null;
+    }
+
+    function requestCloseBatchImport() {
+        const modal = document.getElementById('batchImportModal');
+        if (!modal || !modal.classList.contains('active')) return;
+        if (!batchFile) {
+            forceCloseBatchImport();
+            return;
+        }
+        Common.confirm({
+            title: '放弃文件',
+            content: '当前已选择待更新的文件，关闭后文件将不会被导入，确定关闭吗？',
+            okText: '放弃文件',
+            cancelText: '继续填写',
+            danger: true,
+            onOk: forceCloseBatchImport
+        });
+    }
+
+    function setBatchFile(file) {
+        if (!file) return;
+        if (!/\.xlsx$/i.test(file.name)) {
+            Common.showToast('仅支持 .xlsx 格式文件', 'error');
+            clearBatchFile();
+            return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            Common.showToast('文件不能超过 5MB', 'error');
+            clearBatchFile();
+            return;
+        }
+        batchFile = file;
+        hideImportAlert();
+        text('fileName', file.name);
+        text('fileSize', formatFileSize(file.size));
+        document.getElementById('fileCard').hidden = false;
+        document.getElementById('uploadZone').hidden = true;
+        updateBatchSubmitState();
+    }
+
+    function clearBatchFile() {
+        batchFile = null;
+        const fileInput = document.getElementById('importFile');
+        if (fileInput) fileInput.value = '';
+        document.getElementById('fileCard').hidden = true;
+        document.getElementById('uploadZone').hidden = false;
+        hideImportAlert();
+        updateBatchSubmitState();
+    }
+
+    async function downloadBatchTemplate() {
+        if (templateDownloading) return;
+        templateDownloading = true;
+        const button = document.getElementById('downloadTemplate');
+        button.disabled = true;
+        try {
+            const items = BASE_DATA[batchScopeTab].slice().sort(sortItems);
+            const headers = ['车型', '系统', '故障码', '故障名称', '故障等级', '维修建议'];
+            const rows = items.map(function (item) {
+                return [MODEL_NAME, systemLabel(batchScopeTab), item.code, item.name, item.level + '级', item.advice || ''];
+            });
+            await downloadWorkbook(headers, rows, '故障码批量更新模板_' + MODEL_NAME + '_' + systemLabel(batchScopeTab) + '_' + dateStamp() + '.xlsx', {
+                widths: [12, 10, 14, 26, 12, 50],
+                levelColumn: 4,
+                sheetName: '故障码批量更新'
+            });
+            Common.showToast('模板下载成功', 'success');
+        } catch (error) {
+            console.error('模板下载失败', error);
+            Common.showToast('模板生成失败，请重试', 'error');
+        } finally {
+            templateDownloading = false;
+            button.disabled = false;
+        }
+    }
+
+    function applyBatchUpdates(updates) {
+        const current = BASE_DATA[batchScopeTab];
+        const byId = {};
+        current.forEach(function (item) { byId[item.id] = item; });
+        for (let i = 0; i < updates.length; i++) {
+            if (!byId[updates[i].item.id]) {
+                return { ok: false, reason: '部分故障码已不存在，请刷新列表后重试' };
+            }
+        }
+        const updatedAt = new Date().toISOString();
+        updates.forEach(function (update) {
+            const item = byId[update.item.id];
+            item.level = update.level;
+            item.advice = update.advice;
+            item.maintained = true;
+            overrides[overrideKey(item)] = {
+                level: item.level,
+                advice: item.advice,
+                maintained: true,
+                updatedAt: updatedAt
+            };
+        });
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
+            return { ok: true, persisted: true };
+        } catch (error) {
+            return { ok: true, persisted: false };
+        }
+    }
+
+    async function handleBatchSubmit() {
+        if (!batchFile) {
+            Common.showToast('请先选择要更新的文件', 'warning');
+            return;
+        }
+        const submit = document.getElementById('batchImportSubmit');
+        submit.disabled = true;
+        submit.textContent = '校验中…';
+        hideImportAlert();
+        try {
+            const rows = await parseXlsxRows(batchFile);
+            const parsed = parseImportRows(rows);
+            const result = validateImportRows(parsed);
+            if (result.errors.length) {
+                showImportErrors(result.errors);
+                return;
+            }
+            if (!result.updates.length) {
+                Common.showToast('没有需要更新的数据', 'warning');
+                return;
+            }
+            const applied = applyBatchUpdates(result.updates);
+            if (!applied.ok) {
+                Common.showToast(applied.reason, 'error');
+                return;
+            }
+            forceCloseBatchImport();
+            renderTable();
+            Common.showToast(
+                applied.persisted
+                    ? '批量更新成功，共更新 ' + result.updates.length + ' 条，跳过 ' + result.unchanged + ' 条无变化'
+                    : '更新成功，本地持久化失败',
+                applied.persisted ? 'success' : 'warning'
+            );
+        } catch (error) {
+            console.error('批量更新失败', error);
+            if (error && error.isImportError) {
+                showImportErrors([{ rowNo: '', code: '—', name: '—', level: '—', advice: '—', reason: error.message }]);
+            } else {
+                Common.showToast('文件解析失败，请确认使用下载的模板', 'error');
+            }
+        } finally {
+            submit.textContent = '开始更新';
+            updateBatchSubmitState();
+        }
+    }
+
+    async function downloadBatchErrorReport() {
+        if (!batchErrors.length) {
+            Common.showToast('没有失败明细', 'warning');
+            return;
+        }
+        try {
+            const headers = ['行号', '故障码', '故障名称', '故障等级', '维修建议', '失败原因'];
+            const rows = batchErrors.map(function (error) {
+                return [error.rowNo || '', error.code || '', error.name || '', error.level || '', error.advice || '', error.reason || ''];
+            });
+            await downloadWorkbook(headers, rows, '故障码批量更新失败明细_' + MODEL_NAME + '_' + systemLabel(batchScopeTab) + '_' + dateStamp() + '.xlsx', {
+                widths: [8, 14, 26, 12, 40, 50],
+                sheetName: '失败明细'
+            });
+            Common.showToast('失败明细下载成功', 'success');
+        } catch (error) {
+            console.error('失败明细下载失败', error);
+            Common.showToast('失败明细生成失败，请重试', 'error');
+        }
+    }
+
+    document.getElementById('queryForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        readFilters();
+        pageNo = 1;
+        renderTable();
+    });
+
+    document.getElementById('resetQuery').addEventListener('click', resetFilters);
+
+    document.querySelectorAll('.tab-item').forEach(function (btn) {
+        btn.tabIndex = btn.getAttribute('aria-selected') === 'true' ? 0 : -1;
+        btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
+        btn.addEventListener('keydown', function (event) {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            const next = event.key === 'ArrowRight' ? 'upper' : 'chassis';
+            switchTab(next);
+            document.getElementById(next === 'chassis' ? 'tabChassis' : 'tabUpper').focus();
+        });
+    });
+
+    document.getElementById('codeBody').addEventListener('click', function (event) {
+        const btn = event.target.closest('[data-edit-id]');
+        if (!btn) return;
+        openEditModal(btn.getAttribute('data-edit-id'), btn);
+    });
+
+    document.getElementById('editClose').addEventListener('click', requestCloseEditModal);
+    document.getElementById('editCancel').addEventListener('click', requestCloseEditModal);
+    document.getElementById('editSave').addEventListener('click', saveEdit);
+
+    document.getElementById('editLevel').addEventListener('change', function () {
+        setFieldError('editLevelError', '');
+    });
+
+    document.getElementById('editAdvice').addEventListener('input', function () {
+        updateAdviceCount();
+        setFieldError('editAdviceError', '');
+    });
+
+    document.getElementById('editModal').addEventListener('click', function (event) {
+        if (event.target !== this) return;
+        event.preventDefault();
+        event.stopPropagation();
+        requestCloseEditModal();
+    }, true);
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (document.getElementById('commonConfirmModal')) return;
+        const modal = document.getElementById('editModal');
+        if (modal && modal.classList.contains('active')) {
+            event.preventDefault();
+            event.stopPropagation();
+            requestCloseEditModal();
+        }
+    }, true);
+
+    // ===== 批量更新事件 =====
+    document.getElementById('btnBatchUpdate').addEventListener('click', function () {
+        openBatchImport(this);
+    });
+
+    document.getElementById('downloadTemplate').addEventListener('click', downloadBatchTemplate);
+    document.getElementById('batchImportClose').addEventListener('click', requestCloseBatchImport);
+    document.getElementById('batchImportCancel').addEventListener('click', requestCloseBatchImport);
+    document.getElementById('batchImportSubmit').addEventListener('click', handleBatchSubmit);
+    document.getElementById('removeFile').addEventListener('click', clearBatchFile);
+    document.getElementById('downloadErrorReport').addEventListener('click', downloadBatchErrorReport);
+
+    document.getElementById('uploadZone').addEventListener('click', function () {
+        document.getElementById('importFile').click();
+    });
+    document.getElementById('uploadZone').addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        document.getElementById('importFile').click();
+    });
+    document.getElementById('importFile').addEventListener('change', function () {
+        if (this.files && this.files[0]) setBatchFile(this.files[0]);
+    });
+
+    const uploadZone = document.getElementById('uploadZone');
+    ['dragenter', 'dragover'].forEach(function (type) {
+        uploadZone.addEventListener(type, function (event) {
+            event.preventDefault();
+            uploadZone.classList.add('is-dragover');
+        });
+    });
+    ['dragleave', 'drop'].forEach(function (type) {
+        uploadZone.addEventListener(type, function (event) {
+            event.preventDefault();
+            uploadZone.classList.remove('is-dragover');
+        });
+    });
+    uploadZone.addEventListener('drop', function (event) {
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (files && files.length) setBatchFile(files[0]);
+    });
+
+    document.getElementById('batchImportModal').addEventListener('click', function (event) {
+        if (event.target !== this) return;
+        event.preventDefault();
+        event.stopPropagation();
+        requestCloseBatchImport();
+    }, true);
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (document.getElementById('commonConfirmModal')) return;
+        const modal = document.getElementById('batchImportModal');
+        if (modal && modal.classList.contains('active')) {
+            event.preventDefault();
+            event.stopPropagation();
+            requestCloseBatchImport();
+        }
+    }, true);
+
+    document.getElementById('batchImportModal').addEventListener('modal:close', function () {
+        batchFile = null;
+        hideImportAlert();
+        document.getElementById('fileCard').hidden = true;
+        document.getElementById('uploadZone').hidden = false;
+        updateBatchSubmitState();
+    });
+
+    renderFilterOptions();
+    renderTable();
+})();
+</script>
+</body>
+</html>

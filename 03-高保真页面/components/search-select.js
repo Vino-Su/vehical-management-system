@@ -8,6 +8,8 @@
  *   - 候选可按业务维度分组;支持禁用项(如已被其他设备占用的 SIM 卡)与空态
  *   - 支持清空(业务语义为解除绑定)
  *   - 支持单选与多选两种模式:多选时已选项以标签回显,可逐项移除、可搜索、可清空
+ *   - 支持单选模式下"输入即新增"(allowCreate):未精确命中已有值时,候选顶部展示新增项,
+ *     点击或回车创建;输入后直接失焦不创建,避免误新增
  *   - 下拉面板挂载到 body 并固定定位,避免被弹窗滚动容器裁切
  *
  * 用法:
@@ -33,6 +35,17 @@
  *     onChange: (value, item) => {}        // 选中/清空后回调(item 为 null 表示清空)
  *   });
  *
+ * 单选可新增(仅单选模式生效,多选时忽略):
+ *   SearchSelect.init({
+ *     container: '#ss-alias',
+ *     allowCreate: true,                   // 开启"输入即新增"
+ *     createText: v => '＋ 新增车型别名「' + v + '」', // 可选,默认“＋ 新增 “v””
+ *     createValidator: v => v.length > 20 ? '不能超过20个字符' : null, // 返回文案即禁用新增项
+ *     onCreate: v => ({ value: v, label: v }), // 返回新 item;不返回时用 { value:v, label:v }
+ *     items: () => aliases,
+ *     getValue: v => v, getLabel: v => v
+ *   });
+ *
  *   sel.getValue();          // 当前值
  *   sel.getItem();           // 当前选中项
  *   sel.setValue(vin);       // 程序化赋值(不触发 onChange)
@@ -55,7 +68,8 @@
 (function (global) {
   'use strict';
 
-  var PANEL_MAX_HEIGHT = 260;
+  // 候选行高约 34px（上下内边距 6+6 + 行高 22），取 9 行整数倍避免底部出现半行截断
+  var PANEL_MAX_HEIGHT = 306;
   var seq = 0;
 
   function escapeHtml(value) {
@@ -97,6 +111,8 @@
 
     var allowClear = opts.allowClear !== false;
     var multiple = !!opts.multiple;
+    // 新增能力仅用于单选:多选下候选为可切换集合,自由新增会与"取消勾选"语义冲突
+    var allowCreate = !!opts.allowCreate && !multiple;
     var getId = opts.getValue || function (item) { return item.value !== undefined ? item.value : item.id; };
     var getLabel = opts.getLabel || function (item) { return String(getId(item)); };
     var renderOption = opts.renderOption || function () { return {}; };
@@ -220,6 +236,31 @@
       return list;
     }
 
+    function createLabel(value) {
+      if (typeof opts.createText === 'function') return opts.createText(value);
+      if (typeof opts.createText === 'string') return opts.createText.replace('{value}', value);
+      return '＋ 新增 “' + value + '”';
+    }
+
+    // 构造"新增"候选:仅在开启 allowCreate、输入非空且未精确命中已有值时出现
+    function createCandidate() {
+      if (!allowCreate) return null;
+      var text = keyword.trim();
+      if (!text) return null;
+      var exists = items().some(function (item) {
+        return String(labelOf(item)).trim().toLowerCase() === text.toLowerCase();
+      });
+      if (exists) return null;
+      var error = opts.createValidator ? opts.createValidator(text) : null;
+      return {
+        item: { __create: true, value: text, label: text },
+        value: text,
+        disabled: !!error,
+        create: true,
+        reason: error || ''
+      };
+    }
+
     function optionData(item) {
       return renderOption(item) || {};
     }
@@ -236,6 +277,18 @@
     }
 
     function optionHtml(entry, index) {
+      if (entry.create) {
+        return '<div class="ss-option ss-option-create'
+          + (entry.disabled ? ' is-disabled' : '')
+          + (index === activeIndex ? ' is-active' : '') + '"'
+          + ' role="option" id="' + instanceId + '-opt-' + index + '"'
+          + ' data-option-index="' + index + '"'
+          + ' aria-selected="false" aria-disabled="' + !!entry.disabled + '">'
+          + '<span class="ss-option-main"><span class="ss-option-primary">'
+          + highlight(createLabel(entry.value), keyword) + '</span></span>'
+          + (entry.reason ? '<span class="ss-option-note">' + escapeHtml(entry.reason) + '</span>' : '')
+          + '</div>';
+      }
       var data = optionData(entry.item);
       var primaryClass = data.primaryClass ? ' ' + data.primaryClass : '';
       var selected = multiple
@@ -264,6 +317,10 @@
       var order = [];
       visible = [];
 
+      // 新增项固定置顶:用户输入新值时,回车/点击的第一目标即为创建
+      var candidate = createCandidate();
+      if (candidate) visible.push(candidate);
+
       list.forEach(function (item) {
         var data = optionData(item);
         var entry = { item: item, value: valueOf(item), disabled: !!data.disabled || !!item.disabled };
@@ -282,7 +339,7 @@
       }
 
       var cursor = 0;
-      panel.innerHTML = order.map(function (group) {
+      panel.innerHTML = (candidate ? optionHtml(candidate, cursor++) : '') + order.map(function (group) {
         var head = group ? '<div class="ss-group">' + escapeHtml(group) + '</div>' : '';
         return head + groups[group].map(function (entry) {
           var html = optionHtml(entry, cursor);
@@ -364,8 +421,18 @@
 
     function selectEntry(entry) {
       if (!entry || entry.disabled) return;
+      if (entry.create) { commitCreated(entry.value); return; }
       if (multiple) { toggleItem(entry.item); input.focus(); return; }
       commit(entry.item, true);
+      closePanel();
+      input.blur();
+    }
+
+    // 新增并选中:onCreate 负责业务落库/校验,并返回新 item;未返回时退化为同名选项
+    function commitCreated(value) {
+      var item = opts.onCreate ? opts.onCreate(value) : null;
+      if (!item) item = { value: value, label: value };
+      commit(item, true);
       closePanel();
       input.blur();
     }

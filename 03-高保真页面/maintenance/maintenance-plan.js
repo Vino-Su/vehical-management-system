@@ -29,6 +29,109 @@
     return {set(value){values=store.tagValues(value);input.value='';render();},get(){commit();return [...values];}};
   }
   const cycleName = id => store.cycles.find(c => c.id === id)?.name || '—';
+
+  // 适用车型选择弹窗：按车型展示已有计划、业务项目与周期，选择结果回填表单。
+  function createModelPicker({currentId,onChange}){
+    const trigger=byId('planModelTrigger'),tags=byId('planModelTags'),placeholder=byId('planModelPlaceholder');
+    const modal=byId('modelPickerModal'),search=byId('modelPickerSearch'),body=byId('modelPickerBody');
+    const empty=byId('modelPickerEmpty'),table=byId('modelPickerTable'),count=byId('modelPickerCount');
+    const errorBox=byId('modelPickerError');
+    let values=[],draft=new Set(),plans=[];
+    const statusTone=p=>p.status==='enabled'?'green':p.status==='draft'?'orange':'default';
+    const statusLabel=p=>global.MaintenanceLifecycle?.label?.(p)||'—';
+    const planCycles=p=>store.planCycleIds?store.planCycleIds(p):[...new Set((p.items||[]).map(x=>x.cycle))];
+    const projectText=p=>p.scope==='all'?'全部项目':((p.projects||[]).join('、')||'待完善');
+    const statusOrder={enabled:0,disabled:1,draft:2};
+    const selectedCount=()=>{count.textContent='已选 '+draft.size+' 个车型';};
+    const renderTags=()=>{
+      tags.hidden=!values.length;placeholder.hidden=!!values.length;
+      tags.innerHTML=values.map(model=>`<span class="model-picker-tag"><span>${esc(model)}</span><button type="button" class="model-picker-remove" data-model="${esc(model)}" aria-label="移除${esc(model)}">×</button></span>`).join('');
+    };
+    const syncRows=()=>{
+      body.querySelectorAll('input[data-model]').forEach(input=>{input.checked=draft.has(input.dataset.model);});
+      body.querySelectorAll('tr[data-model]').forEach(row=>row.classList.toggle('is-selected',draft.has(row.dataset.model)));
+      selectedCount();
+    };
+    const toggle=model=>{if(draft.has(model))draft.delete(model);else draft.add(model);syncRows();};
+    const render=()=>{
+      const term=search.value.trim().toLowerCase();
+      const groups=store.models.map(model=>({
+        model,
+        plans:plans.filter(p=>planModels(p).includes(model)).sort((a,b)=>{
+          const sa=statusOrder[a.status]??3,sb=statusOrder[b.status]??3;
+          return sa!==sb?sa-sb:String(b.updatedAt||'').localeCompare(String(a.updatedAt||''));
+        })
+      })).filter(group=>!term||group.model.toLowerCase().includes(term)||group.plans.some(p=>String(p.name||'').toLowerCase().includes(term)||projectText(p).toLowerCase().includes(term)));
+      table.hidden=!groups.length;empty.hidden=!!groups.length;
+      body.innerHTML=groups.map(group=>{
+        const check=`<td rowspan="${group.plans.length||1}" class="model-picker-check-cell"><input type="checkbox" data-model="${esc(group.model)}" aria-label="选择${esc(group.model)}"${draft.has(group.model)?' checked':''}></td>`;
+        const name=`<td rowspan="${group.plans.length||1}" class="model-picker-model">${esc(group.model)}</td>`;
+        if(!group.plans.length)return `<tr class="model-picker-row" data-model="${esc(group.model)}">${check}${name}<td colspan="3" class="model-picker-none">暂无运维计划</td></tr>`;
+        return group.plans.map((p,index)=>{
+          const cycleNames=planCycles(p).map(cycleName),projects=projectText(p);
+          const cycleTags=cycleNames.slice(0,3).map(name=>`<span class="tag tag-default">${esc(name)}</span>`).join('')
+            +(cycleNames.length>3?`<span class="model-picker-more" title="${esc(cycleNames.slice(3).join('、'))}">+${cycleNames.length-3}</span>`:'');
+          const cycleCell=cycleNames.length?`<div class="model-picker-cycles" title="${esc(cycleNames.join('、'))}">${cycleTags}</div>`:'<span class="model-picker-dash">—</span>';
+          return `<tr class="model-picker-row" data-model="${esc(group.model)}">${index===0?check+name:''}<td><div class="model-picker-plan"><span class="model-picker-plan-name" title="${esc(p.name)}">${esc(p.name)}</span><span class="tag tag-${statusTone(p)}">${esc(statusLabel(p))}</span></div></td><td>${cycleCell}</td><td><span class="model-picker-project" title="${esc(projects)}">${esc(projects)}</span></td></tr>`;
+        }).join('');
+      }).join('');
+      syncRows();
+    };
+    const load=()=>{
+      try{
+        plans=store.all().filter(p=>p.id!==currentId);
+        errorBox.hidden=true;
+        render();
+      }catch(error){
+        plans=[];body.innerHTML='';table.hidden=true;empty.hidden=true;errorBox.hidden=false;
+      }
+    };
+    const open=()=>{
+      draft=new Set(values);search.value='';load();
+      Common.openModal('modelPickerModal');
+      setTimeout(()=>search.focus(),0);
+    };
+    const setValues=next=>{values=[...new Set((next||[]).filter(model=>store.models.includes(model)))];renderTags();};
+    const getValues=()=>values.slice();
+    trigger.addEventListener('click',event=>{
+      if(event.target.closest('.model-picker-remove'))return;
+      open();
+    });
+    trigger.addEventListener('keydown',event=>{
+      if(event.target!==trigger)return;
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      event.preventDefault();open();
+    });
+    tags.addEventListener('click',event=>{
+      const button=event.target.closest('.model-picker-remove');
+      if(!button)return;
+      event.stopPropagation();
+      values=values.filter(model=>model!==button.dataset.model);
+      renderTags();onChange?.(getValues());
+    });
+    search.addEventListener('input',render);
+    body.addEventListener('click',event=>{
+      if(event.target.closest('input[type=checkbox]'))return;
+      const row=event.target.closest('tr[data-model]');
+      if(row)toggle(row.dataset.model);
+    });
+    body.addEventListener('change',event=>{
+      const input=event.target.closest('input[data-model]');
+      if(!input)return;
+      if(input.checked)draft.add(input.dataset.model);else draft.delete(input.dataset.model);
+      syncRows();
+    });
+    byId('modelPickerConfirm').onclick=()=>{
+      values=store.models.filter(model=>draft.has(model));
+      renderTags();onChange?.(getValues());
+      Common.closeModal('modelPickerModal');
+    };
+    byId('modelPickerCancel').onclick=()=>Common.closeModal('modelPickerModal');
+    byId('modelPickerClose').onclick=()=>Common.closeModal('modelPickerModal');
+    byId('modelPickerRetry').onclick=load;
+    modal.addEventListener('modal:close',()=>trigger.focus());
+    return {setValues,getValues};
+  }
   const option = (values, empty) => (empty ? `<option value="">${empty}</option>` : '') + values.map(x => `<option value="${esc(x.id || x)}">${esc(x.name || x)}</option>`).join('');
 
   function tabs() {
@@ -75,11 +178,9 @@
 
   const CONFIG_STATE={
     enabled:{label:'启用',tone:'green'},
-    pending:{label:'待生效',tone:'blue'},
-    draft:{label:'草稿',tone:'orange'},
     disabled:{label:'停用',tone:'default'},
-    invalid:{label:'已失效',tone:'default'},
-    unconfigured:{label:'未配置',tone:'red'}
+    invalid:{label:'失效',tone:'red'},
+    unconfigured:{label:'未配置',tone:'default'}
   };
   const CONFIG_SYNC={normal:'已同步',delayed:'同步延迟',failed:'拉取失败',none:'无数据'};
   const configStateTag=state=>{
@@ -90,7 +191,7 @@
     const cycle=station.cycles.find(x=>x.id===id),rule=station.rules[id];
     if(!cycle||!rule)return '';
     const lead=config.leadTimes?config.leadTimes[id]:'';
-    const leadText=rule.fixed?'当天00:00生成':(lead===''||lead==null?'提前量未设置':`提前${lead}天`);
+    const leadText=id==='day'?'当天00:00生成':id==='two-days'?'0天（固定）':(lead===''||lead==null?'提前量未设置':`提前${lead}天`);
     return `${cycle.name}（${leadText}）`;
   }).filter(Boolean).join('、')||'—';
   function configDetailModal(){
@@ -107,7 +208,9 @@
   function openConfigDetail(plan,project){
     const station=global.PeriodicConfigData;
     if(!station)return;
-    const config=station.configFor(project,plan.id),state=station.configState(config);
+    const config=station.configFor(project,plan.id),state=config?station.configState(config):'unconfigured';
+    const invalidInfo=config&&station.configInvalidInfo?station.configInvalidInfo(config):null;
+    const pending=config&&station.isPendingEffective?station.isPendingEffective(config):false;
     configDetailModal();
     const note=byId('planConfigDetailNote');
     let fields;
@@ -117,16 +220,19 @@
       fields=[['项目',esc(project)],['关联计划',esc(plan.name)],['配置状态',configStateTag('unconfigured')]];
     }else{
       note.hidden=true;note.textContent='';
+      const stateFields=state==='invalid'
+        ?[['失效类型',esc(invalidInfo?invalidInfo.type:'—')],['失效时间',esc(invalidInfo?invalidInfo.at||'—':'—')]]
+        :[['生效时间',esc(config.effectiveAt||'—')+(pending?'（未到生效时间）':'')]];
       fields=[
         ['项目',esc(project)],
         ['配置名称',esc(config.configName||'—')],
         ['配置状态',configStateTag(state)],
-        ['生效时间',esc(state==='invalid'?'—':(config.effectiveAt||'—'))],
+        ...stateFields,
         ['适用车型',esc((config.models||[]).join('、')||'—')],
         ['周期与提前量',esc(configLeadText(station,config))],
         ['豁免车辆资产状态',esc((config.asset||[]).join('、')||'不豁免')],
         ['豁免车辆保障状态',esc((config.service||[]).join('、')||'不豁免')],
-        ['作业冲突处理',esc(config.noWork?'当日有作业任务时不生成':'不判断作业冲突，按规则生成')],
+        ['日例保生成规则',esc(station.noWorkText?station.noWorkText(config):(config.noWork?'当天无作业任务车辆免日检':'未勾选'))],
         ['更新信息',esc([config.updatedAt,config.updatedBy].filter(Boolean).join(' · ')||'—')],
         ['来源系统',esc(config.sourceSystem||station.sync.source||'站内系统')],
         ['同步状态',esc(CONFIG_SYNC[config.syncStatus]||CONFIG_SYNC.none)],
@@ -145,7 +251,7 @@
     const projects=plan.scope==='all'?station.projects:(plan.projects||[]);
     if(!projects.length){list.innerHTML='<div class="empty-state"><div>暂无适用项目，请先完善计划适用范围</div></div>';return;}
     list.innerHTML=projects.map(project=>{
-      const config=station.configFor(project,plan.id),state=station.configState(config);
+      const config=station.configFor(project,plan.id),state=config?station.configState(config):'unconfigured';
       const updated=config&&config.updatedAt?config.updatedAt:'—';
       return `<div class="config-card"><strong>${esc(project)}</strong>${configStateTag(state)}<span class="muted">更新时间：${esc(updated)}</span><button type="button" class="text-button" data-config-detail="${esc(project)}">查看配置详情</button></div>`;
     }).join('');
@@ -194,9 +300,8 @@
     byId('plan-name').value=state.name;byId('plan-notes').value=state.notes;
     byId('plan-name').oninput=event=>state.name=event.target.value;
     byId('plan-notes').oninput=event=>state.notes=event.target.value;
-    const modelSelect=SearchSelect.init({container:'#planModelSelect',multiple:true,placeholder:'搜索并选择车型',items:store.models.map(x=>({value:x,label:x})),getValue:x=>x.value,getLabel:x=>x.label,matchText:x=>x.label,onChange:v=>{state.models=v;byId('planModelError').textContent='';}});
-    modelSelect.setValues(state.models);
-    byId('planModelSelect').querySelector('input')?.setAttribute('aria-labelledby','planModelLabel');
+    const modelPicker=createModelPicker({currentId:current?.id||null,onChange:v=>{state.models=v;byId('planModelError').textContent='';}});
+    modelPicker.setValues(state.models);
     const ALL_PROJECTS='__all__';
     const projectSelect=SearchSelect.init({container:'#planProjectSelect',multiple:true,placeholder:'搜索并选择项目',items:[{value:ALL_PROJECTS,label:'全部项目'},...store.projects.map(x=>({value:x,label:x}))],getValue:x=>x.value,getLabel:x=>x.label,matchText:x=>x.label,onChange:(values,items,meta)=>{
       let next=values.slice();
@@ -208,7 +313,7 @@
     }});
     projectSelect.setValues(state.scope==='all'?[ALL_PROJECTS]:state.projects);
     byId('planProjectSelect').querySelector('input')?.setAttribute('aria-labelledby','planProjectLabel');
-    const syncScope=()=>{state.models=modelSelect.getValues();const values=projectSelect.getValues();state.scope=values.includes(ALL_PROJECTS)?'all':'selected';state.projects=state.scope==='all'?[]:values;};
+    const syncScope=()=>{state.models=modelPicker.getValues();const values=projectSelect.getValues();state.scope=values.includes(ALL_PROJECTS)?'all':'selected';state.projects=state.scope==='all'?[]:values;};
 
     let editingId=null;
     const groupInput=byId('item-group');
@@ -341,14 +446,22 @@
         if(!state.name||modelsMissing||projectsMissing){
           activate('configTab');
           if(!state.name)byId('plan-name').focus();
-          else if(modelsMissing)byId('planModelSelect').querySelector('input')?.focus();
+          else if(modelsMissing)byId('planModelTrigger').focus();
           else byId('planProjectSelect').querySelector('input')?.focus();
         }
         else {activate('itemsTab');if(firstMissing||duplicate)list.locate((firstMissing||duplicate).id);byId('planErrors').focus();}
         return;
       }
       try{const saved=store.save(state);Common.showToast('运维计划保存成功','success');location.href='maintenance-plan-detail.html?id='+encodeURIComponent(saved.id);}
-      catch(error){byId('planErrors').textContent=error.message;byId('planErrors').focus();}
+      catch(error){
+        const message=error.message;
+        byId('planErrors').textContent=message;
+        if(message.includes('占用冲突')){
+          activate('configTab');
+          byId('planModelError').textContent=message;
+          byId('planModelTrigger').focus();
+        }else byId('planErrors').focus();
+      }
     };
   }
   global.MaintenancePlan={detail,edit};

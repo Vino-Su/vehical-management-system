@@ -109,7 +109,7 @@ function recordBindingChanges(device,time,oldVin,oldSim){
   if((device.simImsi||'')!==(oldSim||''))recordDeviceChange(device,time,'修改','IMSI',oldSim||'',device.simImsi||'');
   if((device.vehicleVin||'')!==(oldVin||''))recordDeviceChange(device,time,'修改','车架号',oldVin||'',device.vehicleVin||'');
 }
-/** 设备新增后写入一条登记记录：字段级日志用「—」占位，与车辆资产变更日志中删除记录的口径一致。 */
+/** 设备新增后写入一条登记记录：字段级日志用「—」占位，与车辆资产操作日志中删除记录的口径一致。 */
 function recordDeviceCreated(device,time){recordDeviceChange(device,time,'新增','','','')}
 
 /* ========== SIM 卡绑定记录写入 ========== */

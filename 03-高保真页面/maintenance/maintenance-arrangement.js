@@ -59,21 +59,120 @@
   function list(plan,editable,onEdit,onSource) {
     plan.manualGroups=plan.manualGroups||[];
     const types=['日例保','短维保','中维保','长维保'].map(name=>({id:'type-'+name,name,cycles:store.cycles.filter(c=>c.type===name)}));
-    // 列宽按实际内容测算：短列贴合内容、表头不折行；新增“示例视频”列后压缩长文本列，详情页仍在1920宽度内完整展示。
-    const columnWidths=editable?[44,60,115,120,180,180,150,88,190,88,160,110,76,200]:[60,115,120,180,180,150,88,190,88,160,110,76,76];
-    const columnMinWidth=columnWidths.reduce((sum,width)=>sum+width,0);
+    // 列宽按实际内容测算；列设置默认全部展示，检查项目与操作列锁定，其余列支持显隐与拖拽排序。
+    const columns=[
+      {key:'seq',label:'序号',width:60},
+      {key:'stage',label:'检查环节 / 组',width:115},
+      {key:'system',label:'所属系统',width:120},
+      {key:'part',label:'检查部件',width:150},
+      {key:'partNumber',label:'件号',width:104,headClass:'part-number-head'},
+      {key:'partVersion',label:'版本',width:60},
+      {key:'name',label:'检查项目',width:138,locked:true,headClass:'description-cell'},
+      {key:'video',label:'示例视频',width:120,headClass:'video-cell'},
+      {key:'cycle',label:'检查周期',width:88},
+      {key:'standard',label:'判定标准',width:170,headClass:'description-cell'},
+      {key:'actionType',label:'动作类型',width:88},
+      {key:'method',label:'操作方法',width:140,headClass:'description-cell'},
+      {key:'tools',label:'使用工具',width:100,headClass:'description-cell'},
+      {key:'consumables',label:'耗材',width:70,headClass:'description-cell'},
+      {key:'actions',label:'操作',width:editable?200:70,locked:true,fixed:'last',headClass:'item-actions'}
+    ];
+    const columnMap=Object.fromEntries(columns.map(col=>[col.key,col]));
+    const actionColumn=columns.find(col=>col.fixed==='last');
+    const defaultOrder=columns.filter(col=>col!==actionColumn).map(col=>col.key);
+    let appliedOrder=[...defaultOrder],visibleColumnKeys=new Set(columns.map(col=>col.key));
+    let draftOrder=[...appliedOrder],draftVisible=new Set(visibleColumnKeys);
+    let renderColumns=[];
+    const visibleColumns=()=>[
+      ...appliedOrder.filter(key=>columnMap[key].locked||visibleColumnKeys.has(key)).map(key=>columnMap[key]),
+      actionColumn
+    ];
     let viewMode='cycle',active='all',groupMode='system',system='',keyword='',stage='',pendingOnly=false;
     const selected=new Set(),collapsed=new Set();let visible=[],shown=[],headingKeys=[];
     const resize=()=>byId('itemsTable').style.setProperty('--arrangement-width',Math.max(0,byId('itemsTable').clientWidth-2)+'px');
     new ResizeObserver(resize).observe(byId('itemsTable'));
     const stageOptions='<option value="">全部环节</option>'+stages.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')+'<option value="pending">待设置环节</option>';
-    byId('itemTools').innerHTML=`<div class="item-toolbar"><div class="item-toolbar-main"><div class="cycle-view-controls"><div id="viewModeTabs" class="view-mode-tabs" role="tablist" aria-label="检查项查看方式"><button type="button" class="view-mode-tab active" data-view-mode="cycle" role="tab" aria-selected="true">按检查周期</button><button type="button" class="view-mode-tab" data-view-mode="type" role="tab" aria-selected="false">按维保类型</button></div><div class="cycle-tabs-scroll"><div id="cycleTabs" class="cycle-tabs" role="group" aria-label="检查周期"></div></div></div><div class="item-toolbar-filters"><input id="itemKeyword" type="search" class="keyword-filter-input" placeholder="搜索部件、件号或项目" aria-label="关键词"><button class="btn btn-primary" type="button" id="searchItems">查询</button><button class="btn" type="button" id="resetItems">重置</button><div class="arrangement-view-controls item-group-mode"><span class="muted">分组</span><div class="view-mode-tabs" id="groupModeTabs" role="tablist" aria-label="分组方式"><button class="view-mode-tab active" type="button" role="tab" aria-selected="true" data-group-mode="system">按所属系统</button><button class="view-mode-tab" type="button" role="tab" aria-selected="false" data-group-mode="stage">按检查环节</button></div></div>${editable?'<button class="btn btn-primary" type="button" id="addItem">＋ 新增检查项</button>':''}<button class="filter-more-toggle" type="button" id="toggleMore" aria-expanded="false" aria-controls="itemMore"><span class="filter-more-text">更多</span><span class="filter-more-badge" id="moreBadge" hidden></span><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button></div></div><div class="item-toolbar-extra" id="itemMore" hidden><div class="filter-field"><label for="itemSystem">所属系统</label><input id="itemSystem" type="search" list="systemFilterOptions" class="system-filter-input" placeholder="全部系统" autocomplete="off"><datalist id="systemFilterOptions"></datalist></div><div class="filter-field"><label for="itemStage">检查环节</label><select id="itemStage">${stageOptions}</select></div><label class="pending-filter"><input type="checkbox" id="pendingOnly">仅看待补充 <span id="pendingTotal"></span></label><div class="item-toolbar-extra-actions"><button class="text-button" type="button" id="toggleGroups">折叠全部分组</button>${editable?'<button class="text-button" type="button" id="newManualGroup" hidden>＋ 新建人工检查组</button><button class="btn" type="button" id="importItems">批量导入</button>':''}</div></div><p class="arrangement-note" id="arrangementNote" hidden></p>${editable?`<div class="item-batch" id="itemBatch" hidden><span id="selectedCount" aria-live="polite"></span><div class="batch-control"><select id="batchAction" aria-label="批量操作"><option value="cycle">配置检查周期</option><option value="stage">设置检查环节</option><option value="group">加入人工检查组</option><option value="ungroup">移出人工检查组</option></select><select id="batchCycle" aria-label="目标检查周期">${store.cycles.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select><select id="batchStage" aria-label="目标检查环节" hidden>${stages.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select><select id="batchGroup" aria-label="目标人工检查组" hidden></select><button class="btn" type="button" id="batchNewGroup" hidden>新建组</button><button class="btn" type="button" id="applyBatch">应用</button></div><button class="text-button" type="button" id="clearItems">清空选择</button><span class="muted" id="batchHint"></span></div>`:''}</div>`;
+    byId('itemTools').innerHTML=`<div class="item-toolbar"><div class="item-toolbar-main"><div class="cycle-view-controls"><div id="viewModeTabs" class="view-mode-tabs" role="tablist" aria-label="检查项查看方式"><button type="button" class="view-mode-tab active" data-view-mode="cycle" role="tab" aria-selected="true">按检查周期</button><button type="button" class="view-mode-tab" data-view-mode="type" role="tab" aria-selected="false">按维保类型</button></div><div class="cycle-tabs-scroll"><div id="cycleTabs" class="cycle-tabs" role="group" aria-label="检查周期"></div></div></div>${editable?'<button class="btn btn-primary" type="button" id="addItem">＋ 新增检查项</button>':''}<button class="filter-more-toggle" type="button" id="toggleMore" aria-expanded="false" aria-controls="itemMore"><span class="filter-more-text">更多</span><span class="filter-more-badge" id="moreBadge" hidden></span><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></button><div class="col-setting-wrap" id="itemColSettingWrap"><button class="btn col-setting-trigger" type="button" id="itemColSettingBtn" title="列设置" aria-label="列设置" aria-haspopup="dialog" aria-expanded="false"><span class="btn-icon" aria-hidden="true">⚙</span></button><div class="col-setting-panel" id="itemColSettingPanel" role="dialog" aria-label="列设置"><div class="col-setting-title">列设置</div><div class="col-setting-hint">拖拽排序，勾选显隐；检查项目、操作固定</div><div class="col-setting-list" id="itemColSettingList"></div><div class="col-setting-actions"><button class="btn btn-sm" type="button" id="itemColSettingReset">恢复默认</button><button class="btn btn-primary btn-sm" type="button" id="itemColSettingApply">确定</button></div></div></div></div><div class="item-toolbar-extra" id="itemMore" hidden><div class="filter-group-row"><div class="filter-field filter-field-search"><label for="itemKeyword">搜索</label><input id="itemKeyword" type="search" class="filter-search-input" placeholder="搜索部件、件号或项目" aria-label="关键词"></div><div class="filter-field"><label for="itemSystem">所属系统</label><input id="itemSystem" type="search" list="systemFilterOptions" class="system-filter-input" placeholder="全部系统" autocomplete="off"><datalist id="systemFilterOptions"></datalist></div><div class="filter-field"><label for="itemStage">检查环节</label><select id="itemStage">${stageOptions}</select></div><button class="text-button" type="button" id="clearFilters">清空筛选</button></div><div class="filter-group-row"><div class="arrangement-view-controls item-group-mode"><span class="muted">分组</span><div class="view-mode-tabs" id="groupModeTabs" role="tablist" aria-label="分组方式"><button class="view-mode-tab active" type="button" role="tab" aria-selected="true" data-group-mode="system">按所属系统</button><button class="view-mode-tab" type="button" role="tab" aria-selected="false" data-group-mode="stage">按检查环节</button></div></div>${editable?'<label class="pending-filter"><input type="checkbox" id="pendingOnly">仅看待补充 <span id="pendingTotal"></span></label>':''}<div class="item-toolbar-extra-actions"><button class="text-button" type="button" id="toggleGroups">折叠全部分组</button>${editable?'<button class="text-button" type="button" id="newManualGroup" hidden>＋ 新建人工检查组</button><button class="btn" type="button" id="importItems">批量导入</button>':''}</div></div></div><p class="arrangement-note" id="arrangementNote" hidden></p>${editable?`<div class="item-batch" id="itemBatch" hidden><span id="selectedCount" aria-live="polite"></span><div class="batch-control"><select id="batchAction" aria-label="批量操作"><option value="cycle">配置检查周期</option><option value="stage">设置检查环节</option><option value="group">加入人工检查组</option><option value="ungroup">移出人工检查组</option></select><select id="batchCycle" aria-label="目标检查周期">${store.cycles.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select><select id="batchStage" aria-label="目标检查环节" hidden>${stages.map(s=>`<option value="${s.id}">${s.name}</option>`).join('')}</select><select id="batchGroup" aria-label="目标人工检查组" hidden></select><button class="btn" type="button" id="batchNewGroup" hidden>新建组</button><button class="btn" type="button" id="applyBatch">应用</button></div><button class="text-button" type="button" id="clearItems">清空选择</button><span class="muted" id="batchHint"></span></div>`:''}</div>`;
+
+    // 列设置：面板内为草稿，点击“确定”后生效；检查项目、操作列为锁定列。
+    const colSettingPanel=byId('itemColSettingPanel');
+    function colSettingItem(col,locked){
+      if(locked)return `<div class="col-setting-item is-locked" data-col="${col.key}" title="固定列，不可隐藏或拖拽排序"><span class="col-setting-lock" aria-hidden="true">🔒</span><input type="checkbox" checked disabled><span class="col-setting-name">${esc(col.label)}</span></div>`;
+      return `<label class="col-setting-item" draggable="true" data-col="${col.key}"><span class="col-drag-handle" aria-hidden="true">⠿</span><input type="checkbox" data-col="${col.key}" ${draftVisible.has(col.key)?'checked':''}><span class="col-setting-name">${esc(col.label)}</span></label>`;
+    }
+    function bindColDrag(){
+      const list=byId('itemColConfigList');if(!list)return;
+      let dragged=null;
+      list.addEventListener('dragstart',event=>{
+        const row=event.target.closest('.col-setting-item');if(!row)return;
+        dragged=row;row.classList.add('is-dragging');
+        event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',row.dataset.col);
+      });
+      list.addEventListener('dragover',event=>{
+        if(!dragged)return;event.preventDefault();
+        const target=event.target.closest('.col-setting-item');if(!target||target===dragged)return;
+        const rect=target.getBoundingClientRect(),insertAfter=event.clientY>rect.top+rect.height/2;
+        list.insertBefore(dragged,insertAfter?target.nextSibling:target);
+      });
+      list.addEventListener('drop',event=>{if(dragged)event.preventDefault();});
+      list.addEventListener('dragend',()=>{
+        if(!dragged)return;
+        dragged.classList.remove('is-dragging');dragged=null;
+        draftOrder=[...list.querySelectorAll('.col-setting-item')].map(row=>row.dataset.col);
+      });
+    }
+    function renderColSetting(){
+      byId('itemColSettingList').innerHTML='<div class="col-setting-config-list" id="itemColConfigList">'+draftOrder.map(key=>colSettingItem(columnMap[key],!!columnMap[key].locked)).join('')+'</div>'+colSettingItem(actionColumn,true);
+      bindColDrag();
+    }
+    function closeColSetting(){
+      colSettingPanel.classList.remove('show');
+      byId('itemColSettingBtn').setAttribute('aria-expanded','false');
+    }
+    function toggleColSetting(event){
+      if(event)event.stopPropagation();
+      if(colSettingPanel.classList.contains('show')){closeColSetting();return;}
+      draftOrder=[...appliedOrder];draftVisible=new Set(visibleColumnKeys);
+      renderColSetting();
+      colSettingPanel.classList.add('show');
+      byId('itemColSettingBtn').setAttribute('aria-expanded','true');
+    }
+    function applyColSetting(){
+      const list=byId('itemColConfigList');
+      if(list){
+        draftOrder=[...list.querySelectorAll('.col-setting-item')].map(row=>row.dataset.col);
+        draftVisible=new Set([...list.querySelectorAll('input[data-col]')].filter(box=>box.checked).map(box=>box.dataset.col));
+      }
+      appliedOrder=[...draftOrder];
+      visibleColumnKeys=new Set(draftVisible);
+      columns.filter(col=>col.locked).forEach(col=>visibleColumnKeys.add(col.key));
+      closeColSetting();
+      render();
+    }
+    function resetColSetting(){
+      draftOrder=[...defaultOrder];
+      draftVisible=new Set(columns.map(col=>col.key));
+      renderColSetting();
+    }
+    byId('itemColSettingBtn').onclick=toggleColSetting;
+    byId('itemColSettingApply').onclick=applyColSetting;
+    byId('itemColSettingReset').onclick=resetColSetting;
+    byId('itemColSettingList').addEventListener('change',event=>{
+      const box=event.target.closest('input[data-col]');if(!box)return;
+      if(box.checked)draftVisible.add(box.dataset.col);else draftVisible.delete(box.dataset.col);
+    });
+    // 点击面板外部或按 ESC 关闭，未点击“确定”的草稿不生效。
+    document.addEventListener('click',event=>{
+      const wrap=byId('itemColSettingWrap');
+      if(wrap&&!wrap.contains(event.target))closeColSetting();
+    });
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')closeColSetting();});
 
     const isUnfiltered=()=>active==='all'&&!system&&!keyword&&!stage&&!pendingOnly;
     const moreToggle=byId('toggleMore'),morePanel=byId('itemMore');
     const setMoreOpen=open=>{morePanel.hidden=!open;moreToggle.classList.toggle('is-expanded',open);moreToggle.setAttribute('aria-expanded',String(open));moreToggle.querySelector('.filter-more-text').textContent=open?'收起':'更多';};
     moreToggle.onclick=()=>setMoreOpen(morePanel.hidden);
-    function syncMoreBadge(){const count=(system?1:0)+(stage?1:0)+(pendingOnly?1:0),badge=byId('moreBadge');badge.textContent=count;badge.hidden=!count;moreToggle.title=count?`更多筛选中有 ${count} 个条件生效`:'展开更多筛选与分组操作';}
+    function syncMoreBadge(){const count=(keyword?1:0)+(system?1:0)+(stage?1:0)+(pendingOnly?1:0),badge=byId('moreBadge');badge.textContent=count;badge.hidden=!count;moreToggle.title=count?`更多筛选中有 ${count} 个条件生效`:'展开更多筛选与分组操作';const clear=byId('clearFilters');if(clear)clear.hidden=!count;}
     const selectedItems=()=>plan.items.filter(x=>selected.has(x.id));
     function batchState() {
       if(!editable)return;
@@ -92,28 +191,56 @@
       byId('batchGroup').innerHTML=groupOptions(plan,'请选择检查组');
       if(plan.manualGroups.some(g=>g.id===value))byId('batchGroup').value=value;
     }
-    const tagCell=value=>{const tags=store.tagValues(value);return tags.length?'<div class="item-tags">'+tags.map(x=>'<span class="item-tag">'+esc(x)+'</span>').join('')+'</div>':'—';};
     const groupName=x=>plan.manualGroups.find(g=>g.id===x.manualGroupId)?.name||'未分组';
+    const tagText=value=>{const tags=store.tagValues(value);return tags.length?tags.join('、'):'—';};
     function videoCell(x) {
-      if(!x.videoId)return editable?`<button type="button" class="video-upload" data-video-upload="${esc(x.id)}">＋ 上传视频</button><span class="video-limit">MP4，≤50MB</span>`:'—';
-      const head=`<div class="video-file-head"><button type="button" class="text-button" data-video-play="${esc(x.id)}">▶ 播放</button><span class="video-file-name" title="${esc(x.videoName)}">${esc(x.videoName)}</span></div>`;
-      return editable
-        ?`<div class="video-file">${head}<div class="video-file-foot"><span class="video-file-size">${videoSize(x.videoSize)}</span><span class="video-file-actions"><button type="button" class="text-button" data-video-replace="${esc(x.id)}">替换</button><button type="button" class="text-button danger" data-video-remove="${esc(x.id)}">移除</button></span></div></div>`
-        :`<div class="video-file">${head}<span class="video-file-size">${videoSize(x.videoSize)}</span></div>`;
+      if(!x.videoId)return editable?`<button type="button" class="video-upload" data-video-upload="${esc(x.id)}" title="上传 MP4 示例视频，最大 50MB">＋ 上传视频</button>`:'—';
+      const title=`${x.videoName||''}（${videoSize(x.videoSize||0)}）`;
+      if(!editable)return `<button type="button" class="text-button video-play-line" data-video-play="${esc(x.id)}" title="播放：${esc(title)}">▶ ${esc(x.videoName||'播放')}</button>`;
+      const head=`<div class="video-file-head"><button type="button" class="text-button" data-video-play="${esc(x.id)}" title="播放：${esc(title)}">▶ 播放</button><span class="video-file-name" title="${esc(x.videoName)}">${esc(x.videoName)}</span></div>`;
+      return `<div class="video-file">${head}<div class="video-file-foot"><span class="video-file-size">${videoSize(x.videoSize)}</span><span class="video-file-actions"><button type="button" class="text-button" data-video-replace="${esc(x.id)}">替换</button><button type="button" class="text-button danger" data-video-remove="${esc(x.id)}">移除</button></span></div></div>`;
     }
+    const cellText=(v,label)=>v?esc(v):`<span class="missing-value">待补充${label}</span>`;
+    const cellTitle=(v,label)=>esc(v||`待补充${label}`);
+    const cellRenderers={
+      seq:x=>`<td class="num">${x.sourceNo||plan.items.indexOf(x)+1}</td>`,
+      stage:x=>{
+        const stageName=store.checkStageName(x.checkStage),group=x.checkStage==='manual'?groupName(x):'';
+        const title=[stageName,group].filter(Boolean).join(' · ');
+        return `<td class="stage-cell" title="${esc(title)}"><span class="stage-tag stage-${esc(x.checkStage||'pending')}">${esc(stageName)}</span>${group?`<span class="stage-group">${esc(group)}</span>`:''}</td>`;
+      },
+      system:x=>`<td title="${esc(x.system||'—')}">${esc(x.system)}</td>`,
+      part:x=>`<td class="description-cell" title="${esc(x.part||'—')}">${esc(x.part)}</td>`,
+      partNumber:x=>`<td class="part-number-cell" title="${esc(x.partNumber||'—')}">${x.partNumber?esc(x.partNumber):'—'}</td>`,
+      partVersion:x=>`<td title="${esc(x.partVersion||'—')}">${x.partVersion?esc(x.partVersion):'—'}</td>`,
+      name:x=>`<td class="description-cell" title="${cellTitle(x.name,'项目')}">${cellText(x.name,'项目')}</td>`,
+      video:x=>`<td class="video-cell" title="${x.videoId?esc((x.videoName||'')+'（'+videoSize(x.videoSize||0)+'）'):'未上传示例视频'}">${videoCell(x)}</td>`,
+      cycle:x=>{
+        const name=store.cycles.find(c=>c.id===x.cycle)?.name||'—';
+        return `<td title="${esc(name)}"><span class="tag tag-blue">${esc(name)}</span></td>`;
+      },
+      standard:x=>`<td class="description-cell" title="${cellTitle(x.standard,'标准')}">${cellText(x.standard,'标准')}</td>`,
+      actionType:x=>`<td title="${esc(x.actionType||'—')}">${esc(x.actionType||'—')}</td>`,
+      method:x=>`<td class="description-cell" title="${esc(x.method||'—')}">${esc(x.method||'—')}</td>`,
+      tools:x=>`<td class="description-cell" title="${esc(tagText(x.tools))}">${esc(tagText(x.tools))}</td>`,
+      consumables:x=>`<td class="description-cell" title="${esc(tagText(x.consumables))}">${esc(tagText(x.consumables))}</td>`,
+      actions:x=>{
+        const siblings=ordered(plan.items.filter(i=>bucket(i)===bucket(x))),index=siblings.findIndex(i=>i.id===x.id);
+        const canSort=editable&&groupMode==='stage'&&isUnfiltered();
+        const sort=canSort?`<span class="item-sort"><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="-1" aria-label="上移${esc(x.name)}" ${index===0?'disabled':''}>↑</button><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="1" aria-label="下移${esc(x.name)}" ${index===siblings.length-1?'disabled':''}>↓</button></span>`:'';
+        return `<td class="item-actions"><span class="row-links">${sort}${editable?`<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>`:''}${x.sourceNo?`<button type="button" class="text-button" data-source="${esc(x.id)}">详情</button>`:editable?'':'—'}</span></td>`;
+      }
+    };
     function row(x) {
-      const cell=(v,label)=>v?esc(v):`<span class="missing-value">待补充${label}</span>`;
-      const siblings=ordered(plan.items.filter(i=>bucket(i)===bucket(x))),index=siblings.findIndex(i=>i.id===x.id);
-      const canSort=editable&&groupMode==='stage'&&isUnfiltered();
-      const sort=canSort?`<span class="item-sort"><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="-1" aria-label="上移${esc(x.name)}" ${index===0?'disabled':''}>↑</button><button class="text-button" type="button" data-move-item="${esc(x.id)}" data-direction="1" aria-label="下移${esc(x.name)}" ${index===siblings.length-1?'disabled':''}>↓</button></span>`:'';
-      return `<tr data-item-row="${esc(x.id)}" class="${missing(x)?'item-incomplete':''}">${editable?`<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择${esc(x.name||'检查项')}" ${selected.has(x.id)?'checked':''}></td>`:''}<td class="num">${x.sourceNo||plan.items.indexOf(x)+1}</td><td><span class="stage-tag stage-${esc(x.checkStage||'pending')}">${esc(store.checkStageName(x.checkStage))}</span>${x.checkStage==='manual'?`<div class="item-group-caption">${esc(groupName(x))}</div>`:''}</td><td>${esc(x.system)}</td><td class="description-cell">${esc(x.part)}${x.partNumber?`<div class="part-number">件号：${esc(x.partNumber)}</div>`:''}${x.partVersion?`<div class="part-number">版本：${esc(x.partVersion)}</div>`:''}</td><td class="description-cell">${cell(x.name,'项目')}</td><td class="video-cell">${videoCell(x)}</td><td><span class="tag tag-blue">${esc(store.cycles.find(c=>c.id===x.cycle)?.name||'—')}</span></td><td class="description-cell standard-cell">${cell(x.standard,'标准')}</td><td>${esc(x.actionType||'—')}</td><td class="description-cell">${esc(x.method||'—')}</td><td class="description-cell">${tagCell(x.tools)}</td><td class="description-cell">${tagCell(x.consumables)}</td><td class="item-actions"><span class="row-links">${sort}${editable?`<button type="button" class="text-button" data-edit-item="${esc(x.id)}">编辑</button><button type="button" class="text-button danger" data-remove-item="${esc(x.id)}">删除</button>`:''}${x.sourceNo?`<button type="button" class="text-button" data-source="${esc(x.id)}">详情</button>`:editable?'':'—'}</span></td></tr>`;
+      return `<tr data-item-row="${esc(x.id)}" class="${missing(x)?'item-incomplete':''}">${editable?`<td class="item-check-cell"><input type="checkbox" class="item-check" data-item="${esc(x.id)}" aria-label="选择${esc(x.name||'检查项')}" ${selected.has(x.id)?'checked':''}></td>`:''}${renderColumns.map(col=>cellRenderers[col.key](x)).join('')}</tr>`;
     }
     function heading(key,label,items,level=0,actions='',suffix='') {
       headingKeys.push(key);
-      return `<tr class="system-heading arrangement-heading level-${level}" data-heading="${esc(key)}"><td colspan="${editable?14:13}"><div class="arrangement-heading-inner"><button type="button" class="group-toggle" data-collapse="${esc(key)}" aria-expanded="${!collapsed.has(key)}"><span aria-hidden="true">${collapsed.has(key)?'▸':'▾'}</span>${esc(label)}<span class="muted">${items.length} 项${suffix}</span></button>${actions?'<div class="group-actions">'+actions+'</div>':''}</div></td></tr>`;
+      return `<tr class="system-heading arrangement-heading level-${level}" data-heading="${esc(key)}"><td colspan="${(editable?1:0)+renderColumns.length}"><div class="arrangement-heading-inner"><button type="button" class="group-toggle" data-collapse="${esc(key)}" aria-expanded="${!collapsed.has(key)}"><span aria-hidden="true">${collapsed.has(key)?'▸':'▾'}</span>${esc(label)}<span class="muted">${items.length} 项${suffix}</span></button>${actions?'<div class="group-actions">'+actions+'</div>':''}</div></td></tr>`;
     }
     function render() {
       const scroll=byId('itemsTable'),old={top:scroll.scrollTop,left:scroll.scrollLeft};
+      renderColumns=visibleColumns();
       byId('itemTotal').textContent=plan.items.length;
       const models=Array.isArray(plan.models)?plan.models:(plan.model?[plan.model]:[]);
       byId('planSummary').innerHTML=`<span>适用车型：<strong>${esc(models.length?models.join('、'):'待完善')}</strong></span><span>检查项：<strong class="num">${plan.items.length}</strong> 项</span>`;
@@ -122,7 +249,7 @@
       const options=viewMode==='cycle'?[{id:'all',name:'全部'},...store.cycles]:[{id:'all',name:'全部类型'},...types];
       const count=c=>c.id==='all'?plan.items.length:plan.items.filter(x=>viewMode==='cycle'?x.cycle===c.id:c.cycles.some(y=>y.id===x.cycle)).length;
       byId('cycleTabs').innerHTML=options.map(c=>`<button type="button" class="cycle-tab ${active===c.id?'active':''}" data-filter="${esc(c.id)}" aria-pressed="${active===c.id}">${c.name}<small>${count(c)}</small></button>`).join('');
-      byId('pendingTotal').textContent=plan.items.filter(missing).length;
+      const pendingTotal=byId('pendingTotal');if(pendingTotal)pendingTotal.textContent=plan.items.filter(missing).length;
       visible=plan.items.filter(x=>(active==='all'||(viewMode==='cycle'?x.cycle===active:types.find(t=>t.id===active)?.cycles.some(c=>c.id===x.cycle)))&&(!system||(x.system||'').toLowerCase().includes(system.toLowerCase()))&&(!keyword||[x.part,x.partNumber,x.name].some(v=>(v||'').toLowerCase().includes(keyword)))&&(!stage||(stage==='pending'?!stages.some(s=>s.id===x.checkStage):x.checkStage===stage))&&(!pendingOnly||missing(x)));
       shown=[];headingKeys=[];let body='';
       const addRows=(key,items,parentOpen=true)=>{if(parentOpen&&!collapsed.has(key)){shown.push(...items);body+=items.map(row).join('');}};
@@ -144,13 +271,17 @@
             const actions=editable?`<button class="text-button" type="button" data-add-group="${esc(g.id)}">添加检查项</button><button class="text-button" type="button" data-assign-group="${esc(g.id)}">关联已有项</button><button class="text-button" type="button" data-rename-group="${esc(g.id)}">重命名</button><button class="text-button" type="button" data-move-group="${esc(g.id)}" data-direction="-1" ${!isUnfiltered()||index===0?'disabled':''}>上移</button><button class="text-button" type="button" data-move-group="${esc(g.id)}" data-direction="1" ${!isUnfiltered()||index===plan.manualGroups.length-1?'disabled':''}>下移</button><button class="text-button danger" type="button" data-dissolve-group="${esc(g.id)}">解散</button>`:'';
             body+=heading(child,g.name,members,1,actions,!isUnfiltered()?' / 组内共 '+total+' 项':'');
             addRows(child,members);
-            if(!members.length&&!collapsed.has(child))body+=`<tr class="arrangement-empty"><td colspan="${editable?14:13}">暂无检查项${editable?'，可添加检查项或关联已有项':''}</td></tr>`;
+            if(!members.length&&!collapsed.has(child))body+=`<tr class="arrangement-empty"><td colspan="${(editable?1:0)+renderColumns.length}">暂无检查项${editable?'，可添加检查项或关联已有项':''}</td></tr>`;
           }
           const ungrouped=items.filter(x=>!x.manualGroupId),child='manual:ungrouped';
           if(ungrouped.length||isUnfiltered()){body+=heading(child,'未分组',ungrouped,1);addRows(child,ungrouped);}
         }
       }
-      const table=`<div class="maintenance-table plan-items-table arrangement-table"><table style="min-width:${columnMinWidth}px"><colgroup>${columnWidths.map(width=>`<col style="width:${width}px">`).join('')}</colgroup><thead><tr>${editable?'<th class="item-check-cell"><input type="checkbox" id="checkAllItems" aria-label="全选当前筛选下已展开检查项"></th>':''}<th>序号</th><th>检查环节 / 组</th><th>所属系统</th><th>检查部件</th><th class="description-cell">检查项目</th><th class="video-cell">示例视频</th><th>检查周期</th><th class="description-cell">判定标准</th><th>动作类型</th><th class="description-cell">操作方法</th><th class="description-cell">使用工具</th><th class="description-cell">耗材</th><th class="item-actions">操作</th></tr></thead><tbody>${body}</tbody></table></div>`;
+      const tableColumns=renderColumns;
+      const tableMinWidth=(editable?44:0)+tableColumns.reduce((sum,col)=>sum+col.width,0);
+      const colgroup=(editable?'<col style="width:44px">':'')+tableColumns.map(col=>`<col style="width:${col.width}px">`).join('');
+      const headCells=tableColumns.map(col=>`<th${col.headClass?` class="${col.headClass}"`:''}>${col.label}</th>`).join('');
+      const table=`<div class="maintenance-table plan-items-table arrangement-table"><table style="min-width:${tableMinWidth}px"><colgroup>${colgroup}</colgroup><thead><tr>${editable?'<th class="item-check-cell"><input type="checkbox" id="checkAllItems" aria-label="全选当前筛选下已展开检查项"></th>':''}${headCells}</tr></thead><tbody>${body}</tbody></table></div>`;
       scroll.innerHTML=groupMode==='stage'||visible.length?table:'<div class="empty-state"><h3>暂无匹配的检查项</h3><div>请调整周期、环节、系统或关键词，或重置筛选条件。</div></div>';
       byId('itemRange').textContent=`筛选结果 ${visible.length} / 全部 ${plan.items.length} 项`;
       byId('itemsError').textContent=editable&&!plan.items.length?'请至少添加一个检查项':'';
@@ -163,11 +294,12 @@
     }
     const resetView=()=>{selected.clear();collapsed.clear();render();byId('itemsTable').scrollTop=0;};
     const query=()=>{system=byId('itemSystem').value.trim();keyword=byId('itemKeyword').value.trim().toLowerCase();stage=byId('itemStage').value;resetView();};
-    byId('searchItems').onclick=query;
-    for(const id of ['itemSystem','itemKeyword'])byId(id).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();query();}};
+    let keywordTimer=null;
+    byId('itemKeyword').addEventListener('input',()=>{clearTimeout(keywordTimer);keywordTimer=setTimeout(query,250);});
+    for(const id of ['itemSystem','itemKeyword'])byId(id).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(keywordTimer);query();}};
     byId('itemSystem').onchange=query;byId('itemStage').onchange=query;
-    byId('pendingOnly').onchange=e=>{pendingOnly=e.target.checked;e.target.closest('label').classList.toggle('is-active',pendingOnly);resetView();};
-    byId('resetItems').onclick=()=>{viewMode='cycle';active='all';system='';keyword='';stage='';pendingOnly=false;byId('itemSystem').value='';byId('itemKeyword').value='';byId('itemStage').value='';byId('pendingOnly').checked=false;byId('pendingOnly').closest('label').classList.remove('is-active');resetView();};
+    const pendingToggle=byId('pendingOnly');if(pendingToggle)pendingToggle.onchange=e=>{pendingOnly=e.target.checked;e.target.closest('label').classList.toggle('is-active',pendingOnly);resetView();};
+    byId('clearFilters').onclick=()=>{active='all';system='';keyword='';stage='';pendingOnly=false;byId('itemSystem').value='';byId('itemKeyword').value='';byId('itemStage').value='';if(pendingToggle){pendingToggle.checked=false;pendingToggle.closest('label').classList.remove('is-active');}resetView();};
     byId('viewModeTabs').onclick=e=>{const b=e.target.closest('[data-view-mode]');if(b){viewMode=b.dataset.viewMode;active='all';resetView();}};
     byId('groupModeTabs').onclick=e=>{const b=e.target.closest('[data-group-mode]');if(b){groupMode=b.dataset.groupMode;resetView();}};
     byId('cycleTabs').onclick=e=>{const b=e.target.closest('[data-filter]');if(b){active=b.dataset.filter;resetView();}};
@@ -230,7 +362,7 @@
       };
     }
     render();
-    return {render,locate(id){const x=plan.items.find(x=>x.id===id);if(!x)return;active='all';system='';keyword='';stage='';pendingOnly=false;byId('itemSystem').value='';byId('itemKeyword').value='';byId('itemStage').value='';byId('pendingOnly').checked=false;byId('pendingOnly').closest('label').classList.remove('is-active');resetView();const target=byId('itemsTable').querySelector(`[data-item-row="${CSS.escape(id)}"]`);target?.scrollIntoView({block:'center'});target?.classList.add('located-item');}};
+    return {render,locate(id){const x=plan.items.find(x=>x.id===id);if(!x)return;active='all';system='';keyword='';stage='';pendingOnly=false;byId('itemSystem').value='';byId('itemKeyword').value='';byId('itemStage').value='';if(pendingToggle){pendingToggle.checked=false;pendingToggle.closest('label').classList.remove('is-active');}resetView();const target=byId('itemsTable').querySelector(`[data-item-row="${CSS.escape(id)}"]`);target?.scrollIntoView({block:'center'});target?.classList.add('located-item');}};
   }
   async function downloadTemplate() {
     const xml=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));

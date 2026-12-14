@@ -33,8 +33,9 @@ const Common = {
         { label: '车辆监管一张图', id: 'vehicle-monitor', href: 'monitor/vehicle-monitor.html' },
         { label: '车辆运行数据', id: 'vehicle-runtime', href: 'monitor/vehicle-running-data.html' },
       ]},
-      { label: '异常事件', symbol: '异', items: [
+      { label: '车辆故障', symbol: '故', items: [
         { label: '车辆故障信息', id: 'vehicle-fault', href: 'monitor/vehicle-fault-info.html' },
+        { label: '故障码信息维护', id: 'vehicle-fault-code', href: 'monitor/fault-code-maintenance.html' },
         { label: '车辆异常记录', id: 'vehicle-alert', href: 'monitor/vehicle-anomaly-records.html' },
       ]},
       { label: '车辆运营', symbol: '营', items: [
@@ -42,14 +43,15 @@ const Common = {
       ]},
     ]},
     { id: 'maintenance', label: '维保管理', symbol: '维', groups: [
+      { label: '日常运维管理', symbol: '日', items: [
+        { label: '车辆运维计划', id: 'maintenance-plan', href: 'maintenance/maintenance-plan-list.html' },
+        { label: '周期运维任务配置', id: 'maintenance-periodic-config', href: 'maintenance/maintenance-periodic-config-list.html' },
+        { label: '维护任务配置', id: 'maintenance-config', href: 'maintenance/maintenance-task-config-list.html', hidden: true },
+        { label: '周期运维任务台账', id: 'maintenance-task', href: 'maintenance/maintenance-task-list.html' },
+      ]},
       { label: '维修管理', symbol: '修', items: [
         { label: '维修申请工单', id: 'repair-apply', disabled: true },
         { label: '维修结算单', id: 'repair-settle', disabled: true },
-      ]},
-      { label: '日常维护管理', symbol: '日', items: [
-        { label: '整体维护计划', id: 'maintenance-plan', href: 'maintenance/maintenance-plan-list.html' },
-        { label: '维护任务配置', id: 'maintenance-config', href: 'maintenance/maintenance-task-config-list.html', hidden: true },
-        { label: '维护任务台账', id: 'maintenance-task', href: 'maintenance/maintenance-task-list.html', hidden: true },
       ]},
       { label: '保养管理', symbol: '保', items: [
         { label: '保养任务清单', id: 'maintain-task', disabled: true },
@@ -135,7 +137,10 @@ const Common = {
         { label: '预警规则配置', id: 'alert-config', disabled: true },
         { label: '维保策略管理', id: 'maintenance-strategy', disabled: true },
       ]},
-      { label: '权限管理', symbol: '权', items: [{ label: '权限管理', id: 'permission-manage', disabled: true }] },
+      { label: '权限管理', symbol: '权', items: [
+        { label: '角色管理', id: 'role-manage', href: 'permission/role-list.html' },
+        { label: '功能权限', id: 'permission-tree', href: 'permission/permission-tree.html' },
+      ] },
     ]},
   ],
 

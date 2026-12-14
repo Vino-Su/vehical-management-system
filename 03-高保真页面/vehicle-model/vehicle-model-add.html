@@ -13,6 +13,7 @@
     -->
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/form.css">
+    <link rel="stylesheet" href="../components/search-select.css">
     <style>
         /* ===== 表单分组标题：H3 20px / 600（规范一.2） ===== */
         .form-section { margin-bottom: 28px; }
@@ -91,16 +92,7 @@
                             </div>
                             <div class="form-row">
                                 <label><span class="required">*</span>车型别名</label>
-                                <div class="control">
-                                    <select id="f_model_alias">
-                                        <option value="">请选择</option>
-                                        <option>扫路车</option>
-                                        <option>运输车</option>
-                                        <option>小型清洗机</option>
-                                        <option>小型扫路机</option>
-                                        <option>皮卡</option>
-                                    </select>
-                                </div>
+                                <div class="control"><div id="ss_model_alias"></div></div>
                             </div>
                             <div class="form-row">
                                 <label><span class="required">*</span>用途分类</label>
@@ -120,14 +112,7 @@
                             </div>
                             <div class="form-row">
                                 <label><span class="required">*</span>编码头</label>
-                                <div class="control">
-                                    <select id="f_header_code">
-                                        <option value="">请选择</option>
-                                        <option value="5100">5100</option>
-                                        <option value="5200">5200</option>
-                                        <option value="5300">5300</option>
-                                    </select>
-                                </div>
+                                <div class="control"><input type="text" id="f_header_code" maxlength="10" placeholder="请输入编码头，非自研默认 5100" autocomplete="off"></div>
                             </div>
                         </div>
                     </div>
@@ -262,6 +247,7 @@
 
 <script src="../components/common.js"></script>
 <script src="../components/vehicle-model-store.js"></script>
+<script src="../components/search-select.js"></script>
 <script>
 Common.initLayout({
     basePath: '../',
@@ -271,16 +257,50 @@ Common.initLayout({
     headerOptions: { showProject: false }
 });
 
-// 车型来源联动编码头
+// ===== 车型别名：可搜索 + 可新增（PRD 3.4.3 / 4.7）=====
+// 仅管理员、项目经理可新增枚举值；新增值在车型保存成功后才写入字典，取消不落库。
+const pendingAlias = new Set();
+const currentUser = Common.getCurrentUser();
+const canCreateAlias = currentUser.name === '管理员' || currentUser.name === '项目经理';
+
+function aliasItems() {
+    const list = ModelStore.aliasOptions().map(value => ({ value, label: value }));
+    pendingAlias.forEach(value => {
+        if (!list.some(item => item.value.toLowerCase() === value.toLowerCase())) list.push({ value, label: value });
+    });
+    return list;
+}
+
+const aliasSelect = SearchSelect.init({
+    container: '#ss_model_alias',
+    placeholder: canCreateAlias ? '输入或选择车型别名，可新增' : '请选择车型别名',
+    allowCreate: canCreateAlias,
+    items: aliasItems,
+    getValue: item => item.value,
+    getLabel: item => item.label,
+    createText: value => '＋ 新增车型别名「' + value + '」',
+    createValidator: value => {
+        const check = ModelStore.validateAlias(value);
+        return check.ok ? null : check.error;
+    },
+    onCreate: value => {
+        const check = ModelStore.validateAlias(value);
+        if (!check.ok) return null;
+        pendingAlias.add(check.value);
+        return { value: check.value, label: check.value };
+    },
+    onChange: function () {
+        clearFieldError(document.getElementById('ss_model_alias').closest('.form-row'));
+    }
+});
+
+// 车型来源联动编码头：非自研固定回填 5100，自研固定清空（PRD 4.5）
 const sourceRadios = document.querySelectorAll('input[name="model_source"]');
 sourceRadios.forEach(r => {
     r.addEventListener('change', function() {
-        const headerSelect = document.getElementById('f_header_code');
-        if (this.value === '非自研') {
-            headerSelect.value = '5100';
-        } else {
-            headerSelect.value = '';
-        }
+        const headerInput = document.getElementById('f_header_code');
+        headerInput.value = this.value === '非自研' ? '5100' : '';
+        clearFieldError(headerInput.closest('.form-row'));
     });
 });
 
@@ -336,6 +356,21 @@ function showFieldError(el, msg) {
     (row.querySelector('.control') || row).appendChild(err);
 }
 
+// 组合框无原生控件，错误提示挂到其所在 form-row 的 .control 下
+function showAliasError(msg) {
+    const container = document.getElementById('ss_model_alias');
+    const row = container.closest('.form-row');
+    if (!row) return;
+    clearFieldError(row);
+    row.classList.add('has-error');
+    const err = document.createElement('div');
+    err.className = 'field-error';
+    err.textContent = msg;
+    row.querySelector('.control').appendChild(err);
+    const input = container.querySelector('.search-select-input');
+    if (input) input.focus();
+}
+
 // 输入/选择后即时清除该项错误提示
 document.querySelectorAll('#addForm .form-row .control').forEach(ctrl => {
     ctrl.addEventListener('input', () => { const row = ctrl.closest('.form-row'); if (row) clearFieldError(row); });
@@ -344,7 +379,7 @@ document.querySelectorAll('#addForm .form-row .control').forEach(ctrl => {
 
 function doSave() {
     clearAllFieldErrors();
-    const reqIds = ['f_model_name','f_model_alias','f_vehicle_category','f_header_code'];
+    const reqIds = ['f_model_name','f_vehicle_category','f_header_code'];
     if (!document.getElementById('versionBlock').hidden) {
         reqIds.push('f_version','f_vehicle_model','f_power_type','f_emission_std','f_chassis_mfr','f_manufacturer');
     }
@@ -357,6 +392,12 @@ function doSave() {
             el.focus();
             return;
         }
+    }
+    // 车型别名为可搜索组合框，无原生控件，单独校验
+    if (!aliasSelect.getValue()) {
+        showAliasError('请选择或输入车型别名');
+        Common.showToast('请完善必填项：车型别名', 'warning');
+        return;
     }
     const models = ModelStore.all();
     const modelName = document.getElementById('f_model_name').value.trim();
@@ -382,7 +423,7 @@ function doSave() {
         id: modelId,
         model_name: modelName,
         model_name_en: modelNameEn,
-        model_alias: document.getElementById('f_model_alias').value,
+        model_alias: aliasSelect.getValue() || '',
         model_code: modelCode,
         model_source: document.querySelector('input[name="model_source"]:checked').value,
         header_code: document.getElementById('f_header_code').value,
@@ -425,6 +466,8 @@ function doSave() {
         model.versions.push(version);
     }
     ModelStore.createModel(model);
+    // 保存成功后才将本次新增的别名写入字典（取消/校验失败不产生新枚举值）
+    if (pendingAlias.has(model.model_alias)) ModelStore.addAlias(model.model_alias);
     Common.showToast(model.versions.length ? '车型及首个版本创建成功' : '车型创建成功，可稍后补充版本', 'success');
     setTimeout(() => {
         window.location.href = './vehicle-model-list.html';

@@ -9,14 +9,14 @@
 <link rel="icon" href="data:,">
 <!--
   标签管理 - 左侧标签列表 + 右侧车辆表格（工作台布局）
-  页面用途：左侧维护两级标签（标签组+子标签，公有/私有）并按标签名称检索，右侧查看选中标签/标签组下的车辆清单
-  核心功能：左栏标签名称检索（点击查询/回车触发，无结果自动展开命中分组）、新建/编辑/删除标签组与子标签、
-            右栏车辆查询（车架号/车型名称/归属项目 + 收起的车牌号/车辆状态）、移入车辆（弹窗多选）、
-            单车/批量移出、按选中车辆或当前筛选结果导出 XLSX、车辆清单分页（10/20/50/100 条每页）
-  右栏结构：自上而下依次为「概要区（仅标签名称标题）→ 查询区（查询条件 + 查询/重置/展开）→ 操作行（移入车辆/批量移出/导出，依次靠左）
+  页面用途：左侧维护单级标签（按全局/组织/项目/个人分组平铺）并按标签名称检索，右侧查看选中标签下的车辆清单
+  核心功能：左栏标签名称检索（点击查询/回车触发）、新建/编辑/删除标签（类型、归属范围在标签弹窗内维护）、
+            右栏车辆查询（车架号/车型名称/归属项目 + 收起的车牌号/车辆资产状态）、移入车辆（弹窗多选）、
+            单车/批量移除、按选中车辆或当前筛选结果导出 XLSX、车辆清单分页（10/20/50/100 条每页）
+  右栏结构：自上而下依次为「概要区（名称、类型、归属范围与车辆数）→ 查询区（查询条件 + 查询/重置/展开）→ 操作行（移入车辆/批量移除/导出，依次靠左）
             → 车辆列表 → 分页」，查询控件与按钮规格对齐 SIM 卡流量明细页（标签次要色 + 32px 控件 + 动作按钮组靠右）
-  交互逻辑：左栏点击标签组=展开收起+聚合查看；点击子标签=查看该标签车辆；右侧车辆按打标时间由近到远倒序；
-            删除/移出使用 Common.confirm 二次确认；长表格引用 fixed-table 组件固定首列（车架号）与末列（操作）
+  交互逻辑：左栏点击标签=查看该标签车辆；右侧车辆按打标时间由近到远倒序；
+            删除/移除使用 Common.confirm 二次确认；长表格引用 fixed-table 组件固定首列（车架号）与末列（操作）
   说明：查询条件中「归属项目」仅筛选车辆，不作为标签筛选条件（标签筛选仅按标签名称）
 -->
 <style>
@@ -35,66 +35,105 @@
     border-right: 1px solid var(--border-color); background: var(--bg-container);
 }
 .master-head { padding: 16px; border-bottom: 1px solid var(--border-color); }
-.master-head-top { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.master-head-top { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
 .master-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary); }
 .master-stat { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
-.master-head-top .btn { margin-left: auto; }
-.master-search { display: grid; gap: 10px; }
-.master-search-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 8px; }
-.master-search-item label { color: var(--text-secondary); font-size: 14px; white-space: nowrap; }
-.master-search-item input {
-    width: 100%; height: 32px; padding: 0 12px;
-    border: 1px solid var(--border-input); border-radius: var(--radius);
-    background: #fff; color: var(--text-primary); outline: none;
+.master-head-buttons { margin-left: auto; display: flex; align-items: center; }
+.master-create-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 16px;
+    border: 1px solid var(--primary); border-radius: var(--radius); background: var(--primary); color: #fff; font-size: 14px;
+    cursor: pointer; white-space: nowrap; transition: background .2s, border-color .2s;
 }
-.master-search-item input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22,119,255,.1); }
-.master-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.master-tip { margin: 12px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 18px; }
+.master-create-btn:hover, .master-create-btn:focus-visible { background: var(--primary-hover); border-color: var(--primary-hover); outline: none; }
+.master-search { display: flex; align-items: center; gap: 0; height: 40px; padding: 0 12px; border: 1px solid var(--border-input); border-radius: 10px; background: #fff; }
+.master-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22,119,255,.1); }
+.master-search-item { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; gap: 10px; }
+.master-search-item label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.search-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; flex: 0 0 18px; color: var(--text-secondary); }
+.search-icon svg { width: 18px; height: 18px; }
+.master-search-item input { width: 100%; height: 32px; padding: 0; border: 0; background: transparent; color: var(--text-primary); outline: none; font-size: 14px; }
+.master-search-item input::placeholder { color: var(--text-secondary); }
+.search-clear { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); font-size: 20px; line-height: 1; cursor: pointer; }
+.search-clear:hover, .search-clear:focus-visible { background: #f0f2f5; color: var(--text-primary); outline: none; }
+.master-actions { display: none; }
 
-/* 标签列表：分组（标签组）可折叠 + 子项（子标签），标签较多时面板内滚动 */
+/* 标签列表：单级标签，按类型分组；类型标题可折叠，标签缩进以体现层级 */
 .tag-list { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px; }
 .list-section-title {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 8px 4px; color: var(--text-secondary);
-    font-size: 12px; font-weight: 600; letter-spacing: .5px;
+    display: flex; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; height: 32px;
+    margin: 6px 0 2px; padding: 0 8px; border: 0; border-radius: 6px;
+    background: #f5f6f8; color: var(--text-primary); font-size: 13px; font-weight: 600;
+    text-align: left; cursor: pointer; transition: background .2s;
 }
-.tag-group + .tag-group { margin-top: 2px; }
-.tag-group-head, .tag-item {
-    position: relative; display: flex; align-items: center; gap: 7px;
+.list-section-title:first-child { margin-top: 0; }
+.list-section-title:hover, .list-section-title:focus-visible { background: #eef0f3; outline: none; }
+.list-section-title:focus-visible { box-shadow: 0 0 0 2px rgba(22,119,255,.2); }
+.tag-type-arrow { flex: 0 0 14px; width: 14px; height: 14px; color: var(--text-secondary); transition: transform .2s; }
+.list-section-title.collapsed .tag-type-arrow { transform: rotate(-90deg); }
+.list-section-count { margin-left: auto; color: var(--text-secondary); font-size: 12px; font-weight: 400; }
+.list-group-body { position: relative; padding-left: 40px; }
+.list-group-body::before {
+    content: ""; position: absolute; left: 20px; top: 2px; bottom: 4px;
+    border-left: 1px solid #dcdfe6;
+}
+.tag-item {
+    position: relative; display: flex; align-items: center; gap: 8px;
     border-radius: var(--radius); cursor: pointer; transition: background .2s;
 }
-.tag-group-head { height: 36px; padding: 0 8px; }
-.tag-group-head:hover, .tag-item:hover { background: #f0f2f5; }
-.tag-group-head.active, .tag-item.active { background: var(--primary-bg); }
+.tag-item:hover { background: #f0f2f5; }
+.tag-item.active { background: var(--primary-bg); }
 .tag-item.active::before {
-    content: ""; position: absolute; left: 18px; top: 7px; bottom: 7px;
+    content: ""; position: absolute; left: 2px; top: 7px; bottom: 7px;
     width: 3px; border-radius: 2px; background: var(--primary);
 }
-.group-arrow { width: 16px; flex: 0 0 16px; text-align: center; color: var(--text-secondary); font-size: 10px; transition: transform .2s; }
-.tag-group.expanded .group-arrow { transform: rotate(90deg); }
-.group-name, .tag-item-name {
+.tag-item-name {
     flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    color: var(--text-primary);
+    color: var(--text-primary); font-size: 14px;
 }
-.group-name { font-size: 14px; font-weight: 500; }
-.tag-item-name { font-size: 14px; }
 .type-badge { flex: 0 0 auto; padding: 0 6px; border-radius: 8px; font-size: 11px; line-height: 16px; white-space: nowrap; }
-.type-badge.public { background: #e6f4ff; color: #1677ff; }
-.type-badge.private { background: #f5e8ff; color: #722ed1; }
-.row-count { flex: 0 0 auto; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
-/* 行悬停时用操作入口替换车辆数，避免窄面板内文字挤压 */
-.row-actions { display: none; flex: 0 0 auto; align-items: center; gap: 8px; }
-.tag-group-head:hover .row-count, .tag-item:hover .row-count { display: none; }
-.tag-group-head:hover .row-actions, .tag-item:hover .row-actions { display: flex; }
-.row-actions a { color: var(--primary); font-size: 12px; cursor: pointer; white-space: nowrap; }
-.row-actions a:hover { color: var(--primary-hover); text-decoration: underline; }
-.row-actions a.danger { color: var(--error); }
-.row-actions a.danger:hover { color: #ff7875; }
-.tag-items { display: none; padding: 2px 0 4px; }
-.tag-group.expanded .tag-items { display: block; }
-.tag-item { min-height: 32px; margin: 2px 0; padding: 4px 8px 4px 30px; }
-.color-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
+.type-badge { border: 1px solid transparent; }
+.type-badge.personal { background: #f0f5ff; color: #2f54eb; border-color: #adc6ff; }
+.type-badge.organization { background: #f6ffed; color: #389e0d; border-color: #b7eb8f; }
+.type-badge.project { background: #fff7e6; color: #d46b08; border-color: #ffd591; }
+.type-badge.global { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.scope-note { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.permission-tip { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 10px; border-radius: var(--radius); background: #f0f5ff; color: #1d39c4; font-size: 12px; line-height: 18px; }
+.permission-tip .permission-icon { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: #2f54eb; color: #fff; font-size: 11px; font-weight: 700; }
+.tag-row-menu-wrap { position: relative; flex: 0 0 28px; display: flex; justify-content: flex-end; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.tag-item:hover .tag-row-menu-wrap,
+.tag-item:focus-within .tag-row-menu-wrap { opacity: 1; pointer-events: auto; }
+.tag-row-menu-trigger {
+    width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px;
+    background: transparent; color: var(--text-secondary); font-size: 18px; line-height: 26px;
+    cursor: pointer; letter-spacing: 1px;
+}
+.tag-row-menu-trigger:hover, .tag-row-menu-trigger:focus-visible { color: var(--primary); background: #e6f4ff; outline: none; }
+.tag-row-menu {
+    position: absolute; top: 30px; right: 0; z-index: 8; min-width: 112px; padding: 4px;
+    border: 1px solid var(--border-color); border-radius: 6px; background: #fff; box-shadow: var(--shadow-md);
+}
+.tag-row-menu[hidden] { display: none; }
+.tag-row-menu button {
+    display: block; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: 4px;
+    background: transparent; color: var(--text-primary); font-size: 13px; text-align: left; cursor: pointer; white-space: nowrap;
+}
+.tag-row-menu button:hover, .tag-row-menu button:focus-visible { background: #f0f5ff; color: var(--primary); outline: none; }
+.tag-row-menu button.danger { color: var(--error); }
+.tag-row-menu button.danger:hover, .tag-row-menu button.danger:focus-visible { background: #fff2f0; color: var(--error); }
+.tag-item { min-height: 36px; margin: 2px 0; padding: 4px 4px 4px 8px; }
 .master-empty { padding: 40px 16px; color: var(--text-secondary); font-size: 13px; text-align: center; }
+
+/* 列表只承担定位：类型由分组标题表达，说明和车辆数统一移到右侧概要/编辑表单；行尾仅保留归属范围标识。 */
+.tag-list .type-badge, .tag-list .scope-note, .tag-list .row-count { display: none; }
+.scope-chip {
+    flex: 0 0 auto; max-width: 132px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 0 6px; border: 1px solid transparent; border-radius: 8px;
+    font-size: 11px; font-weight: 400; line-height: 16px;
+}
+.scope-chip.global { background: #e6f4ff; color: #1677ff; border-color: #91caff; }
+.scope-chip.organization { background: #f6ffed; color: #389e0d; border-color: #b7eb8f; }
+.scope-chip.project { background: #fff7e6; color: #d46b08; border-color: #ffd591; }
+.scope-chip.personal { background: #f0f5ff; color: #2f54eb; border-color: #adc6ff; }
 
 /* ---------- 右栏：车辆表格区（概要区固定，内容区内部滚动） ---------- */
 .tag-detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 16px; overflow: hidden; }
@@ -103,6 +142,7 @@
 .detail-main { min-width: 0; }
 .detail-title { display: flex; align-items: center; gap: 9px; color: var(--text-primary); font-size: 18px; font-weight: 600; line-height: 28px; }
 .detail-title .detail-bar { width: 4px; height: 18px; flex: 0 0 4px; border-radius: 2px; background: var(--primary); }
+.detail-title .detail-count { margin-left: 2px; color: var(--text-secondary); font-size: 13px; font-weight: 400; white-space: nowrap; }
 
 /* 车辆查询区（位于操作行上方）：标签次要色 + 32px 控件，规格与 SIM 卡流量明细页保持一致 */
 .detail-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -123,7 +163,7 @@
 }
 .filter-toggle:hover { color: var(--primary-hover); }
 
-/* 操作行（位于查询行下方：「移入车辆」「批量移出」「导出」相邻排列于左侧，规范二.2） */
+/* 操作行（位于查询行下方：「移入车辆」「批量移除」「导出」相邻排列于左侧，规范二.2） */
 .detail-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
 .detail-action-row .aggregate-tip { color: var(--text-secondary); font-size: 13px; }
 
@@ -138,7 +178,7 @@
     border-radius: var(--radius); background: #fff; color: var(--text-primary); font-size: 13px; outline: none;
 }
 
-/* 打标时间/打标人/所属子标签列、标签列展示 */
+/* 打标时间/打标人/所属标签列、标签列展示 */
 .cell-tags { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
 .num-time { font-family: var(--font-number); }
 .tag-operator { white-space: nowrap; }
@@ -149,19 +189,6 @@
 .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 0; text-align: center; color: var(--text-secondary); }
 .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
 .empty-state .empty-text { font-size: 14px; }
-
-/* ========== 颜色选择器 ========== */
-.color-picker { display: flex; gap: 12px; flex-wrap: wrap; }
-.color-option {
-    width: 26px; height: 26px; border-radius: 50%; cursor: pointer;
-    position: relative; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--border-color);
-}
-.color-option:hover { box-shadow: 0 0 0 1px var(--primary); }
-.color-option.selected { box-shadow: 0 0 0 2px var(--primary); }
-.color-option.selected::after {
-    content: '✓'; position: absolute; inset: 0; display: flex;
-    align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700;
-}
 
 /* ========== 表单弹窗字段（表单项垂直间距 16px、标签与控件间距 12px，规范二.2） ========== */
 .form-row { display: flex; align-items: flex-start; margin-bottom: 16px; }
@@ -175,9 +202,13 @@
 }
 .form-row textarea { height: auto; padding: 8px 12px; line-height: 1.5; resize: vertical; min-height: 64px; }
 .form-row input:focus, .form-row textarea:focus, .form-row select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22,119,255,.1); }
-.radio-group { display: flex; gap: 24px; line-height: 32px; }
+.radio-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 32px; line-height: 32px; }
 .radio-group label { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+.radio-group input[type="radio"] { width: auto; height: auto; margin: 0; padding: 0; accent-color: var(--primary); cursor: pointer; }
 .field-error { color: var(--error); font-size: 12px; margin-top: 4px; }
+.field-help { color: var(--text-secondary); font-size: 12px; line-height: 18px; margin-top: 4px; }
+.scope-impact { margin-top: 8px; padding: 10px 12px; border-radius: var(--radius); background: #fffbe6; color: #614700; font-size: 12px; line-height: 18px; }
+.scope-impact.error { background: #fff2f0; color: #a8071a; }
 
 /* ========== 移入车辆弹窗 ========== */
 #importModal .modal-body { display: flex; flex-direction: column; min-height: 0; }
@@ -225,25 +256,24 @@
         <div class="content">
             <div class="page-container">
                 <div class="tag-workbench">
-                    <!-- 左栏：标签列表（标签名称检索 + 两级标签） -->
+                    <!-- 左栏：标签列表（标签名称检索 + 单级标签按类型分组，可折叠） -->
                     <aside class="tag-master" aria-label="标签列表">
                         <div class="master-head">
                             <div class="master-head-top">
                                 <h2 class="master-title">标签列表</h2>
-                                <span class="master-stat" id="treeStat">共 0 组</span>
-                                <button class="btn btn-primary" type="button" onclick="openGroupModal()">+ 新建标签组</button>
+                                <span class="master-stat" id="treeStat">共 0 个标签</span>
+                                <div class="master-head-buttons">
+                                    <button class="master-create-btn" type="button" onclick="addLabel()">＋ 新建标签</button>
+                                </div>
                             </div>
-                            <div class="master-search">
+                            <div class="master-search" aria-label="标签搜索">
                                 <div class="master-search-item">
                                     <label for="s_name">名称</label>
-                                    <input type="text" id="s_name" placeholder="请输入标签组/子标签名称">
+                                    <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+                                    <input type="text" id="s_name" placeholder="搜索标签名称" autocomplete="off">
                                 </div>
-                                <div class="master-actions">
-                                    <button class="btn btn-primary" type="button" onclick="doSearch()">查询</button>
-                                    <button class="btn" type="button" onclick="doReset()">重置</button>
-                                </div>
+                                <button class="search-clear" type="button" aria-label="清空搜索" onclick="clearTagSearch()" hidden>×</button>
                             </div>
-                            <p class="master-tip">标签用于对车辆自定义分组归类，不影响车辆状态与归属项目等业务字段。</p>
                         </div>
                         <div class="tag-list" id="treeBody"></div>
                     </aside>
@@ -263,86 +293,31 @@
     </div>
 </div>
 
-<!-- 新建/编辑标签组弹窗（表单弹窗默认 600px，规范二.3） -->
-<div class="modal-overlay" id="groupModal">
+<!-- 新建/编辑标签弹窗（表单弹窗默认 600px，规范二.3） -->
+<div class="modal-overlay" id="labelModal">
     <div class="modal-box">
-        <div class="modal-header"><h3 id="groupModalTitle">新建标签组</h3><span class="modal-close" onclick="closeGroupModal()">×</span></div>
+        <div class="modal-header"><h3 id="labelModalTitle">新建标签</h3><span class="modal-close" onclick="closeLabelModal()">×</span></div>
         <div class="modal-body">
-            <div class="form-row">
-                <div class="form-label"><span class="req">*</span>标签组名称</div>
-                <div class="form-control">
-                    <input type="text" id="g_name" maxlength="20" placeholder="请输入标签组名称（最多20字）">
-                    <div class="field-error" id="g_name_err" style="display:none;"></div>
-                </div>
-            </div>
             <div class="form-row">
                 <div class="form-label"><span class="req">*</span>标签类型</div>
                 <div class="form-control">
-                    <div class="radio-group">
-                        <label><input type="radio" name="g_type" value="public" checked onchange="onTypeChange()"> 公有（全局共享）</label>
-                        <label><input type="radio" name="g_type" value="private" onchange="onTypeChange()"> 私有（项目内可见）</label>
-                    </div>
+                    <div class="radio-group" id="l_type" role="radiogroup" aria-label="标签类型" onchange="onLabelTypeChange()"></div>
+                    <div class="field-error" id="l_type_err" style="display:none;"></div>
+                    <div class="field-help">全局：所有有权限用户可见；组织：组织成员可见；项目：项目成员可见；个人：仅自己可见。<br>标签类型决定标签的可见与维护范围，归属范围需与类型保持一致。</div>
                 </div>
             </div>
-            <div class="form-row" id="g_project_row" style="display:none;">
-                <div class="form-label"><span class="req">*</span>所属项目</div>
+            <div class="form-row" id="l_scope_row" style="display:none;">
+                <div class="form-label"><span class="req">*</span>归属范围</div>
                 <div class="form-control">
-                    <select id="g_project">
-                        <option value="">请选择项目</option>
-                    </select>
-                    <div class="field-error" id="g_project_err" style="display:none;"></div>
+                    <select id="l_scope" onchange="onLabelScopeChange()"></select>
+                    <div class="field-error" id="l_scope_err" style="display:none;"></div>
                 </div>
             </div>
             <div class="form-row">
-                <div class="form-label">颜色</div>
+                <div class="form-label"><span class="req">*</span>标签名称</div>
                 <div class="form-control">
-                    <div class="color-picker" id="g_colorPicker"></div>
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="form-label">排序</div>
-                <div class="form-control">
-                    <input type="number" id="g_sort" min="0" value="0" placeholder="数值越小越靠前">
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="form-label">说明</div>
-                <div class="form-control">
-                    <textarea id="g_remark" maxlength="200" placeholder="请输入标签组用途说明（最多200字）"></textarea>
-                </div>
-            </div>
-        </div>
-        <div class="modal-footer">
-            <button class="btn" onclick="closeGroupModal()">取消</button>
-            <button class="btn btn-primary" onclick="saveGroup()">确定</button>
-        </div>
-    </div>
-</div>
-
-<!-- 新建/编辑子标签弹窗（表单弹窗默认 600px，规范二.3） -->
-<div class="modal-overlay" id="labelModal">
-    <div class="modal-box">
-        <div class="modal-header"><h3 id="labelModalTitle">新建子标签</h3><span class="modal-close" onclick="closeLabelModal()">×</span></div>
-        <div class="modal-body">
-            <div class="form-row">
-                <div class="form-label"><span class="req">*</span>所属标签组</div>
-                <div class="form-control">
-                    <select id="l_group">
-                        <option value="">请选择标签组</option>
-                    </select>
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="form-label"><span class="req">*</span>子标签名称</div>
-                <div class="form-control">
-                    <input type="text" id="l_name" maxlength="20" placeholder="请输入子标签名称（最多20字）">
+                    <input type="text" id="l_name" maxlength="20" placeholder="请输入标签名称（最多20字）">
                     <div class="field-error" id="l_name_err" style="display:none;"></div>
-                </div>
-            </div>
-            <div class="form-row">
-                <div class="form-label">颜色</div>
-                <div class="form-control">
-                    <div class="color-picker" id="l_colorPicker"></div>
                 </div>
             </div>
             <div class="form-row">
@@ -354,7 +329,7 @@
             <div class="form-row">
                 <div class="form-label">说明</div>
                 <div class="form-control">
-                    <textarea id="l_remark" maxlength="200" placeholder="请输入子标签说明（最多200字）"></textarea>
+                    <textarea id="l_remark" maxlength="200" placeholder="请输入标签说明（最多200字）"></textarea>
                 </div>
             </div>
         </div>
@@ -387,7 +362,7 @@
                 <table class="import-table">
                     <thead><tr>
                         <th class="col-center" style="width:50px"><input type="checkbox" id="impCheckAll" onchange="impToggleAll(this)" aria-label="选择当前页可移入车辆"></th>
-                        <th>车架号</th><th>车型名称</th><th>车牌号</th><th>车辆状态</th><th>归属项目</th><th>当前标签</th>
+                        <th>车架号</th><th>车型名称</th><th>车牌号</th><th>车辆资产状态</th><th>归属项目</th><th>当前标签</th>
                     </tr></thead>
                     <tbody id="importTableBody"></tbody>
                 </table>
@@ -417,62 +392,50 @@ Common.initLayout({
     headerOptions: { showProject: false }
 });
 
-// ===== 颜色映射 =====
-const colorMap = {
-    blue:   { name: '蓝', hex: '#1677ff', tag: 'tag-blue' },
-    green:  { name: '绿', hex: '#52c41a', tag: 'tag-green' },
-    orange: { name: '橙', hex: '#fa8c16', tag: 'tag-orange' },
-    red:    { name: '红', hex: '#ff4d4f', tag: 'tag-red' },
-    yellow: { name: '黄', hex: '#d4b106', tag: 'tag-yellow' },
-    purple: { name: '紫', hex: '#722ed1', tag: 'tag-purple' },
-    // common.css 未提供青色标签，色点仍按 16 进制展示真实颜色，标签底色回退为蓝色标签
-    cyan:   { name: '青', hex: '#13c2c2', tag: 'tag-blue' },
-    gray:   { name: '灰', hex: '#86909c', tag: 'tag-default' },
-};
-
-// ===== 项目列表（标签组所属项目、车辆归属项目、移入车辆筛选共用） =====
+// ===== 项目列表（标签归属项目、车辆归属项目、移入车辆筛选共用） =====
 const projectList = ['嘉定研发','椒北街道','经开东区项目','镜湖区项目','鸠江江北项目','鸠江开发区项目','鸠江项目','陵水项目'];
+const organizationList = ['财务中心','售后中心','研发中心','运营中心'];
+const tagTypeMeta = {
+    personal: { label:'个人', description:'仅自己可见', scopeLabel:'当前用户' },
+    organization: { label:'组织', description:'组织成员可见', scopeLabel:'所属组织' },
+    project: { label:'项目', description:'项目成员可见', scopeLabel:'所属项目' },
+    global: { label:'全局', description:'所有有权限用户可见', scopeLabel:'全局' }
+};
+const tagTypeOrder = ['global','organization','project','personal'];
+// 原型按管理员权限展示完整操作链路，实际权限由后端返回并在接口层再次校验。
+const tagPermissions = { create:true, change:{ personal:true, organization:true, project:true, global:true }, createGlobal:true };
 
 // ===== 模拟数据：车辆主数据（id 与车辆资产管理列表页保持一致，供详情页跳转使用） =====
 const vehicles = [
-    { id:1, vin:'LSVAU2A39EN000001', model_name:'麒麟清扫车', plate_no:'京ADG090', vehicle_status:'在库-正常使用', project:'鸠江项目' },
-    { id:2, vin:'LSVAU2A39EN000002', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'京ADG091', vehicle_status:'在库-正常使用', project:'椒北街道' },
-    { id:3, vin:'LSVAU2A39EN000003', model_name:'中联清洗车', plate_no:'浙JAR6538', vehicle_status:'在库-闲置留用', project:'镜湖区项目' },
-    { id:4, vin:'LSVAU2A39EN000004', model_name:'泰坦智能驾驶洒水车', plate_no:'京ADH066', vehicle_status:'待分配', project:'' },
-    { id:5, vin:'LSVAU2A39EN000005', model_name:'三力洒水车', plate_no:'浙JDB1062', vehicle_status:'在库-维修', project:'鸠江江北项目' },
-    { id:6, vin:'LSVAU2A39EN000006', model_name:'独角兽', plate_no:'沪AAB124', vehicle_status:'在库-正常使用', project:'嘉定研发' },
-    { id:7, vin:'LSVAU2A39EN000007', model_name:'麒麟无人化扫地车', plate_no:'京ADJ055', vehicle_status:'在库-正常使用', project:'鸠江开发区项目' },
-    { id:8, vin:'LSVAU2A39EN000008', model_name:'长城多用途货车', plate_no:'京ADJ056', vehicle_status:'在库-正常使用', project:'陵水项目' },
-    { id:9, vin:'LSVAU2A39EN000009', model_name:'麒麟清扫车', plate_no:'粤AEE077', vehicle_status:'在库-正常使用', project:'鸠江项目' },
-    { id:10, vin:'LSVAU2A39EN000010', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'粤AEE078', vehicle_status:'在库-闲置留用', project:'椒北街道' },
-    { id:11, vin:'LSVAU2A39EN000011', model_name:'中联清洗车', plate_no:'京ADK033', vehicle_status:'在库-正常使用', project:'镜湖区项目' },
-    { id:12, vin:'LSVAU2A39EN000012', model_name:'三力洒水车', plate_no:'京ADG092', vehicle_status:'在库-正常使用', project:'鸠江江北项目' },
+    { id:1, vin:'LSVAU2A39EN000001', model_name:'麒麟清扫车', plate_no:'京ADG090', asset_status:'在役', project:'鸠江项目' },
+    { id:2, vin:'LSVAU2A39EN000002', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'京ADG091', asset_status:'在役', project:'椒北街道' },
+    { id:3, vin:'LSVAU2A39EN000003', model_name:'中联清洗车', plate_no:'浙JAR6538', asset_status:'在役', project:'镜湖区项目' },
+    { id:4, vin:'LSVAU2A39EN000004', model_name:'泰坦智能驾驶洒水车', plate_no:'京ADH066', asset_status:'待分配', project:'' },
+    { id:5, vin:'LSVAU2A39EN000005', model_name:'三力洒水车', plate_no:'浙JDB1062', asset_status:'禁用', project:'鸠江江北项目' },
+    { id:6, vin:'LSVAU2A39EN000006', model_name:'独角兽', plate_no:'沪AAB124', asset_status:'待部署', project:'嘉定研发' },
+    { id:7, vin:'LSVAU2A39EN000007', model_name:'麒麟无人化扫地车', plate_no:'京ADJ055', asset_status:'调拨中', project:'鸠江开发区项目' },
+    { id:8, vin:'LSVAU2A39EN000008', model_name:'长城多用途货车', plate_no:'京ADJ056', asset_status:'待报废', project:'陵水项目' },
+    { id:9, vin:'LSVAU2A39EN000009', model_name:'麒麟清扫车', plate_no:'粤AEE077', asset_status:'已报废', project:'鸠江项目' },
+    { id:10, vin:'LSVAU2A39EN000010', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'粤AEE078', asset_status:'在役', project:'椒北街道' },
+    { id:11, vin:'LSVAU2A39EN000011', model_name:'中联清洗车', plate_no:'京ADK033', asset_status:'待处置', project:'镜湖区项目' },
+    { id:12, vin:'LSVAU2A39EN000012', model_name:'三力洒水车', plate_no:'京ADG092', asset_status:'已处置', project:'鸠江江北项目' },
 ];
 
-// ===== 模拟数据：标签结构（两级：标签组 → 子标签） =====
-let labelGroups = [
-    { id:'g1', name:'运营场景', type:'public', project:'', color:'blue', sort:0, remark:'按车辆运营班次与场景归类',
-      labels:[
-        { id:'l1', name:'早班车', color:'green', sort:0, remark:'' },
-        { id:'l2', name:'夜班车', color:'blue', sort:1, remark:'' },
-        { id:'l3', name:'保障车', color:'orange', sort:2, remark:'' },
-      ]},
-    { id:'g2', name:'重点保障', type:'public', project:'', color:'red', sort:1, remark:'重点任务保障车辆',
-      labels:[ { id:'l4', name:'VIP保障', color:'red', sort:0, remark:'' } ]},
-    { id:'g3', name:'车辆等级', type:'public', project:'', color:'cyan', sort:2, remark:'车辆性能/等级分类',
-      labels:[
-        { id:'l7', name:'A级车', color:'green', sort:0, remark:'' },
-        { id:'l8', name:'B级车', color:'yellow', sort:1, remark:'' },
-      ]},
-    { id:'g4', name:'租赁批次', type:'public', project:'', color:'orange', sort:3, remark:'外购/租赁车辆批次',
-      labels:[ { id:'l9', name:'常规租赁', color:'gray', sort:0, remark:'' } ]},
-    { id:'g5', name:'鸠江项目专属', type:'private', project:'鸠江项目', color:'purple', sort:0, remark:'鸠江项目内部使用标签',
-      labels:[
-        { id:'l10', name:'测试车组', color:'purple', sort:0, remark:'' },
-        { id:'l11', name:'临时调度', color:'cyan', sort:1, remark:'' },
-      ]},
-    { id:'g6', name:'嘉定研发专项', type:'private', project:'嘉定研发', color:'green', sort:1, remark:'嘉定研发项目专用',
-      labels:[ { id:'l12', name:'重点测试', color:'green', sort:0, remark:'' } ]},
+// ===== 模拟数据：单级标签（直接携带标签类型与归属范围） =====
+let labels = [
+    { id:'l1',  name:'早班车',   type:'global',       scopeId:'',       sort:0, remark:'' },
+    { id:'l2',  name:'夜班车',   type:'global',       scopeId:'',       sort:1, remark:'' },
+    { id:'l3',  name:'保障车',   type:'global',       scopeId:'',       sort:2, remark:'' },
+    { id:'l4',  name:'VIP保障', type:'global',       scopeId:'',       sort:3, remark:'' },
+    { id:'l7',  name:'A级车',    type:'global',       scopeId:'',       sort:4, remark:'' },
+    { id:'l8',  name:'B级车',    type:'global',       scopeId:'',       sort:5, remark:'' },
+    { id:'l9',  name:'常规租赁', type:'global',       scopeId:'',       sort:6, remark:'' },
+    { id:'l13', name:'重复故障', type:'organization', scopeId:'售后中心', sort:0, remark:'' },
+    { id:'l14', name:'重点客户', type:'organization', scopeId:'售后中心', sort:1, remark:'' },
+    { id:'l10', name:'测试车组', type:'project',      scopeId:'鸠江项目', sort:0, remark:'' },
+    { id:'l11', name:'临时调度', type:'project',      scopeId:'鸠江项目', sort:1, remark:'' },
+    { id:'l12', name:'重点测试', type:'project',      scopeId:'嘉定研发', sort:2, remark:'' },
+    { id:'l15', name:'待核对',   type:'personal',     scopeId:'u-admin', sort:0, remark:'' },
 ];
 
 // ===== 模拟数据：车辆-标签关联（多对多） vin -> [{labelId, time, operator}] =====
@@ -489,27 +452,24 @@ let vehicleLabels = {
 
 // ===== 状态标签映射（对应 common.css 的 .tag-* 公共类） =====
 const statusTagClass = {
-    '在库-正常使用':'tag-green','在库-闲置留用':'tag-blue','在库-闲置可调出':'tag-orange',
-    '在库-维修':'tag-red','在库-保养中':'tag-yellow','在库-待报废':'tag-default',
-    '待分配':'tag-purple','已报废':'tag-default','已处置':'tag-default'
+    '待分配':'tag-purple','待部署':'tag-blue','在役':'tag-green',
+    '待报废':'tag-orange','已报废':'tag-default','待处置':'tag-yellow',
+    '已处置':'tag-default','调拨中':'tag-blue','禁用':'tag-red'
 };
-// 车辆状态筛选下拉枚举（与车辆资产管理保持一致）
-const vehicleStatusList = ['在库-正常使用','在库-闲置留用','在库-闲置可调出','在库-维修','在库-保养中','在库-待报废','待分配','已报废','已处置'];
+// 车辆资产状态筛选下拉枚举（与车辆资产管理保持一致）
+const vehicleStatusList = ['待分配','待部署','在役','待报废','已报废','待处置','已处置','调拨中','禁用'];
 
 // ===== 全局状态 =====
-let currentSelect = null;              // {type:'group'|'label', id}
-const expandedGroups = new Set();      // 左栏已展开的标签组
+let currentSelect = null;              // {id} 当前选中的标签
+let collapsedTypes = new Set();        // 已折叠的标签类型分组
 let currentVehiclePage = 1, vehiclePageSize = 10;
 let selectedVehicleVins = new Set();   // 右栏勾选（跨页保留）
 let currentPageVins = [];              // 右栏当前页车辆（表头全选仅作用于当前页）
 let currentFilteredVehicles = [];      // 当前已展示的查询结果，导出包含全部分页
 let vehicleExporting = false;
 let queryExpanded = false;             // 车辆查询区「展开/收起」状态
-let groupEditMode = null;              // null=新建，否则=编辑的groupId
-let groupEditSelectedColor = 'blue';
 let labelEditMode = null;              // null=新建，否则=编辑的labelId
-let labelEditGroupId = null;           // 新建子标签时的默认组
-let labelEditSelectedColor = 'blue';
+const tagTypeChangeLogs = [];
 let importSelectedVins = new Set();
 let importTargetLabelId = null;
 let importShowAll = false;
@@ -519,13 +479,61 @@ const vehicleFilters = { vin:'', model:'', plate:'', status:'', project:'' };
 const appliedVehicleFilters = { ...vehicleFilters }; // 仅查询/重置时更新，避免待查询输入影响勾选与导出
 
 // ===== 工具函数 =====
-function getGroup(gid){ return labelGroups.find(g=>g.id===gid); }
-function getLabel(lid){ for(const g of labelGroups){ const l=g.labels.find(x=>x.id===lid); if(l) return {group:g,label:l}; } return null; }
+function getLabel(lid){ return labels.find(l=>l.id===lid) || null; }
 function getVehicleByVin(vin){ return vehicles.find(v=>v.vin===vin); }
+function typeLabel(type){ return tagTypeMeta[type] ? tagTypeMeta[type].label : type; }
+function typeScopeText(label){
+    if(!label) return '';
+    if(label.type==='organization') return label.scopeId || '未指定组织';
+    if(label.type==='project') return label.scopeId || '未指定项目';
+    if(label.type==='personal') return '当前用户';
+    return '全系统';
+}
+// 列表行归属范围标识：全局 / 具体组织 / 具体项目 / 具体人
+function scopeChipText(label){
+    if(!label) return '';
+    if(label.type==='organization') return label.scopeId || '未指定组织';
+    if(label.type==='project') return label.scopeId || '未指定项目';
+    if(label.type==='personal') return Common.getCurrentUser().name || '当前用户';
+    return '全局';
+}
+function renderScopeChip(label){
+    if(!label) return '';
+    const text=scopeChipText(label);
+    return '<span class="scope-chip '+label.type+'" title="'+typeLabel(label.type)+'范围：'+text+'">'+text+'</span>';
+}
+function canChangeTagType(type){ return !!tagPermissions.change[type] && (type!=='global' || tagPermissions.createGlobal); }
+// 标签类型统一使用单选框（全局/组织/项目/个人）
+function renderTypeRadios(containerId, selected){
+    const box=document.getElementById(containerId);
+    if(!box) return;
+    const current=(selected && tagTypeMeta[selected] && canChangeTagType(selected)) ? selected : 'personal';
+    box.innerHTML=tagTypeOrder.filter(canChangeTagType).map(type=>
+        '<label><input type="radio" name="'+containerId+'" value="'+type+'"'+(type===current?' checked':'')+'>'+typeLabel(type)+'</label>'
+    ).join('');
+    if(!box.querySelector('input:checked')){
+        const first=box.querySelector('input'); if(first) first.checked=true;
+    }
+}
+function getSelectedTagType(containerId){
+    const el=document.querySelector('#'+containerId+' input[type="radio"]:checked');
+    return el ? el.value : '';
+}
+function getLabelScopeProject(labelId){ const label=getLabel(labelId); return label && label.type==='project' ? label.scopeId : ''; }
+function canAssociateVehicleWithLabel(v, labelId, targetType, targetScope){
+    const label=getLabel(labelId);
+    const type=targetType || (label && label.type);
+    const scope=targetScope || (label && label.scopeId);
+    if(type==='project') return !!scope && v.project===scope;
+    return true;
+}
+function getAffectedVehiclesForScope(labelId, targetType, targetScope){
+    return getVinsByLabel(labelId).map(getVehicleByVin).filter(Boolean).filter(v=>!canAssociateVehicleWithLabel(v,labelId,targetType,targetScope));
+}
 function getLabelTime(vin,lid){ const rels=vehicleLabels[vin]||[]; const r=rels.find(x=>x.labelId===lid); return r?r.time:'—'; }
 function getLabelOperator(vin,lid){ const rels=vehicleLabels[vin]||[]; const r=rels.find(x=>x.labelId===lid); return r?r.operator||'—':'—'; }
 function sortBySortNo(a,b){ return a.sort-b.sort; }
-// 子标签下车辆：默认按打标时间由近到远倒序（PRD《标签管理》3.5.5）
+// 标签下车辆：默认按打标时间由近到远倒序（PRD《标签管理》3.5.5）
 function getVinsByLabel(lid){
     const rels=[];
     for(const [vin,list] of Object.entries(vehicleLabels)){
@@ -534,98 +542,83 @@ function getVinsByLabel(lid){
     }
     return rels.sort((a,b)=>b.time.localeCompare(a.time)).map(x=>x.vin);
 }
-// 标签组聚合车辆：取其下所有子标签车辆去重，并按该组内最近打标时间倒序
-function getVinsByGroup(gid){
-    const group=getGroup(gid); if(!group) return [];
-    const labelIds=new Set(group.labels.map(l=>l.id));
-    const rows=[];
-    for(const [vin,rels] of Object.entries(vehicleLabels)){
-        const times=rels.filter(r=>labelIds.has(r.labelId)).map(r=>r.time||'');
-        if(times.length) rows.push({vin,time:times.sort().slice(-1)[0]});
-    }
-    return rows.sort((a,b)=>b.time.localeCompare(a.time)).map(r=>r.vin);
-}
 
-// ===== 左栏：标签名称过滤（标签筛选仅按名称，「归属项目」不参与标签过滤） =====
+// ===== 左栏：标签名称过滤（仅按标签名称匹配） =====
 function getNameKeyword(){ const el=document.getElementById('s_name'); return el?el.value.trim().toLowerCase():''; }
-function getFilteredGroups(){
+function getFilteredLabels(){
     const kw=getNameKeyword();
-    return labelGroups.filter(g=>{
-        if(!kw) return true;
-        const inName=g.name.toLowerCase().includes(kw);
-        const inLabel=g.labels.some(l=>l.name.toLowerCase().includes(kw));
-        return inName||inLabel;
-    });
+    if(!kw) return labels.slice();
+    return labels.filter(l=>l.name.toLowerCase().includes(kw));
 }
 
-// ===== 左栏：渲染标签列表 =====
+// ===== 左栏：渲染标签列表（单级平铺，按类型分组） =====
 function renderTree(){
     const body=document.getElementById('treeBody');
-    const groups=getFilteredGroups();
-    document.getElementById('treeStat').textContent='共 '+groups.length+' 组';
-    if(groups.length===0){
+    const list=getFilteredLabels();
+    document.getElementById('treeStat').textContent='共 '+list.length+' 个标签';
+    if(list.length===0){
         body.innerHTML='<div class="master-empty">未找到匹配的标签</div>';
         return;
     }
-    const publicGroups=groups.filter(g=>g.type==='public').sort(sortBySortNo);
-    const privateGroups=groups.filter(g=>g.type==='private').sort(sortBySortNo);
+    const searching=!!getNameKeyword();
     let html='';
-    // 公有标签组排列在私有标签组之前（PRD 3.1.4 排序规则）
-    if(publicGroups.length){
-        html+='<div class="list-section-title"><span>公有标签</span><span>'+publicGroups.length+' 组</span></div>';
-        html+=publicGroups.map(renderGroupNode).join('');
-    }
-    if(privateGroups.length){
-        html+='<div class="list-section-title"><span>私有标签</span><span>'+privateGroups.length+' 组</span></div>';
-        html+=privateGroups.map(renderGroupNode).join('');
-    }
+    tagTypeOrder.forEach(type=>{
+        const typeLabels=list.filter(l=>l.type===type).sort(sortBySortNo);
+        if(!typeLabels.length) return;
+        // 检索时自动展开命中分组，清空后恢复用户手动折叠状态
+        const collapsed=!searching && collapsedTypes.has(type);
+        html+='<button class="list-section-title'+(collapsed?' collapsed':'')+'" type="button" aria-expanded="'+(!collapsed)+'" onclick="toggleTypeGroup(\''+type+'\')">'
+            +'<svg class="tag-type-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            +'<span>'+typeLabel(type)+'标签</span>'
+            +'<span class="list-section-count">'+typeLabels.length+' 个</span>'
+            +'</button>';
+        if(!collapsed){
+            html+='<div class="list-group-body">'+typeLabels.map(renderLabelNode).join('')+'</div>';
+        }
+    });
     body.innerHTML=html;
 }
-function renderGroupNode(g){
-    const isActive=currentSelect && currentSelect.type==='group' && currentSelect.id===g.id;
-    const cnt=getVinsByGroup(g.id).length;
-    const typeText=g.type==='public'?'公有':'私有'+(g.project?' · '+g.project:'');
-    let html='<div class="tag-group'+(expandedGroups.has(g.id)?' expanded':'')+'">';
-    html+=`<div class="tag-group-head${isActive?' active':''}" onclick="onGroupRowClick('${g.id}')" title="${g.name}">
-        <span class="group-arrow">▶</span>
-        <span class="group-name">${g.name}</span>
-        <span class="type-badge ${g.type}">${typeText}</span>
-        <span class="row-count">${cnt} 辆</span>
-        <span class="row-actions">
-            <a onclick="event.stopPropagation();editGroup('${g.id}')">编辑</a>
-            <a onclick="event.stopPropagation();addLabel('${g.id}')">新建子标签</a>
-            <a class="danger" onclick="event.stopPropagation();deleteGroup('${g.id}')">删除</a>
+function toggleTypeGroup(type){
+    if(collapsedTypes.has(type)) collapsedTypes.delete(type);
+    else collapsedTypes.add(type);
+    renderTree();
+}
+function renderLabelNode(l){
+    const isActive=currentSelect && currentSelect.id===l.id;
+    return `<div class="tag-item${isActive?' active':''}" role="button" tabindex="0" onclick="onLabelRowClick('${l.id}')" onkeydown="if(event.target!==this)return;if(event.key==='Enter'||event.key===' '){event.preventDefault();onLabelRowClick('${l.id}')}" title="${l.name}">
+        <span class="tag-item-name">${l.name}</span>
+        ${renderScopeChip(l)}
+        <span class="tag-row-menu-wrap">
+            <button class="tag-row-menu-trigger" type="button" aria-label="${l.name}更多操作" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();toggleTagRowMenu(event,this)">⋯</button>
+            <span class="tag-row-menu" role="menu" hidden>
+                <button type="button" role="menuitem" onclick="event.stopPropagation();editLabel('${l.id}')">编辑</button>
+                <button type="button" role="menuitem" class="danger" onclick="event.stopPropagation();deleteLabel('${l.id}')">删除</button>
+            </span>
         </span>
     </div>`;
-    html+='<div class="tag-items">';
-    g.labels.slice().sort(sortBySortNo).forEach(l=>{
-        const lActive=currentSelect && currentSelect.type==='label' && currentSelect.id===l.id;
-        const c=colorMap[l.color]||colorMap.gray;
-        html+=`<div class="tag-item${lActive?' active':''}" onclick="onLabelRowClick('${l.id}')" title="${l.name}">
-            <span class="color-dot" style="background:${c.hex}"></span>
-            <span class="tag-item-name">${l.name}</span>
-            <span class="row-count">${getVinsByLabel(l.id).length} 辆</span>
-            <span class="row-actions">
-                <a onclick="event.stopPropagation();editLabel('${l.id}')">编辑</a>
-                <a class="danger" onclick="event.stopPropagation();deleteLabel('${l.id}')">删除</a>
-            </span>
-        </div>`;
-    });
-    html+='</div></div>';
-    return html;
 }
 
-// ===== 左栏：节点点击（标签组=展开收起+聚合查看；子标签=查看该标签车辆） =====
-function onGroupRowClick(gid){
-    if(expandedGroups.has(gid)) expandedGroups.delete(gid); else expandedGroups.add(gid);
-    currentSelect={type:'group',id:gid};
-    currentVehiclePage=1; selectedVehicleVins.clear();
-    renderTree(); renderPanel();
+// 列表操作入口固定显示，避免悬停时在“数据/操作”之间切换造成认知负担。
+function closeTagRowMenus(exceptMenu){
+    document.querySelectorAll('#treeBody .tag-row-menu').forEach(menu=>{
+        if(menu!==exceptMenu) menu.hidden=true;
+    });
+    document.querySelectorAll('#treeBody .tag-row-menu-trigger').forEach(trigger=>{
+        if(!exceptMenu || trigger.nextElementSibling!==exceptMenu) trigger.setAttribute('aria-expanded','false');
+    });
 }
+function toggleTagRowMenu(event,trigger){
+    const menu=trigger && trigger.nextElementSibling;
+    if(!menu) return;
+    const opening=menu.hidden;
+    closeTagRowMenus(menu);
+    menu.hidden=!opening;
+    trigger.setAttribute('aria-expanded',String(opening));
+}
+
+// ===== 左栏：标签点击 =====
 function onLabelRowClick(lid){
-    const info=getLabel(lid);
-    if(info) expandedGroups.add(info.group.id);
-    currentSelect={type:'label',id:lid};
+    currentSelect={id:lid};
     currentVehiclePage=1; selectedVehicleVins.clear();
     renderTree(); renderPanel();
 }
@@ -646,29 +639,17 @@ function renderPanel(){
     if(!currentSelect){
         currentFilteredVehicles=[];
         titleEl.innerHTML='<span class="detail-bar"></span>请选择左侧标签';
-        contentEl.innerHTML='<div class="empty-state"><div class="empty-icon">👈</div><div class="empty-text">请选择左侧标签组或子标签，查看其下车辆</div></div>';
+        contentEl.innerHTML='<div class="empty-state"><div class="empty-icon">👈</div><div class="empty-text">请选择左侧标签，查看其下车辆</div></div>';
         return;
     }
 
-    let list=[], titleHtml='', barColor='var(--primary)';
-    if(currentSelect.type==='group'){
-        const g=getGroup(currentSelect.id);
-        // 分组已被删除时清空右栏，避免残留上一次的内容
-        if(!g){ titleEl.innerHTML='<span class="detail-bar"></span>—'; contentEl.innerHTML=''; return; }
-        const vins=getVinsByGroup(g.id);
-        barColor=(colorMap[g.color]||colorMap.gray).hex;
-        titleHtml=g.name;
-        list=vins.map(getVehicleByVin).filter(Boolean);
-    }else{
-        const info=getLabel(currentSelect.id);
-        if(!info){ titleEl.innerHTML='<span class="detail-bar"></span>—'; contentEl.innerHTML=''; return; }
-        const vins=getVinsByLabel(currentSelect.id);
-        const c=colorMap[info.label.color]||colorMap.gray;
-        barColor=c.hex;
-        titleHtml=info.group.name+' / '+info.label.name;
-        list=vins.map(getVehicleByVin).filter(Boolean);
-    }
-    titleEl.innerHTML='<span class="detail-bar" style="background:'+barColor+'"></span>'+titleHtml;
+    const label=getLabel(currentSelect.id);
+    // 标签已被删除时清空右栏，避免残留上一次的内容
+    if(!label){ titleEl.innerHTML='<span class="detail-bar"></span>—'; contentEl.innerHTML=''; return; }
+    const vins=getVinsByLabel(currentSelect.id);
+    const titleHtml=label.name+' <span class="type-badge '+label.type+'">'+typeLabel(label.type)+'</span><span class="scope-note">'+typeScopeText(label)+'</span><span class="detail-count">'+vins.length+' 辆</span>';
+    const list=vins.map(getVehicleByVin).filter(Boolean);
+    titleEl.innerHTML='<span class="detail-bar"></span>'+titleHtml;
 
     const rendered=renderVehiclePanel(list);
     contentEl.innerHTML=rendered.html;
@@ -679,14 +660,13 @@ function renderPanel(){
     if(window.FixedTable && document.getElementById('tagVehicleTable')) FixedTable.refresh('#tagVehicleTable');
 }
 function renderVehiclePanel(list){
-    const isLabelView=currentSelect.type==='label';
     // 车辆查询过滤（归属项目仅筛选车辆，不作为标签筛选条件）
     const filtered=list.filter(v=>{
         if(appliedVehicleFilters.vin && !v.vin.toLowerCase().includes(appliedVehicleFilters.vin.toLowerCase())) return false;
         if(appliedVehicleFilters.model && !v.model_name.toLowerCase().includes(appliedVehicleFilters.model.toLowerCase())) return false;
         if(appliedVehicleFilters.project && v.project!==appliedVehicleFilters.project) return false;
         if(appliedVehicleFilters.plate && !v.plate_no.toLowerCase().includes(appliedVehicleFilters.plate.toLowerCase())) return false;
-        if(appliedVehicleFilters.status && v.vehicle_status!==appliedVehicleFilters.status) return false;
+        if(appliedVehicleFilters.status && v.asset_status!==appliedVehicleFilters.status) return false;
         return true;
     });
     const total=filtered.length;
@@ -698,14 +678,14 @@ function renderVehiclePanel(list){
     currentPageVins=pageData.map(v=>v.vin); // 表头全选仅作用于当前页
 
     // 查询区（位于操作行上方，控件规格与 SIM 卡流量明细页保持一致）
-    // 车架号/车型名称/归属项目默认显示，车牌号/车辆状态收起后显示
+    // 车架号/车型名称/归属项目默认显示，车牌号/车辆资产状态收起后显示
     let html='<div class="detail-controls'+(queryExpanded?' expanded':'')+'">';
     html+='<div class="control-block"><label class="control-label" for="p_vin">车架号</label><input type="text" id="p_vin" placeholder="请输入车架号" value="'+vehicleFilters.vin+'"></div>';
     html+='<div class="control-block"><label class="control-label" for="p_model">车型名称</label><input type="text" id="p_model" placeholder="请输入车型名称" value="'+vehicleFilters.model+'"></div>';
     html+='<div class="control-block"><label class="control-label" for="p_project">归属项目</label><select id="p_project"><option value="">全部</option>'
         +projectList.map(p=>'<option'+(p===vehicleFilters.project?' selected':'')+'>'+p+'</option>').join('')+'</select></div>';
     html+='<div class="control-block extra"><label class="control-label" for="p_plate">车牌号</label><input type="text" id="p_plate" placeholder="请输入车牌号" value="'+vehicleFilters.plate+'"></div>';
-    html+='<div class="control-block extra"><label class="control-label" for="p_status">车辆状态</label><select id="p_status"><option value="">全部</option>'
+    html+='<div class="control-block extra"><label class="control-label" for="p_status">车辆资产状态</label><select id="p_status"><option value="">全部</option>'
         +vehicleStatusList.map(s=>'<option'+(s===vehicleFilters.status?' selected':'')+'>'+s+'</option>').join('')+'</select></div>';
     html+='<div class="detail-actions">'
         +'<button class="btn btn-primary" type="button" onclick="onVehicleSearch()">查询</button>'
@@ -714,22 +694,16 @@ function renderVehiclePanel(list){
         +'</div>';
     html+='</div>';
 
-    // 操作行（位于查询行下方）：「移入车辆」「批量移出」「导出」依次相邻排列于左侧
+    // 操作行（位于查询行下方）：「移入车辆」「批量移除」「导出」依次相邻排列于左侧
     html+='<div class="detail-action-row">';
-    if(isLabelView){
-        html+='<button class="btn btn-primary" type="button" onclick="openImportModal()">移入车辆</button>';
-        html+='<button class="btn" type="button" onclick="openBatchRemove()">批量移出</button>';
-    }else{
-        html+='<span class="aggregate-tip">标签组聚合视图：仅支持查看与导出；移入/移出请在左侧选择具体子标签</span>';
-    }
+    html+='<button class="btn btn-primary" type="button" onclick="openImportModal()">移入车辆</button>';
+    html+='<button class="btn" type="button" onclick="openBatchRemove()">批量移除</button>';
     html+='<button class="btn" id="tagExportButton" type="button" onclick="doExport()" title="'
         +(selectedVehicleVins.size?'导出当前页已选车辆（不支持跨页导出）':'确认后导出当前筛选结果的全部 '+total+' 辆车辆')+'">导出</button>';
     html+='</div>';
 
     if(total===0){
-        const emptyText=isLabelView
-            ? (list.length===0?'该标签下暂无车辆，可点击「移入车辆」添加':'未找到匹配的车辆信息')
-            : (list.length===0?'该标签组下暂无车辆':'未找到匹配的车辆信息');
+        const emptyText=list.length===0?'该标签下暂无车辆，可点击「移入车辆」添加':'未找到匹配的车辆信息';
         html+='<div class="empty-state"><div class="empty-icon">🚗</div><div class="empty-text">'+emptyText+'</div></div>';
         return { html, total };
     }
@@ -737,36 +711,28 @@ function renderVehiclePanel(list){
     // 表头全选状态：仅当当前页车辆全部勾选时回显（表头全选仅作用于当前页）
     const allPageChecked=pageData.length>0 && pageData.every(v=>selectedVehicleVins.has(v.vin));
     // 沿用现有列样式，打标人按 WEB 规范居中；增加列宽以保持横向滚动时不挤压
-    html+='<div class="table-wrapper fixed-table" id="tagVehicleTable" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="'+(isLabelView?'1310px':'1240px')+'"><table><thead><tr>';
+    html+='<div class="table-wrapper fixed-table" id="tagVehicleTable" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="1310px"><table><thead><tr>';
     html+='<th class="col-center" style="width:50px"><input type="checkbox" id="tagVehicleCheckAll" '+(allPageChecked?'checked':'')+' onchange="vehicleCheckAll(this)" aria-label="选择当前页全部车辆"></th>';
     html+='<th class="col-center" style="width:200px">车架号</th>'
         +'<th class="col-left" style="width:180px">车型名称（中）</th>'
         +'<th class="col-left" style="width:120px">车牌号</th>'
-        +'<th class="col-left" style="width:160px">车辆状态</th>'
+        +'<th class="col-left" style="width:160px">车辆资产状态</th>'
         +'<th class="col-left" style="width:160px">归属项目</th>'
-        +(isLabelView?'<th class="col-center" style="width:180px">打标时间</th><th class="col-center" style="width:120px">打标人</th>':'<th class="col-left" style="width:180px">所属子标签</th>')
+        +'<th class="col-center" style="width:180px">打标时间</th><th class="col-center" style="width:120px">打标人</th>'
         +'<th class="col-center" style="width:140px">操作</th></tr></thead><tbody>';
     pageData.forEach(v=>{
-        const tagCls=statusTagClass[v.vehicle_status]||'tag-default';
+        const tagCls=statusTagClass[v.asset_status]||'tag-default';
         html+='<tr'+(selectedVehicleVins.has(v.vin)?' class="selected"':'')+'>';
         html+=`<td class="col-center"><input type="checkbox" ${selectedVehicleVins.has(v.vin)?'checked':''} onchange="vehicleCheck('${v.vin}',this)" aria-label="选择 ${v.vin}"></td>`;
         html+=`<td class="col-center"><a class="btn-link" href="../vehicle-asset/vehicle-asset-detail.html?id=${v.id}">${v.vin}</a></td>`;
         html+=`<td class="col-left ellipsis" title="${v.model_name}">${v.model_name}</td>`;
         html+=`<td class="col-left">${v.plate_no||'—'}</td>`;
-        html+=`<td class="col-left"><span class="tag ${tagCls}">${v.vehicle_status}</span></td>`;
+        html+=`<td class="col-left"><span class="tag ${tagCls}">${v.asset_status}</span></td>`;
         html+=`<td class="col-left">${v.project||'—'}</td>`;
-        if(isLabelView){
-            html+=`<td class="col-center num-time">${getLabelTime(v.vin,currentSelect.id)}</td>`;
-            html+=`<td class="col-center tag-operator">${getLabelOperator(v.vin,currentSelect.id)}</td>`;
-        }else{
-            // 标签组聚合：显示该车在该组下的子标签
-            const g=getGroup(currentSelect.id);
-            const lids=(vehicleLabels[v.vin]||[]).filter(r=>g.labels.some(l=>l.id===r.labelId)).map(r=>r.labelId);
-            const tags=lids.map(lid=>{ const info=getLabel(lid); if(!info) return ''; const c=colorMap[info.label.color]||colorMap.gray; return `<span class="tag ${c.tag}">${info.label.name}</span>`; }).join('');
-            html+=`<td class="col-left"><div class="cell-tags">${tags||'—'}</div></td>`;
-        }
+        html+=`<td class="col-center num-time">${getLabelTime(v.vin,currentSelect.id)}</td>`;
+        html+=`<td class="col-center tag-operator">${getLabelOperator(v.vin,currentSelect.id)}</td>`;
         html+='<td class="col-center">';
-        if(isLabelView) html+=`<a class="btn-link link-danger" onclick="removeSingle('${v.vin}')">移出</a>`;
+        html+=`<a class="btn-link link-danger" onclick="removeSingle('${v.vin}')">移除</a>`;
         html+=`<a class="btn-link" href="../vehicle-asset/vehicle-asset-detail.html?id=${v.id}">详情</a>`;
         html+='</td></tr>';
     });
@@ -810,174 +776,99 @@ function vehicleCheckAll(el){
 }
 function vehicleCheck(vin,el){ if(el.checked) selectedVehicleVins.add(vin); else selectedVehicleVins.delete(vin); renderPanel(); }
 
-// ===== 颜色选择器 =====
-function buildColorPicker(containerId, selected){
-    const el=document.getElementById(containerId);
-    el.innerHTML='';
-    Object.keys(colorMap).forEach(key=>{
-        const c=colorMap[key];
-        const o=document.createElement('div');
-        o.className='color-option'+(key===selected?' selected':'');
-        o.style.background=c.hex;
-        o.title=c.name;
-        o.onclick=()=>{
-            if(containerId==='g_colorPicker') groupEditSelectedColor=key;
-            else labelEditSelectedColor=key;
-            buildColorPicker(containerId,key);
-        };
-        el.appendChild(o);
-    });
+// ===== 新建/编辑标签（类型与归属范围在同一弹窗维护） =====
+function populateLabelTypeSelect(selected){
+    renderTypeRadios('l_type', selected);
 }
-
-// ===== 新建/编辑标签组 =====
-function openGroupModal(){
-    groupEditMode=null;
-    document.getElementById('groupModalTitle').textContent='新建标签组';
-    document.getElementById('g_name').value='';
-    document.querySelector('input[name="g_type"][value="public"]').checked=true;
-    document.getElementById('g_project_row').style.display='none';
-    document.getElementById('g_project').value='';
-    document.getElementById('g_sort').value='0';
-    document.getElementById('g_remark').value='';
-    groupEditSelectedColor='blue';
-    buildColorPicker('g_colorPicker','blue');
-    hideErr('g_name_err'); hideErr('g_project_err');
-    document.getElementById('groupModal').classList.add('active');
-}
-function editGroup(gid){
-    const g=getGroup(gid); if(!g) return;
-    groupEditMode=gid;
-    document.getElementById('groupModalTitle').textContent='编辑标签组';
-    document.getElementById('g_name').value=g.name;
-    document.querySelector(`input[name="g_type"][value="${g.type}"]`).checked=true;
-    document.getElementById('g_project_row').style.display=g.type==='private'?'flex':'none';
-    document.getElementById('g_project').value=g.project||'';
-    document.getElementById('g_sort').value=g.sort;
-    document.getElementById('g_remark').value=g.remark||'';
-    groupEditSelectedColor=g.color||'blue';
-    buildColorPicker('g_colorPicker',groupEditSelectedColor);
-    hideErr('g_name_err'); hideErr('g_project_err');
-    document.getElementById('groupModal').classList.add('active');
-}
-function closeGroupModal(){ document.getElementById('groupModal').classList.remove('active'); }
-function onTypeChange(){
-    const t=document.querySelector('input[name="g_type"]:checked').value;
-    document.getElementById('g_project_row').style.display=t==='private'?'flex':'none';
-}
-function saveGroup(){
-    const name=document.getElementById('g_name').value.trim();
-    const type=document.querySelector('input[name="g_type"]:checked').value;
-    const project=document.getElementById('g_project').value;
-    const sort=parseInt(document.getElementById('g_sort').value)||0;
-    const remark=document.getElementById('g_remark').value.trim();
-    if(!name){ showErr('g_name_err','请输入标签组名称'); return; } hideErr('g_name_err');
-    if(type==='private' && !project){ showErr('g_project_err','请选择所属项目'); return; } hideErr('g_project_err');
-    // 唯一性校验：同一"类型+所属项目"范围内名称唯一
-    const dup=labelGroups.find(g=>g.name===name && g.type===type && g.project===project && g.id!==groupEditMode);
-    if(dup){ showErr('g_name_err','该"类型+所属项目"下已存在同名标签组'); return; } hideErr('g_name_err');
-    if(groupEditMode){
-        const g=getGroup(groupEditMode);
-        g.name=name; g.type=type; g.project=type==='private'?project:''; g.color=groupEditSelectedColor; g.sort=sort; g.remark=remark;
+function populateLabelScope(type, value){
+    const row=document.getElementById('l_scope_row');
+    const select=document.getElementById('l_scope');
+    if(type==='organization'||type==='project'){
+        row.style.display='flex';
+        const options=type==='organization'?organizationList:projectList;
+        select.innerHTML='<option value="">请选择'+(type==='organization'?'组织':'项目')+'</option>'+options.map(item=>'<option value="'+item+'">'+item+'</option>').join('');
+        select.value=value||'';
     }else{
-        const ng={id:'g'+Date.now(),name,type,project:type==='private'?project:'',color:groupEditSelectedColor,sort,remark,labels:[]};
-        labelGroups.push(ng);
-        expandedGroups.add(ng.id); // 新建后展开，便于继续维护子标签
+        row.style.display='none'; select.innerHTML=''; select.value='';
     }
-    closeGroupModal();
-    renderTree(); renderPanel();
-    Common.showToast('保存成功','success');
 }
-
-// ===== 新建/编辑子标签 =====
-function addLabel(gid){
-    labelEditMode=null; labelEditGroupId=gid;
-    openLabelModalInternal('新建子标签');
+function getLabelScopeId(type){
+    if(type==='personal') return 'u-admin';
+    if(type==='organization'||type==='project') return document.getElementById('l_scope').value;
+    return '';
+}
+function onLabelTypeChange(){
+    const type=getSelectedTagType('l_type');
+    populateLabelScope(type,'');
+    ['l_type_err','l_scope_err'].forEach(hideErr);
+}
+function onLabelScopeChange(){
+    hideErr('l_scope_err');
+}
+function addLabel(){
+    labelEditMode=null;
+    openLabelModalInternal('新建标签');
 }
 function editLabel(lid){
-    const info=getLabel(lid); if(!info) return;
-    labelEditMode=lid; labelEditGroupId=info.group.id;
-    document.getElementById('l_name').value=info.label.name;
-    document.getElementById('l_sort').value=info.label.sort;
-    document.getElementById('l_remark').value=info.label.remark||'';
-    labelEditSelectedColor=info.label.color||info.group.color||'blue';
-    openLabelModalInternal('编辑子标签');
+    const label=getLabel(lid); if(!label) return;
+    labelEditMode=lid;
+    openLabelModalInternal('编辑标签');
 }
 function openLabelModalInternal(title){
+    const label=labelEditMode ? getLabel(labelEditMode) : null;
+    const type=label ? label.type : 'personal';
+    const scope=label ? label.scopeId : '';
     document.getElementById('labelModalTitle').textContent=title;
-    // 填充所属标签组下拉
-    const sel=document.getElementById('l_group');
-    sel.innerHTML='<option value="">请选择标签组</option>';
-    labelGroups.forEach(g=>{ sel.innerHTML+=`<option value="${g.id}" ${g.id===labelEditGroupId?'selected':''}>${g.name}${g.type==='private'?'（私有-'+g.project+'）':''}</option>`; });
-    if(!labelEditMode){
-        const defGroup=getGroup(labelEditGroupId);
-        labelEditSelectedColor=defGroup?defGroup.color:'blue';
-    }
-    buildColorPicker('l_colorPicker',labelEditSelectedColor);
-    if(!labelEditMode){
-        document.getElementById('l_name').value='';
-        document.getElementById('l_sort').value='0';
-        document.getElementById('l_remark').value='';
-    }
-    hideErr('l_name_err');
-    expandedGroups.add(labelEditGroupId);
+    populateLabelTypeSelect(type);
+    populateLabelScope(type,scope);
+    document.getElementById('l_name').value=label?label.name:'';
+    document.getElementById('l_sort').value=label?label.sort:'0';
+    document.getElementById('l_remark').value=label?(label.remark||''):'';
+    ['l_type_err','l_scope_err','l_name_err'].forEach(hideErr);
     document.getElementById('labelModal').classList.add('active');
 }
 function closeLabelModal(){ document.getElementById('labelModal').classList.remove('active'); }
 function saveLabel(){
-    const gid=document.getElementById('l_group').value;
     const name=document.getElementById('l_name').value.trim();
+    const type=getSelectedTagType('l_type');
+    const scopeId=getLabelScopeId(type);
     const sort=parseInt(document.getElementById('l_sort').value)||0;
     const remark=document.getElementById('l_remark').value.trim();
-    if(!gid){ Common.showToast('请选择所属标签组','warning'); return; }
-    if(!name){ showErr('l_name_err','请输入子标签名称'); return; } hideErr('l_name_err');
-    const g=getGroup(gid);
-    // 同一标签组范围内名称唯一
-    const dup=g.labels.find(l=>l.name===name && l.id!==labelEditMode);
-    if(dup){ showErr('l_name_err','该标签组下已存在同名子标签'); return; } hideErr('l_name_err');
-    if(labelEditMode){
-        const info=getLabel(labelEditMode);
-        // 编辑态切换「所属标签组」时，需先把子标签迁移到新分组再保存
-        if(info.group.id!==gid){
-            info.group.labels=info.group.labels.filter(l=>l.id!==labelEditMode);
-            g.labels.push(info.label);
-            labelEditGroupId=gid;
+    const label=labelEditMode ? getLabel(labelEditMode) : null;
+    if(labelEditMode && !label){ Common.showToast('标签不存在','warning'); return; }
+    if(!name){ showErr('l_name_err','请输入标签名称'); return; } hideErr('l_name_err');
+    if(!type || !canChangeTagType(type)){ showErr('l_type_err','当前账号没有创建或变更该类型标签的权限'); return; } hideErr('l_type_err');
+    if((type==='organization'||type==='project') && !scopeId){ showErr('l_scope_err','请选择归属范围'); return; } hideErr('l_scope_err');
+    const dup=labels.find(l=>l.name===name && l.type===type && l.scopeId===scopeId && l.id!==labelEditMode);
+    if(dup){ showErr('l_name_err','该类型和归属范围下已存在同名标签'); return; } hideErr('l_name_err');
+    const affected=labelEditMode ? getAffectedVehiclesForScope(labelEditMode,type,scopeId) : [];
+    if(affected.length){ showErr('l_scope_err','已有 '+affected.length+' 辆关联车辆超出目标项目范围，提交已被阻止'); return; }
+    if(label){
+        const previousType=label.type;
+        label.name=name; label.type=type; label.scopeId=scopeId; label.sort=sort; label.remark=remark;
+        if(previousType!==type){
+            tagTypeChangeLogs.push({ labelId:labelEditMode, labelName:name, fromType:previousType, toType:type, operator:Common.getCurrentUser().name, time:new Date().toLocaleString('zh-CN',{hour12:false}) });
         }
-        info.label.name=name; info.label.color=labelEditSelectedColor; info.label.sort=sort; info.label.remark=remark;
     }else{
-        g.labels.push({id:'l'+Date.now(),name,color:labelEditSelectedColor,sort,remark});
+        labels.push({id:'l'+Date.now(),name,type,scopeId,sort,remark});
     }
     closeLabelModal();
     renderTree(); renderPanel();
-    Common.showToast('保存成功','success');
+    Common.showToast('标签保存成功','success');
 }
 
-// ===== 删除标签组/子标签（二次确认，PRD 3.4） =====
-function deleteGroup(gid){
-    const g=getGroup(gid); if(!g) return;
-    if(g.labels.length>0){ Common.showToast('该标签组下存在子标签，请先删除子标签后再删除标签组','warning'); return; }
-    Common.confirm({
-        title:'删除标签组', danger:true, okText:'确定删除',
-        content:'确定要删除标签组「'+g.name+'」吗？删除后不可恢复。',
-        onOk:()=>{
-            labelGroups=labelGroups.filter(x=>x.id!==gid);
-            expandedGroups.delete(gid);
-            if(currentSelect && currentSelect.id===gid){ currentSelect=null; currentVehiclePage=1; selectedVehicleVins.clear(); }
-            renderTree(); renderPanel();
-            Common.showToast('删除成功','success');
-        }
-    });
-}
+// ===== 删除标签（二次确认，PRD 3.4） =====
 function deleteLabel(lid){
-    const info=getLabel(lid); if(!info) return;
+    const label=getLabel(lid); if(!label) return;
     const cnt=getVinsByLabel(lid).length;
     Common.confirm({
-        title:'删除子标签', danger:true, okText:'确定删除',
+        title:'删除标签', danger:true, okText:'确定删除',
         content:cnt>0
-            ? '该子标签下存在 '+cnt+' 辆关联车辆，是否确认删除？删除后该标签与车辆的关联将一并解除。'
-            : '确定要删除子标签「'+info.label.name+'」吗？删除后不可恢复。',
+            ? '该标签下存在 '+cnt+' 辆关联车辆，是否确认删除？删除后该标签与车辆的关联将一并解除。'
+            : '确定要删除标签「'+label.name+'」吗？删除后不可恢复。',
         onOk:()=>{
-            info.group.labels=info.group.labels.filter(l=>l.id!==lid);
-            // 解除该子标签与所有车辆的关联（逻辑删除）
+            labels=labels.filter(l=>l.id!==lid);
+            // 解除该标签与所有车辆的关联（逻辑删除）
             for(const vin in vehicleLabels){
                 vehicleLabels[vin]=vehicleLabels[vin].filter(r=>r.labelId!==lid);
                 if(vehicleLabels[vin].length===0) delete vehicleLabels[vin];
@@ -991,16 +882,19 @@ function deleteLabel(lid){
 
 // ===== 移入车辆（弹窗多选，PRD 3.6） =====
 function openImportModal(){
-    if(!currentSelect || currentSelect.type!=='label'){ Common.showToast('请在左侧选择具体子标签后再移入车辆','warning'); return; }
+    if(!currentSelect){ Common.showToast('请在左侧选择标签后再移入车辆','warning'); return; }
     importTargetLabelId=currentSelect.id;
     importSelectedVins.clear();
     const info=getLabel(currentSelect.id);
-    document.getElementById('importModalTitle').textContent='移入车辆至「'+info.group.name+' / '+info.label.name+'」';
+    document.getElementById('importModalTitle').textContent='移入车辆至「'+info.name+'」';
     document.getElementById('imp_vin').value='';
     document.getElementById('imp_model').value='';
     document.getElementById('imp_plate').value='';
     document.getElementById('imp_project').value='';
     importShowAll=false;
+    const isProject=info.type==='project';
+    document.getElementById('impShowAll').disabled=isProject;
+    document.querySelector('#importModal .import-toggle').lastChild.textContent=isProject?' 仅展示 '+info.scopeId+' 车辆':' 显示全部车辆';
     currentImportPage=1; importPageSize=10;
     document.getElementById('impShowAll').checked=false;
     renderImportTable();
@@ -1013,6 +907,8 @@ function renderImportTable(){
     const fp=document.getElementById('imp_plate').value.trim().toLowerCase();
     const fpr=document.getElementById('imp_project').value;
     const existing=getVinsByLabel(importTargetLabelId);
+    const targetInfo=getLabel(importTargetLabelId);
+    const projectScope=targetInfo && targetInfo.type==='project' ? targetInfo.scopeId : '';
     const tbody=document.getElementById('importTableBody');
     tbody.innerHTML='';
     const matched=vehicles.filter(v=>{
@@ -1020,6 +916,7 @@ function renderImportTable(){
         if(fm && !v.model_name.toLowerCase().includes(fm)) return false;
         if(fp && !v.plate_no.toLowerCase().includes(fp)) return false;
         if(fpr && v.project!==fpr) return false;
+        if(projectScope && v.project!==projectScope) return false;
         return importShowAll || !existing.includes(v.vin);
     });
     currentImportPage=Math.min(currentImportPage,Math.max(1,Math.ceil(matched.length/importPageSize)));
@@ -1028,10 +925,10 @@ function renderImportTable(){
         const ckd=importSelectedVins.has(v.vin)?'checked':'';
         const tr=document.createElement('tr');
         if(isAdded) tr.className='added';
-        const myLabels=(vehicleLabels[v.vin]||[]).map(r=>{ const info=getLabel(r.labelId); if(!info) return ''; const c=colorMap[info.label.color]||colorMap.gray; return `<span class="tag ${c.tag}">${info.label.name}</span>`; }).join('');
+        const myLabels=(vehicleLabels[v.vin]||[]).map(r=>{ const info=getLabel(r.labelId); if(!info) return ''; return `<span class="tag tag-default">${info.name}</span>`; }).join('');
         tr.innerHTML=`<td class="col-center"><input type="checkbox" data-vin="${v.vin}" ${isAdded?'checked disabled':ckd} onchange="impToggle(this)" aria-label="选择 ${v.vin}"></td>
             <td>${v.vin}</td><td>${v.model_name}</td><td>${v.plate_no||'—'}</td>
-            <td><span class="tag ${statusTagClass[v.vehicle_status]||'tag-default'}">${v.vehicle_status}</span></td>
+            <td><span class="tag ${statusTagClass[v.asset_status]||'tag-default'}">${v.asset_status}</span></td>
             <td>${v.project||'—'}</td><td><div class="cell-tags">${myLabels||'—'}</div></td>`;
         tbody.appendChild(tr);
     });
@@ -1085,6 +982,10 @@ function impToggleAll(el){
 }
 function saveImport(){
     if(importSelectedVins.size===0){ Common.showToast('请选择要移入的车辆','warning'); return; }
+    const targetInfo=getLabel(importTargetLabelId);
+    const projectScope=targetInfo && targetInfo.type==='project' ? targetInfo.scopeId : '';
+    const invalid=[...importSelectedVins].map(getVehicleByVin).filter(v=>v && projectScope && v.project!==projectScope);
+    if(invalid.length){ Common.showToast('项目标签只能关联 '+projectScope+' 的车辆','warning'); return; }
     const now=new Date();
     const pad=n=>String(n).padStart(2,'0');
     const t=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+' '+pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
@@ -1100,20 +1001,20 @@ function saveImport(){
     Common.showToast('移入成功','success');
 }
 
-// ===== 移出（单车/批量，二次确认） =====
+// ===== 移除（单车/批量，二次确认） =====
 function removeSingle(vin){
     const v=getVehicleByVin(vin);
     Common.confirm({
-        title:'移出标签', danger:true, okText:'确定移出',
-        content:'确定要将车辆「'+(v?v.vin:vin)+'」移出当前标签吗？',
+        title:'移除标签', danger:true, okText:'确定移除',
+        content:'确定要将车辆「'+(v?v.vin:vin)+'」移除当前标签吗？',
         onOk:()=>doRemove([vin],'single')
     });
 }
 function openBatchRemove(){
-    if(selectedVehicleVins.size===0){ Common.showToast('请先勾选要移出的车辆','warning'); return; }
+    if(selectedVehicleVins.size===0){ Common.showToast('请先勾选要移除的车辆','warning'); return; }
     Common.confirm({
-        title:'批量移出', danger:true, okText:'确定移出',
-        content:'确定要将选中的 '+selectedVehicleVins.size+' 辆车移出当前标签吗？',
+        title:'批量移除', danger:true, okText:'确定移除',
+        content:'确定要将选中的 '+selectedVehicleVins.size+' 辆车移除当前标签吗？',
         onOk:()=>doRemove([...selectedVehicleVins],'batch')
     });
 }
@@ -1128,25 +1029,35 @@ function doRemove(vins,type){
         selectedVehicleVins.delete(vin);
     });
     renderTree(); renderPanel();
-    Common.showToast(type==='batch'?'批量移出成功':'移出成功','success');
+    Common.showToast(type==='batch'?'批量移除成功':'移除成功','success');
 }
 
 // ===== 左栏查询/重置（仅按标签名称过滤标签） =====
 function doSearch(){
-    // 命中结果自动展开，保证命中的子标签可见
-    getFilteredGroups().forEach(g=>expandedGroups.add(g.id));
     currentSelect=null; currentVehiclePage=1; selectedVehicleVins.clear();
     renderTree(); renderPanel();
+}
+function clearTagSearch(){
+    const el=document.getElementById('s_name');
+    if(el) el.value='';
+    doReset();
+    updateTagSearchClear();
+    if(el) el.focus();
+}
+function updateTagSearchClear(){
+    const input=document.getElementById('s_name');
+    const clear=document.querySelector('.search-clear');
+    if(clear) clear.hidden=!(input && input.value.trim());
 }
 function doReset(){
     const el=document.getElementById('s_name');
     if(el) el.value='';
-    expandedGroups.clear();
     currentSelect=null; currentVehiclePage=1; selectedVehicleVins.clear();
     renderTree(); renderPanel();
+    updateTagSearchClear();
 }
 
-// ===== 导出（当前选中标签/标签组下的车辆，PRD 3.5.4） =====
+// ===== 导出（当前选中标签下的车辆，PRD 3.5.4） =====
 function doExport(){
     if(!currentSelect){ Common.showToast('请先选择标签','warning'); return; }
     if(vehicleExporting) return;
@@ -1155,18 +1066,13 @@ function doExport(){
 }
 async function downloadTagVehicles(list,scope){
     const hasSelection=scope.selected;
-    const isLabel=currentSelect.type==='label';
-    const labelInfo=isLabel?getLabel(currentSelect.id):null;
-    const group=isLabel?labelInfo.group:getGroup(currentSelect.id);
-    const headers=['车架号','车型名称（中）','车牌号','车辆状态','归属项目',
-        ...(isLabel?['打标时间','打标人']:['所属子标签'])];
-    const rows=list.map(v=>[v.vin,v.model_name,v.plate_no||'—',v.vehicle_status,v.project||'—',
-        ...(isLabel?[getLabelTime(v.vin,currentSelect.id),getLabelOperator(v.vin,currentSelect.id)]
-            :[(vehicleLabels[v.vin]||[]).filter(r=>group.labels.some(l=>l.id===r.labelId))
-                .map(r=>getLabel(r.labelId).label.name).join('、')])]);
+    const labelInfo=getLabel(currentSelect.id);
+    const headers=['车架号','车型名称（中）','车牌号','车辆资产状态','归属项目','打标时间','打标人'];
+    const rows=list.map(v=>[v.vin,v.model_name,v.plate_no||'—',v.asset_status,v.project||'—',
+        getLabelTime(v.vin,currentSelect.id),getLabelOperator(v.vin,currentSelect.id)]);
     const now=new Date();
     const stamp=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('');
-    const name=(isLabel?group.name+'_'+labelInfo.label.name:group.name).replace(/[\\/:*?"<>|]/g,'_');
+    const name=labelInfo.name.replace(/[\\/:*?"<>|]/g,'_');
     const filename=name+'_车辆清单_'+stamp+'.xlsx';
     vehicleExporting=true;
     const button=document.getElementById('tagExportButton');
@@ -1210,11 +1116,17 @@ function hideErr(id){ const el=document.getElementById(id).style.display='none';
 
 // ===== 初始化 =====
 (function init(){
-    // 填充项目下拉（标签组所属项目、移入车辆筛选）
-    document.getElementById('g_project').innerHTML='<option value="">请选择项目</option>'+projectList.map(p=>'<option>'+p+'</option>').join('');
+    // 填充项目下拉（移入车辆筛选）
     document.getElementById('imp_project').innerHTML='<option value="">全部项目</option>'+projectList.map(p=>'<option>'+p+'</option>').join('');
     // 左栏名称检索：回车触发查询
+    document.getElementById('s_name').addEventListener('input',updateTagSearchClear);
     document.getElementById('s_name').addEventListener('keydown',e=>{ if(e.key==='Enter') doSearch(); });
+    document.addEventListener('click',e=>{
+        if(!e.target.closest('#treeBody .tag-row-menu-wrap')) closeTagRowMenus();
+    });
+    document.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){ closeTagRowMenus(); }
+    });
     // 右栏车辆查询输入框：回车触发查询（输入框随右栏重渲染，使用事件委托）
     document.addEventListener('keydown',e=>{
         if(e.key!=='Enter') return;
@@ -1222,14 +1134,12 @@ function hideErr(id){ const el=document.getElementById(id).style.display='none';
         if(id==='p_vin'||id==='p_model'||id==='p_plate') onVehicleSearch();
     });
 
-    // 默认展开第一个公有标签组并选中其第一个子标签
-    const firstPub=labelGroups.find(g=>g.type==='public');
-    if(firstPub){
-        expandedGroups.add(firstPub.id);
-        if(firstPub.labels.length) currentSelect={type:'label',id:firstPub.labels[0].id};
-    }
+    // 默认选中第一个全局标签
+    const firstLabel=labels.find(l=>l.type==='global') || labels[0];
+    if(firstLabel) currentSelect={id:firstLabel.id};
     renderTree();
     renderPanel();
+    updateTagSearchClear();
 })();
 </script>
 </body>

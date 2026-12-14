@@ -103,6 +103,7 @@
 
   // 兼容历史页面的 .search-bar / .form-row 结构：页面只要存在超过一行的
   // 查询项，组件会自动把多余条件收起，并复用同一套展开按钮样式。
+  // data-visible-count="all" 表示该查询区全部条件直接展示，不自动收起。
   function bindLegacyBars() {
     var bars = document.querySelectorAll('.search-bar, .transfer-search, .bom-search, .panel-search');
     for (var i = 0; i < bars.length; i++) {
@@ -113,7 +114,9 @@
       for (var j = 0; j < items.length; j++) {
         if (items[j].querySelector('input, select, textarea')) formItems.push(items[j]);
       }
-      var visibleCount = parseInt(bar.getAttribute('data-visible-count'), 10) || 4;
+      var visibleAttr = bar.getAttribute('data-visible-count');
+      if (visibleAttr === 'all') continue;
+      var visibleCount = parseInt(visibleAttr, 10) || 4;
       if (formItems.length <= visibleCount) continue;
 
       for (var k = visibleCount; k < formItems.length; k++) {

@@ -25,10 +25,7 @@
               <button type="button" role="tab" data-view="project" aria-selected="true">项目总览</button>
               <button type="button" role="tab" data-view="config" aria-selected="false">配置明细</button>
             </div>
-            <div class="pc-sync-meta" id="syncSourceMeta"></div>
           </div>
-
-          <div class="pc-state-segments pc-config-only" id="stateSegments" role="tablist" aria-label="按配置状态筛选"></div>
 
           <form class="maintenance-search pc-filter" id="queryForm" aria-label="周期运维任务配置筛选">
             <div class="query-field">
@@ -54,16 +51,6 @@
               <label for="q-model">适用车型</label>
               <select id="q-model"><option value="">全部车型</option></select>
             </div>
-            <div class="query-field">
-              <label for="q-sync">数据同步</label>
-              <select id="q-sync">
-                <option value="">全部同步状态</option>
-                <option value="normal">已同步</option>
-                <option value="delayed">同步延迟</option>
-                <option value="failed">拉取失败</option>
-                <option value="abnormal">同步异常（失败/延迟）</option>
-              </select>
-            </div>
             <div class="query-field pc-config-only">
               <label for="q-start">更新时间</label>
               <div class="date-range">
@@ -84,18 +71,11 @@
 
           <div id="filterError" class="form-errors" role="alert"></div>
 
-          <div class="pc-table-head">
+          <div class="pc-state-segments pc-config-only" id="stateSegments" role="tablist" aria-label="按配置状态筛选"></div>
+
+          <div class="pc-table-head" id="tableHeadBar" hidden>
             <div class="pc-table-head-left">
-              <span class="pc-table-count" id="tableCount"></span>
               <span class="pc-active-filter" id="activeFilterChip" hidden></span>
-            </div>
-            <div class="pc-table-head-right pc-project-only" id="projectSortWrap">
-              <label for="q-project-sort" class="pc-sort-label">排序</label>
-              <select id="q-project-sort" class="pc-sort-select" aria-label="项目总览排序方式">
-                <option value="abnormal">异常优先</option>
-                <option value="updated">最近更新</option>
-                <option value="name">项目名称</option>
-              </select>
             </div>
           </div>
 

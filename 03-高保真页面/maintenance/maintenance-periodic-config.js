@@ -33,17 +33,17 @@
     { key: 'updatedBy', title: '最近更新人', width: 132 },
     { key: 'action', title: '操作', width: 120, last: true }
   ];
+  // 项目总览可排序列：项目名称、最近更新时间（排序状态由列头点击驱动）。
+  const PROJECT_SORT_KEYS = { project: 'name', updatedAt: 'updated' };
   const CONFIG_COLUMNS = [
-    { key: 'project', title: '项目', width: 126, left: true },
-    { key: 'configPlan', title: '配置与运维计划', width: 226, left: true },
-    { key: 'models', title: '适用车型', width: 124, left: true },
-    { key: 'rules', title: '周期与日检规则', width: 190, left: true },
-    { key: 'exempt', title: '豁免车辆状态', width: 170, left: true },
-    { key: 'state', title: '配置状态', width: 118 },
-    { key: 'effective', title: '生效时间', width: 158 },
-    { key: 'updated', title: '最近更新', width: 158 },
-    { key: 'sync', title: '数据同步', width: 162 },
-    { key: 'action', title: '操作', width: 82, last: true }
+    { key: 'project', title: '项目名称', width: 124, left: true },
+    { key: 'configName', title: '配置名称', width: 224, left: true },
+    { key: 'models', title: '适用车型', width: 120, left: true },
+    { key: 'state', title: '配置状态', width: 94 },
+    { key: 'exempt', title: '豁免车辆状态', width: 236, left: true },
+    { key: 'updatedAt', title: '最近更新时间', width: 152 },
+    { key: 'updatedBy', title: '最近更新人', width: 100 },
+    { key: 'action', title: '操作', width: 62, last: true }
   ];
 
   let view = 'project';
@@ -60,10 +60,6 @@
   let drawerIndex = -1;
   let lastFocus = null;
 
-  const cycleName = (id) => {
-    const cycle = D.cycles.find((item) => item.id === id);
-    return cycle ? cycle.name : id;
-  };
   const stateOf = (config) => D.configState(config);
   const invalidInfoOf = (config) => D.configInvalidInfo(config);
   const isPendingEffective = (config) => D.isPendingEffective(config);
@@ -86,7 +82,6 @@
     });
     fillSelects();
     renderSummary();
-    renderSyncMeta();
     bindEvents();
 
     pager = new window.Pagination({
@@ -119,15 +114,6 @@
       models.map((model) => '<option value="' + esc(model) + '">' + esc(model) + '</option>').join('');
   }
 
-  function projectSync(configs) {
-    const list = configs.filter(Boolean);
-    if (!list.length) return { status: 'none', at: '' };
-    const failed = list.find((config) => config.syncStatus === 'failed');
-    const delayed = list.find((config) => config.syncStatus === 'delayed');
-    const target = failed || delayed || list.slice().sort((a, b) => (a.syncAt < b.syncAt ? 1 : -1))[0];
-    return { status: target.syncStatus || 'normal', at: target.syncAt || '' };
-  }
-
   function collectStats() {
     const stats = {
       projects: D.projects.length,
@@ -138,9 +124,7 @@
       enabled: 0,
       pendingEffective: 0,
       disabled: 0,
-      invalid: 0,
-      failedProjects: [],
-      delayedProjects: []
+      invalid: 0
     };
 
     D.projects.forEach((project) => {
@@ -164,13 +148,8 @@
       });
       if (enabledCount === plans.length) stats.fullEnabledProjects += 1;
       else stats.unenabledProjects += 1;
-
-      const sync = projectSync(configs);
-      if (sync.status === 'failed') stats.failedProjects.push(project);
-      else if (sync.status === 'delayed') stats.delayedProjects.push(project);
     });
 
-    stats.abnormalSyncProjects = stats.failedProjects.length + stats.delayedProjects.length;
     stats.enableRate = stats.totalConfigs ? Math.round((stats.enabled / stats.totalConfigs) * 100) : 0;
     return stats;
   }
@@ -182,26 +161,31 @@
     if (stats.noPlanProjects) projectSubParts.push('无计划 ' + stats.noPlanProjects);
 
     const enabledSub = stats.pendingEffective
-      ? '共 ' + stats.totalConfigs + ' 项配置 · 含待生效 ' + stats.pendingEffective
-      : '共 ' + stats.totalConfigs + ' 项配置';
+      ? '含待生效 ' + stats.pendingEffective
+      : '暂无待生效配置';
 
-    const syncSub = stats.abnormalSyncProjects
-      ? ['失败 ' + stats.failedProjects.length, '延迟 ' + stats.delayedProjects.length].join(' · ')
-      : '全部项目同步正常';
-
-    const syncCls = stats.failedProjects.length ? 'is-red' : stats.delayedProjects.length ? 'is-orange' : '';
+    const allConfigsSub = stats.totalConfigs
+      ? ['启用 ' + stats.enabled, '停用 ' + stats.disabled, '失效 ' + stats.invalid].join(' · ')
+      : '暂无配置';
 
     const cards = [
       {
+        key: 'allConfigs',
+        label: '全部配置数',
+        value: stats.totalConfigs,
+        sub: allConfigsSub,
+        cls: ''
+      },
+      {
         key: 'projects',
-        label: '纳管项目',
+        label: '关联项目数',
         value: stats.projects,
         sub: projectSubParts.join(' · '),
         cls: ''
       },
       {
         key: 'enabled',
-        label: '启用配置',
+        label: '启用配置数',
         value: stats.enabled,
         ratio: stats.totalConfigs ? stats.enableRate + '%' : '',
         sub: enabledSub,
@@ -209,26 +193,18 @@
       },
       {
         key: 'disabled',
-        label: '停用配置',
+        label: '停用配置数',
         value: stats.disabled,
         sub: stats.disabled ? '暂停生成新任务' : '暂无停用配置',
         cls: 'is-gray'
       },
       {
         key: 'invalid',
-        label: '失效配置',
+        label: '失效配置数',
         value: stats.invalid,
         alert: stats.invalid > 0,
         sub: stats.invalid ? '关联计划停用或已删除' : '暂无失效配置',
         cls: 'is-red'
-      },
-      {
-        key: 'syncAbnormal',
-        label: '同步异常项目',
-        value: stats.abnormalSyncProjects,
-        alert: stats.abnormalSyncProjects > 0,
-        sub: syncSub,
-        cls: syncCls
       }
     ];
 
@@ -249,16 +225,7 @@
     }).join('');
   }
 
-  function renderSyncMeta() {
-    const stats = collectStats();
-    const dotCls = stats.failedProjects.length ? 'is-error' : stats.delayedProjects.length ? 'is-warning' : '';
-    const source = (D.sync && D.sync.source) || '站内系统';
-    const at = (D.sync && D.sync.at) || '—';
-    $('syncSourceMeta').innerHTML =
-      '<span class="pc-sync-dot ' + dotCls + '" aria-hidden="true"></span>' +
-      '<span>来源：' + esc(source) + ' · 最近同步 ' + esc(at) + '</span>';
-  }
-
+  
   function bindEvents() {
     $('summaryCards').addEventListener('click', (event) => {
       const card = event.target.closest('button[data-kpi]');
@@ -282,7 +249,7 @@
       const button = event.target.closest('button[data-state]');
       if (!button) return;
       configStateTab = button.dataset.state || '';
-      activeKpi = configStateTab ? configStateTab : '';
+      activeKpi = configStateTab || 'allConfigs';
       currentPage = 1;
       if (pager) pager.setPage(1);
       renderSummary();
@@ -302,11 +269,10 @@
       resetAllFilters();
     });
 
-    $('q-project-sort').addEventListener('change', (event) => {
-      projectSort = event.target.value || 'abnormal';
-      currentPage = 1;
-      if (pager) pager.setPage(1);
-      renderTable();
+    $('tableHead').addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-sort]');
+      if (!button) return;
+      toggleProjectSort(button.dataset.sort);
     });
 
     $('activeFilterChip').addEventListener('click', (event) => {
@@ -382,6 +348,16 @@
       return;
     }
 
+    if (key === 'allConfigs') {
+      $('queryForm').reset();
+      drilledProject = '';
+      projectSavedFilter = '';
+      configStateTab = '';
+      activeKpi = 'allConfigs';
+      switchView('config');
+      return;
+    }
+
     if (key === 'enabled' || key === 'disabled' || key === 'invalid') {
       $('queryForm').reset();
       drilledProject = '';
@@ -391,23 +367,12 @@
       switchView('config');
       return;
     }
-
-    if (key === 'syncAbnormal') {
-      $('queryForm').reset();
-      configStateTab = '';
-      drilledProject = '';
-      projectSavedFilter = '';
-      $('q-sync').value = 'abnormal';
-      activeKpi = 'syncAbnormal';
-      switchView(view === 'config' && !forceActivate ? 'config' : 'project');
-    }
   }
 
   function drillToProjectConfigs(project) {
     projectSavedFilter = $('q-project').value;
     // 下钻到单项目配置明细时，清空明细侧历史筛选，避免旧条件产生误导空表。
     clearConfigOnlyInputs();
-    $('q-sync').value = '';
     $('q-keyword').value = '';
     $('q-project').value = project;
     $('filterError').textContent = '';
@@ -461,12 +426,6 @@
     return $('q-keyword').value.trim().toLowerCase();
   }
 
-  function matchSyncFilter(status, filter) {
-    if (!filter) return true;
-    if (filter === 'abnormal') return status === 'failed' || status === 'delayed';
-    return status === filter;
-  }
-
   function buildProjectRow(project) {
     const plans = D.applicablePlans(project);
     const entries = plans.map((plan) => {
@@ -479,24 +438,43 @@
     entries.forEach((entry) => {
       if (entry.config) counts[entry.state] = (counts[entry.state] || 0) + 1;
     });
-    const sync = projectSync(configs);
     const latest = configs.slice().sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0] || null;
-    return { project, plans, entries, configs, counts, sync, latest };
+    return { project, plans, entries, configs, counts, latest };
   }
 
   function projectPriority(row) {
-    if (row.sync.status === 'failed') return 0;
-    if (row.sync.status === 'delayed') return 1;
-    if (row.counts.invalid > 0) return 2;
-    if (row.counts.disabled > 0) return 3;
-    if (row.plans.length > 0) return 4;
-    return 5;
+    if (row.counts.invalid > 0) return 0;
+    if (row.counts.disabled > 0) return 1;
+    if (row.plans.length > 0) return 2;
+    return 3;
+  }
+
+  function projectSortState(key) {
+    if (key === 'name') {
+      if (projectSort === 'name-asc') return 'asc';
+      if (projectSort === 'name-desc') return 'desc';
+    }
+    if (key === 'updated') {
+      if (projectSort === 'updated-desc') return 'desc';
+      if (projectSort === 'updated-asc') return 'asc';
+    }
+    return '';
+  }
+
+  function toggleProjectSort(key) {
+    if (key === 'name') {
+      projectSort = projectSort === 'name-asc' ? 'name-desc' : projectSort === 'name-desc' ? 'abnormal' : 'name-asc';
+    } else if (key === 'updated') {
+      projectSort = projectSort === 'updated-desc' ? 'updated-asc' : projectSort === 'updated-asc' ? 'abnormal' : 'updated-desc';
+    }
+    currentPage = 1;
+    if (pager) pager.setPage(1);
+    renderTable();
   }
 
   function projectRows() {
     const projectFilter = $('q-project').value;
     const healthFilter = $('q-project-health').value;
-    const syncFilter = $('q-sync').value;
     const keyword = keywordValue();
     const rows = [];
 
@@ -510,8 +488,6 @@
       if (healthFilter === 'has-invalid' && !(row.counts.invalid > 0)) return;
       if (healthFilter === 'no-plan' && row.plans.length !== 0) return;
 
-      if (!matchSyncFilter(row.sync.status, syncFilter)) return;
-
       if (keyword) {
         const haystack = [project]
           .concat(row.plans.map((plan) => plan.name))
@@ -523,13 +499,16 @@
     });
 
     rows.sort((a, b) => {
-      if (projectSort === 'name') return a.project.localeCompare(b.project, 'zh-CN');
-      if (projectSort === 'updated') {
+      if (projectSort === 'name-asc') return a.project.localeCompare(b.project, 'zh-CN');
+      if (projectSort === 'name-desc') return b.project.localeCompare(a.project, 'zh-CN');
+      if (projectSort === 'updated-desc' || projectSort === 'updated-asc') {
         const ta = a.latest ? a.latest.updatedAt : '';
         const tb = b.latest ? b.latest.updatedAt : '';
-        return ta < tb ? 1 : ta > tb ? -1 : a.project.localeCompare(b.project, 'zh-CN');
+        const cmp = ta < tb ? 1 : ta > tb ? -1 : 0;
+        if (cmp !== 0) return projectSort === 'updated-desc' ? cmp : -cmp;
+        return a.project.localeCompare(b.project, 'zh-CN');
       }
-      // 默认异常优先：拉取失败 -> 同步延迟 -> 含失效 -> 含停用 -> 全部启用 -> 无计划
+      // 默认异常优先：含失效 -> 含停用 -> 全部启用 -> 无计划
       const pa = projectPriority(a);
       const pb = projectPriority(b);
       if (pa !== pb) return pa - pb;
@@ -547,7 +526,6 @@
     const projectFilter = $('q-project').value;
     const planFilter = $('q-plan').value;
     const modelFilter = $('q-model').value;
-    const syncFilter = $('q-sync').value;
     const start = $('q-start').value;
     const end = $('q-end').value;
     const keyword = keywordValue();
@@ -560,7 +538,6 @@
         if (modelFilter && !plan.models.includes(modelFilter)) return;
         const config = D.configFor(project, plan.id);
         if (!config) return;
-        if (!matchSyncFilter(config.syncStatus || 'normal', syncFilter)) return;
         if (start || end) {
           const day = (config.updatedAt || '').slice(0, 10);
           if (start && day < start) return;
@@ -603,7 +580,9 @@
 
   function renderActiveFilterChip() {
     const chip = $('activeFilterChip');
+    const bar = $('tableHeadBar');
     if (view === 'config' && drilledProject && $('q-project').value === drilledProject) {
+      bar.hidden = false;
       chip.hidden = false;
       chip.innerHTML = '<span>当前查看项目：' + esc(drilledProject) + '</span>' +
         '<button type="button" class="pc-active-filter-clear" data-clear-drill>查看全部项目</button>';
@@ -611,6 +590,7 @@
     }
     chip.hidden = true;
     chip.innerHTML = '';
+    bar.hidden = true;
   }
 
   function renderTable() {
@@ -629,9 +609,23 @@
     $('tableCols').innerHTML = columns.map((column) =>
       '<col style="width:' + column.width + 'px">'
     ).join('');
-    $('tableHead').innerHTML = columns.map((column) =>
-      '<th scope="col"' + (column.left ? ' class="pc-th-left"' : '') + '>' + column.title + '</th>'
-    ).join('');
+    $('tableHead').innerHTML = columns.map((column) => {
+      const sortKey = view === 'project' ? PROJECT_SORT_KEYS[column.key] : '';
+      if (!sortKey) {
+        return '<th scope="col"' + (column.left ? ' class="pc-th-left"' : '') + '>' + column.title + '</th>';
+      }
+      const state = projectSortState(sortKey);
+      const ariaSort = state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none';
+      const hint = sortKey === 'name'
+        ? '点击排序：项目名称升序 → 降序 → 恢复异常优先'
+        : '点击排序：最近更新时间降序 → 升序 → 恢复异常优先';
+      return '<th scope="col"' + (column.left ? ' class="pc-th-left"' : '') + ' aria-sort="' + ariaSort + '">' +
+        '<button type="button" class="pc-th-sort' + (state ? ' is-' + state : '') + '"' +
+        ' data-sort="' + sortKey + '" title="' + hint + '">' +
+        '<span>' + column.title + '</span>' +
+        '<span class="pc-sort-indicator" aria-hidden="true"><i></i><i></i></span>' +
+      '</button></th>';
+    }).join('');
 
     const total = rows.length;
     if (pager) pager.setTotal(total);
@@ -653,13 +647,10 @@
       }).join('');
     }
 
-    $('tableCount').textContent = view === 'project'
-      ? '项目总览 · 共 ' + total + ' 个项目'
-      : '配置明细 · 共 ' + total + ' 条';
     $('pageCount').textContent = '共 ' + total + ' 条';
 
     const wrapper = $('tableWrap');
-    wrapper.dataset.fixedMinWidth = view === 'project' ? '1020px' : '1514px';
+    wrapper.dataset.fixedMinWidth = view === 'project' ? '1020px' : '1100px';
     if (window.FixedTable) window.FixedTable.refresh(wrapper);
   }
 
@@ -694,91 +685,34 @@
     '</tr>';
   }
 
-  function formatRuleSummary(config) {
-    const cycles = config.cycles || [];
-    if (!cycles.length) return { main: '—', sub: '', missing: false };
-    let missingLeads = 0;
-    const parts = cycles.map((id) => {
-      const name = cycleName(id);
-      const rule = D.rules[id];
-      if (!rule) return name;
-      if (rule.fixed) return id === 'day' ? name + '(当天)' : name + '(0天)';
-      const lead = config.leadTimes ? config.leadTimes[id] : '';
-      if (lead === '' || lead == null) {
-        missingLeads += 1;
-        return name + '(未设置)';
-      }
-      return name + '(' + lead + '天)';
-    });
-    const noWorkShort = D.noWorkShortText(config);
-    let sub = '';
-    if (missingLeads) {
-      sub = '提前量未设置 ' + missingLeads + ' 项';
-    } else if (noWorkShort) {
-      sub = noWorkShort;
-    } else {
-      sub = '共 ' + cycles.length + ' 个周期';
-    }
-    return { main: parts.join(' / '), sub, missing: missingLeads > 0 };
-  }
-
-  function formatExemptSummary(config) {
-    const asset = config.asset || [];
-    const service = config.service || [];
-    if (!asset.length && !service.length) {
-      return { main: '不豁免', sub: '全部车辆状态均生成', tip: '车辆资产状态、车辆保障状态均不豁免' };
-    }
-    const assetText = asset.length ? '资产：' + asset.join('、') : '资产：不豁免';
-    const serviceText = service.length ? '保障：' + service.join('、') : '保障：不豁免';
-    if (asset.length && service.length) {
-      return { main: assetText, sub: serviceText, tip: assetText + '；' + serviceText };
-    }
-    if (asset.length) {
-      return { main: assetText, sub: '保障：不豁免', tip: assetText + '；保障：不豁免' };
-    }
-    return { main: serviceText, sub: '资产：不豁免', tip: '资产：不豁免；' + serviceText };
+  function formatExemptText(config) {
+    const statuses = (config.asset || []).concat(config.service || []);
+    return statuses.length ? statuses.join('、') : '不豁免';
   }
 
   function configRowHtml(row, index) {
     const { project, plan, config, state } = row;
-    const planMeta = D.planStatusMeta(plan, config);
     const invalidInfo = invalidInfoOf(config);
-    const pending = isPendingEffective(config);
-    const ruleSummary = formatRuleSummary(config);
-    const exemptSummary = formatExemptSummary(config);
-    const effectiveMain = state === 'enabled' ? (config.effectiveAt || '—') : '—';
-    const effectiveSub = state === 'enabled' && pending
-      ? '<span class="pc-cell-sub is-pending-sub" title="截至最近同步时间尚未到达生效时刻">未到生效时间</span>'
-      : state === 'invalid' && invalidInfo && invalidInfo.at
-        ? '<span class="pc-cell-sub">失效 ' + esc(invalidInfo.at) + '</span>'
-        : '';
+    const exemptText = formatExemptText(config);
 
     const configTitle = config.configName || (plan.name + '任务配置');
-    const planSubCls = planMeta.abnormal ? 'pc-cell-sub is-danger-sub' : 'pc-cell-sub';
+    const updatedAt = config.updatedAt
+      ? '<span class="pc-time">' + esc(config.updatedAt) + '</span>'
+      : '<span class="pc-muted-dash">—</span>';
+    const updatedBy = config.updatedBy
+      ? esc(config.updatedBy)
+      : '<span class="pc-muted-dash">—</span>';
 
     return '<tr>' +
       '<td class="pc-cell-left" title="' + esc(project) + '"><span class="pc-cell-title">' + esc(project) + '</span></td>' +
-      '<td class="pc-cell-left" title="' + esc(configTitle + '（' + plan.name + ' · ' + planMeta.label + '）') + '">' +
-        '<span class="pc-cell-title">' + esc(configTitle) + '</span>' +
-        '<span class="' + planSubCls + '">' + esc(plan.name) + ' · ' + esc(planMeta.label) + '</span>' +
-      '</td>' +
+      '<td class="pc-cell-left" title="' + esc(configTitle) + '"><span class="pc-cell-title">' + esc(configTitle) + '</span></td>' +
       '<td class="pc-cell-left" title="' + esc(plan.models.join('、')) + '">' + esc(plan.models.join('、')) + '</td>' +
-      '<td class="pc-cell-left" title="' + esc(ruleSummary.main + (ruleSummary.sub ? '；' + ruleSummary.sub : '')) + '">' +
-        '<span class="pc-cell-title">' + esc(ruleSummary.main) + '</span>' +
-        (ruleSummary.sub ? '<span class="pc-cell-sub">' + (ruleSummary.missing ? '<span class="is-missing">' + esc(ruleSummary.sub) + '</span>' : esc(ruleSummary.sub)) + '</span>' : '') +
-      '</td>' +
-      '<td class="pc-cell-left" title="' + esc(exemptSummary.tip) + '">' +
-        '<span class="pc-cell-title">' + esc(exemptSummary.main) + '</span>' +
-        '<span class="pc-cell-sub">' + esc(exemptSummary.sub) + '</span>' +
-      '</td>' +
-      '<td>' + stateTag(state) +
+      '<td title="' + esc(state === 'invalid' && invalidInfo ? invalidInfo.type + (invalidInfo.at ? ' · ' + invalidInfo.at : '') : '') + '">' + stateTag(state) +
         (state === 'invalid' && invalidInfo ? '<span class="pc-cell-sub is-danger-sub">' + esc(invalidInfo.type) + '</span>' : '') +
       '</td>' +
-      '<td><span class="pc-cell-title">' + esc(effectiveMain) + '</span>' + effectiveSub + '</td>' +
-      '<td><span class="pc-cell-title">' + esc(config.updatedAt || '—') + '</span><span class="pc-cell-sub">' + esc(config.updatedBy || '—') + '</span></td>' +
-      '<td><span class="pc-sync-cell">' + syncTag(config.syncStatus) +
-        (config.syncAt ? '<span class="pc-cell-sub">' + esc(config.syncAt) + '</span>' : '') +
-      '</span></td>' +
+      '<td class="pc-cell-left" title="' + esc(exemptText) + '"><span class="pc-cell-title">' + esc(exemptText) + '</span></td>' +
+      '<td>' + updatedAt + '</td>' +
+      '<td>' + updatedBy + '</td>' +
       '<td><button type="button" class="btn-link pc-link" data-action="detail" data-row="' + index + '">详情</button></td>' +
     '</tr>';
   }

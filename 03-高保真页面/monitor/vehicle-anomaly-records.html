@@ -65,8 +65,8 @@
                 <input class="ant-input" id="filterPlate" type="text" placeholder="请输入车牌号">
               </div>
               <div class="filter-item">
-                <label for="filterNetwork">网联编号</label>
-                <input class="ant-input" id="filterNetwork" type="text" placeholder="请输入网联编号">
+                <label for="filterNetwork">车辆编号</label>
+                <input class="ant-input" id="filterNetwork" type="text" placeholder="请输入车辆编号">
               </div>
               <div class="filter-actions">
                 <button class="btn btn-primary" id="searchButton" type="button">查询</button>
@@ -116,7 +116,7 @@
                   <th class="col-check"><input id="checkAll" type="checkbox" aria-label="全选当前页"></th>
                   <th class="col-vin">车架号</th>
                   <th class="col-plate">车牌号</th>
-                  <th class="col-network">网联编号</th>
+                  <th class="col-network">车辆编号</th>
                   <th class="col-project">所属项目</th>
                   <th class="col-type">异常类型</th>
                   <th class="col-time">开始时间</th>
@@ -296,7 +296,7 @@
       function runExport(records) {
         exportCSV({
           filename: '车辆异常记录_' + new Date().toISOString().slice(0, 10) + '.csv',
-          headers: ['车架号', '车牌号', '网联编号', '所属项目', '异常类型', '开始时间', '结束时间', '持续时长（min）', '异常上报时间'],
+          headers: ['车架号', '车牌号', '车辆编号', '所属项目', '异常类型', '开始时间', '结束时间', '持续时长（min）', '异常上报时间'],
           rows: records.map(function (record) {
             return [record.vin, record.plate, record.network, record.project, record.type, record.start, record.end, record.duration.toFixed(1), record.report];
           })

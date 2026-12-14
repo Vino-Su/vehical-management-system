@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>角色管理 - 车辆管理系统</title>
+<link rel="stylesheet" href="../components/common.css">
+<link rel="stylesheet" href="../components/master-list.css">
+<link rel="stylesheet" href="../components/modal-form.css">
+<link rel="stylesheet" href="../components/permission-tree.css">
+<link rel="stylesheet" href="permission.css">
+<link rel="icon" href="data:,">
+<!-- 页面用途：左侧角色列表，右侧按角色配置关联用户与功能权限；编辑、启停、删除为跨页签常驻操作。 -->
+</head>
+<body data-page="role-list">
+<div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="main-area"><div id="header"></div><main class="content"><section class="page-container">
+  <div class="role-workbench">
+    <aside class="master-panel role-master" aria-label="角色列表">
+      <div class="master-heading"><h2 class="panel-title">角色列表</h2><span class="panel-total" id="roleTotal">共 0 个角色</span></div>
+      <div class="role-list-toolbar"><button class="btn btn-primary role-add-btn" type="button" onclick="openRoleModal()">＋ 新增角色</button></div>
+      <div class="role-list" id="roleList"></div>
+    </aside>
+
+    <section class="role-detail" aria-label="角色配置">
+      <div class="role-detail-empty" id="roleEmpty">
+        <div class="placeholder-state"><div class="placeholder-icon">⌕</div><div class="placeholder-text">请选择左侧角色</div><div class="placeholder-hint">选择角色后可配置关联用户与功能权限</div></div>
+      </div>
+      <div class="role-detail-body" id="roleDetailBody" hidden>
+        <header class="role-detail-head">
+          <div class="role-detail-info">
+            <div class="role-detail-title"><h3 class="role-detail-name" id="detailRoleName"></h3><span class="role-detail-tags" id="detailRoleTags"></span></div>
+            <p class="role-detail-stats" id="detailRoleStats"></p>
+          </div>
+          <div class="role-detail-actions">
+            <button class="btn" type="button" onclick="openRoleModal(selectedRoleId)">编辑</button>
+            <button class="btn role-btn-warning" type="button" id="toggleRoleBtn" onclick="toggleCurrentRoleStatus()">停用</button>
+            <button class="btn role-btn-danger" type="button" id="deleteRoleBtn" onclick="deleteCurrentRole()">删除</button>
+          </div>
+        </header>
+        <div class="role-tabs" role="tablist">
+          <button class="role-tab active" type="button" role="tab" aria-selected="true" data-tab="users" onclick="switchTab('users')">用户配置</button>
+          <button class="role-tab" type="button" role="tab" aria-selected="false" data-tab="permissions" onclick="switchTab('permissions')">权限配置</button>
+        </div>
+        <div class="role-tab-panel" id="panelUsers" role="tabpanel">
+          <div id="userStatusNote"></div>
+          <div class="role-assoc-grid">
+            <section class="role-assoc-section" aria-label="已关联人员">
+              <header class="role-assoc-head">
+                <div class="role-assoc-title"><h4>已关联人员</h4><span class="role-assoc-count" id="userAssocCount">0</span></div>
+                <button class="btn btn-sm" type="button" id="addUserBtn" onclick="openUserPicker()">＋ 添加用户</button>
+              </header>
+              <div class="role-assoc-body" id="userAssocList"></div>
+            </section>
+            <section class="role-assoc-section" aria-label="已关联部门">
+              <header class="role-assoc-head">
+                <div class="role-assoc-title"><h4>已关联部门</h4><span class="role-assoc-count" id="deptAssocCount">0</span></div>
+                <button class="btn btn-sm" type="button" id="addDeptBtn" onclick="openDeptPicker()">＋ 添加部门</button>
+              </header>
+              <p class="role-assoc-hint">部门内在职用户自动获得该角色</p>
+              <div class="role-assoc-body" id="deptAssocList"></div>
+            </section>
+          </div>
+          <div class="role-panel-footer"><span class="perm-modal-footer-info" id="userAssocSummary">人员 0 人 · 部门 0 个</span><button class="btn btn-primary" type="button" onclick="saveRoleUsers()">保存用户配置</button></div>
+        </div>
+        <div class="role-tab-panel" id="panelPermissions" role="tabpanel" hidden>
+          <div id="permissionStatusNote"></div>
+          <div class="role-perm-grid">
+            <div class="role-perm-tree" id="permissionTreeHost"></div>
+            <aside class="role-perm-selected" aria-label="已选权限">
+              <header class="role-perm-selected-head">
+                <div class="role-perm-selected-title"><h4>已选权限</h4><span class="role-perm-selected-count" id="selectedPermCount">0</span></div>
+                <p class="role-perm-selected-total" id="selectedPermTotal">共 0 项操作权限</p>
+              </header>
+              <div class="role-perm-selected-body" id="selectedPermList"></div>
+            </aside>
+          </div>
+          <div class="role-panel-footer"><span class="perm-modal-footer-info" id="permissionSaveHint">保存后立即生效</span><button class="btn btn-primary" type="button" id="permissionSaveBtn" onclick="saveRolePermissions()">保存权限配置</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</section></main></div></div>
+
+<!-- 新增 / 编辑角色 -->
+<div class="modal-overlay" id="roleModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle"><div class="modal-header"><h3 id="roleModalTitle">新增角色</h3><button class="modal-close" type="button" onclick="Common.closeModal('roleModal')" aria-label="关闭">×</button></div><div class="modal-body"><form id="roleForm" onsubmit="return submitRole(event)"><div class="field-grid">
+  <div class="field"><label><span class="required">*</span>角色名称</label><input id="roleName" maxlength="30" placeholder="请输入角色名称，2～30个字符"></div>
+  <div class="field"><label>状态</label><select id="roleStatus"><option value="enabled">启用</option><option value="disabled">停用</option></select></div>
+  <div class="field full"><label>角色描述</label><textarea id="roleDesc" maxlength="200" placeholder="请输入角色用途说明（选填，最多200个字符）"></textarea></div>
+</div></form></div><div class="modal-footer"><button class="btn" type="button" onclick="Common.closeModal('roleModal')">取消</button><button class="btn btn-primary" type="submit" form="roleForm">保存</button></div></div></div>
+
+<!-- 添加关联人员 -->
+<div class="modal-overlay" id="userPickerModal"><div class="modal-box perm-modal-lg" role="dialog" aria-modal="true" aria-labelledby="userPickerTitle"><div class="modal-header"><h3 id="userPickerTitle">添加用户</h3><button class="modal-close" type="button" onclick="Common.closeModal('userPickerModal')" aria-label="关闭">×</button></div><div class="modal-body">
+  <div class="role-picker-search"><input id="pickerUserKeyword" type="text" placeholder="输入姓名 / 账号 / 部门搜索" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPickerUsers();}"><button class="btn btn-primary" type="button" onclick="searchPickerUsers()">搜索</button></div>
+  <p class="role-picker-tip" id="pickerUserTip">输入关键字后显示匹配的在职人员，不展示全量用户列表。</p>
+  <div class="perm-selected-box"><span class="perm-selected-label">待添加</span><div class="perm-selected-list" id="pickerUserSelected"></div></div>
+  <div class="role-picker-result" id="pickerUserResult"></div>
+  <div class="role-picker-count" id="pickerUserCount"></div>
+</div><div class="modal-footer"><span class="perm-modal-footer-info" id="pickerUserSelectedCount">已选 0 人</span><div style="display:flex;gap:12px"><button class="btn" type="button" onclick="Common.closeModal('userPickerModal')">取消</button><button class="btn btn-primary" type="button" onclick="confirmPickerUsers()">确定添加</button></div></div></div></div>
+
+<!-- 添加关联部门 -->
+<div class="modal-overlay" id="deptPickerModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="deptPickerTitle"><div class="modal-header"><h3 id="deptPickerTitle">添加部门</h3><button class="modal-close" type="button" onclick="Common.closeModal('deptPickerModal')" aria-label="关闭">×</button></div><div class="modal-body">
+  <div class="role-picker-search"><input id="pickerDeptKeyword" type="text" placeholder="输入部门名称搜索" onkeydown="if(event.key==='Enter'){event.preventDefault();renderPickerDepartments();}"><button class="btn" type="button" onclick="renderPickerDepartments()">搜索</button></div>
+  <p class="role-picker-tip">部门内在职用户将自动获得该角色；已关联部门不在候选中展示。</p>
+  <div class="role-picker-result" id="pickerDeptResult"></div>
+  <div class="role-picker-count" id="pickerDeptCount"></div>
+</div><div class="modal-footer"><span class="perm-modal-footer-info" id="pickerDeptSelectedCount">已选 0 个部门</span><div style="display:flex;gap:12px"><button class="btn" type="button" onclick="Common.closeModal('deptPickerModal')">取消</button><button class="btn btn-primary" type="button" onclick="confirmPickerDepartments()">确定添加</button></div></div></div></div>
+
+<script src="../components/common.js"></script>
+<script src="../components/pagination-component.js"></script>
+<script src="permission-data.js"></script>
+<script src="../components/permission-tree.js"></script>
+<script src="role-list.js"></script>
+</body>
+</html>

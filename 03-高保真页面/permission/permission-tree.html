@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>功能权限 - 车辆管理系统</title>
+<link rel="stylesheet" href="../components/common.css">
+<link rel="stylesheet" href="../components/modal-form.css">
+<link rel="stylesheet" href="../components/permission-tree.css">
+<link rel="stylesheet" href="permission.css">
+<link rel="icon" href="data:,">
+<!-- 页面用途：维护平台功能权限树。左侧展示目录/菜单/页面等资源，右侧维护选中资源的关键操作；支持资源新增、编辑、移动、排序、启停、删除、同步菜单及操作新增、编辑、启停、排序、删除。 -->
+</head>
+<body data-page="permission-tree">
+<div class="layout"><aside class="sidebar" id="sidebar"></aside><div class="main-area"><div id="header"></div><main class="content"><section class="page-container permission-page">
+  <div class="action-bar">
+    <button class="btn btn-primary" type="button" onclick="openRootNodeModal()">＋ 新增根节点</button>
+    <button class="btn" type="button" onclick="syncMenuNodes()">同步菜单</button>
+  </div>
+  <div class="permission-workspace">
+    <div class="permission-tree-panel" id="treeHost"></div>
+    <div class="permission-detail-panel" id="detailPanel"></div>
+  </div>
+</section></main></div></div>
+
+<!-- 新增 / 编辑权限节点 -->
+<div class="modal-overlay" id="nodeModal"><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="nodeModalTitle"><div class="modal-header"><h3 id="nodeModalTitle">新增权限节点</h3><button class="modal-close" type="button" onclick="Common.closeModal('nodeModal')" aria-label="关闭">×</button></div><div class="modal-body"><form id="nodeForm" onsubmit="return submitNode(event)"><div class="field-grid">
+  <div class="field"><label id="nodeParentLabel"><span class="required">*</span>上级节点</label><select id="nodeParent"></select></div>
+  <div class="field"><label><span class="required">*</span>节点名称</label><input id="nodeName" maxlength="50" placeholder="请输入节点名称，1～50个字符"></div>
+  <div class="field"><label><span class="required">*</span>唯一标识码</label><input id="nodeCode" maxlength="100" placeholder="如 page:report:list，创建后不可修改"></div>
+  <div class="field"><label>状态</label><select id="nodeStatus"><option value="enabled">启用</option><option value="disabled">停用</option></select></div>
+  <div class="field full"><label>说明</label><textarea id="nodeRemark" maxlength="200" placeholder="补充节点用途说明（选填，最多200个字符）"></textarea></div>
+</div></form></div><div class="modal-footer"><button class="btn" type="button" onclick="Common.closeModal('nodeModal')">取消</button><button class="btn btn-primary" type="submit" form="nodeForm">保存</button></div></div></div>
+
+<script src="../components/common.js"></script>
+<script src="permission-data.js"></script>
+<script src="../components/permission-tree.js"></script>
+<script src="permission-tree-page.js"></script>
+</body>
+</html>

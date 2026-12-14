@@ -23,13 +23,9 @@
 .pc-summary-ratio{font-family:var(--font-number);font-size:13px;line-height:20px;font-weight:500;color:var(--success);white-space:nowrap}
 .pc-summary-sub{width:100%;color:var(--text-secondary);font-size:12px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* 视图页签栏 + 右侧来源同步弱提示 */
+/* 视图页签栏 */
 .pc-tabs-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--border-color);margin-bottom:16px}
 .pc-tabs-bar .pc-tabs{border-bottom:0;margin-bottom:0}
-.pc-sync-meta{display:inline-flex;align-items:center;gap:6px;padding-bottom:8px;color:var(--text-secondary);font-size:12px;line-height:20px;white-space:nowrap}
-.pc-sync-dot{width:7px;height:7px;border-radius:50%;background:var(--success);flex:0 0 auto}
-.pc-sync-dot.is-warning{background:var(--warning)}
-.pc-sync-dot.is-error{background:var(--error)}
 
 /* 配置明细：状态快捷分段筛选条 */
 .pc-state-segments{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
@@ -53,18 +49,15 @@
 .pc-view-project .pc-config-only{display:none}
 .pc-view-config .pc-project-only{display:none}
 
-/* 表格工具条（计数 + 活跃下钻胶囊 + 排序） */
+/* 表格工具条（仅下钻时展示活跃筛选胶囊；项目总览不展示工具条） */
+.pc-view-project .pc-table-head{display:none}
 .pc-table-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:28px;margin-bottom:10px}
+.pc-table-head[hidden]{display:none}
 .pc-table-head-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pc-table-count{color:var(--text-secondary);font-size:12px;line-height:20px}
 .pc-active-filter{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 10px;border:1px solid #91caff;border-radius:12px;background:var(--primary-bg);color:var(--primary);font-size:12px;line-height:22px}
 .pc-active-filter[hidden]{display:none}
 .pc-active-filter-clear{border:0;background:transparent;color:var(--primary);font-size:12px;line-height:18px;cursor:pointer;padding:0 2px;font-weight:500}
 .pc-active-filter-clear:hover{text-decoration:underline}
-.pc-table-head-right{display:flex;align-items:center;gap:8px}
-.pc-sort-label{color:var(--text-secondary);font-size:12px;white-space:nowrap}
-.pc-sort-select{height:28px;padding:0 10px;border:1px solid var(--border-input);border-radius:var(--radius);background:var(--bg-container);color:var(--text-primary);font-size:12px;font-family:inherit;cursor:pointer}
-.pc-sort-select:focus{outline:2px solid var(--primary-bg);border-color:var(--primary)}
 
 /* 表格样式与列对齐（表头与内容对齐方式保持严格一致） */
 .pc-table table{table-layout:fixed;min-width:var(--fixed-table-min-width,1020px)}
@@ -79,7 +72,21 @@
 .pc-table .is-pending-sub{color:var(--primary)}
 .pc-table .pc-sync-cell{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:20px}
 .pc-table .pc-sync-cell .pc-cell-sub{margin-top:0}
-.pc-table .pc-link{font-size:13px}
+.pc-table .pc-link{display:inline-flex;align-items:center;height:auto;padding:0;border:0;background:transparent;font-family:inherit;font-size:13px;line-height:20px}
+
+/* 项目总览：排序入口融入项目、最近更新时间列头 */
+.pc-table th .pc-th-sort{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.pc-table th .pc-th-sort:hover{color:var(--primary)}
+.pc-table th .pc-th-sort:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:2px}
+.pc-sort-indicator{display:inline-flex;flex-direction:column;justify-content:center;gap:2px;width:8px;height:14px}
+.pc-sort-indicator i{display:block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent}
+.pc-sort-indicator i:first-child{border-bottom:5px solid #bfbfbf}
+.pc-sort-indicator i:last-child{border-top:5px solid #bfbfbf}
+.pc-table th .pc-th-sort:hover .pc-sort-indicator i:first-child{border-bottom-color:#8c8c8c}
+.pc-table th .pc-th-sort:hover .pc-sort-indicator i:last-child{border-top-color:#8c8c8c}
+.pc-table th .pc-th-sort.is-asc,.pc-table th .pc-th-sort.is-desc{color:var(--primary)}
+.pc-table th .pc-th-sort.is-asc .pc-sort-indicator i:first-child{border-bottom-color:var(--primary)}
+.pc-table th .pc-th-sort.is-desc .pc-sort-indicator i:last-child{border-top-color:var(--primary)}
 .pc-table .pc-muted-dash{color:var(--text-disabled)}
 
 /* 项目总览：数量列与时间列排版 */

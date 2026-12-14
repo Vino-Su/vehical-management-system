@@ -728,36 +728,37 @@
 .pm-view-tab.active { background: #fff; color: var(--primary); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 
 /* === 维保信息 - 统计概览 === */
-.pm-overview { display: flex; align-items: stretch; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-.pm-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(92px, 1fr)); gap: 12px; flex: 1 1 640px; }
+.pm-overview { margin-bottom: 16px; }
+.pm-type-tabs {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);
+}
+.pm-type-tab {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border: 1px solid transparent; border-radius: var(--radius); background: transparent;
+  color: var(--text-secondary); font-family: inherit; font-size: 14px; cursor: pointer; transition: all .2s;
+}
+.pm-type-tab:hover { color: var(--primary); background: #f5f9ff; }
+.pm-type-tab.active { color: var(--primary); background: #f0f7ff; border-color: var(--primary); font-weight: 600; }
+.pm-type-count {
+  min-width: 20px; padding: 0 6px; border-radius: 9px; background: #eceef1; color: var(--text-secondary);
+  font-family: var(--font-number); font-size: 12px; line-height: 18px; text-align: center;
+}
+.pm-type-tab.active .pm-type-count { background: var(--primary); color: #fff; }
+.pm-kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .pm-kpi {
-  padding: 12px 14px; text-align: left; background: #fafafa; border: 1px solid var(--border-color);
+  padding: 10px 12px; text-align: left; background: #fafafa; border: 1px solid var(--border-color);
   border-radius: var(--radius); font-family: inherit; cursor: pointer; transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .pm-kpi:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(22,119,255,.12); }
 .pm-kpi.active { border-color: var(--primary); background: #f0f7ff; }
-.pm-kpi-static { cursor: default; }
-.pm-kpi-static:hover { border-color: var(--border-color); box-shadow: none; }
-.pm-kpi-label { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
-.pm-kpi-value { margin-top: 4px; font-family: var(--font-number); font-size: 24px; line-height: 32px; font-weight: 600; color: var(--text-primary); }
+.pm-kpi-label { font-size: 13px; line-height: 18px; color: var(--text-secondary); white-space: nowrap; }
+.pm-kpi-value { margin-top: 2px; font-family: var(--font-number); font-size: 20px; line-height: 28px; font-weight: 600; color: var(--text-primary); }
 .pm-kpi-value.is-primary { color: var(--primary); }
 .pm-kpi-value.is-danger { color: #ff4d4f; }
-.pm-kpi-foot { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--text-disabled); }
-.pm-type-panel { flex: 0 1 360px; min-width: 290px; padding: 12px 14px; background: #fafafa; border: 1px solid var(--border-color); border-radius: var(--radius); }
-.pm-type-title { margin-bottom: 8px; font-size: 13px; color: var(--text-secondary); }
-.pm-type-list { display: flex; flex-direction: column; gap: 4px; }
-.pm-type-row {
-  display: flex; align-items: center; gap: 8px; padding: 3px 0; border: none; background: transparent;
-  font-family: inherit; font-size: 13px; text-align: left; cursor: pointer;
-}
-.pm-type-row:hover .pm-type-name { color: var(--primary); }
-.pm-type-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; }
-.pm-type-name { flex: 0 0 48px; color: var(--text-primary); }
-.pm-type-bar { flex: 1; height: 6px; min-width: 56px; background: #eceef1; border-radius: 3px; overflow: hidden; }
-.pm-type-bar > span { display: block; height: 100%; border-radius: 3px; }
-.pm-type-num { flex: 0 0 86px; text-align: right; color: var(--text-secondary); font-family: var(--font-number); }
-.pm-type-overdue { color: #ff4d4f; }
-@media (max-width: 1200px) { .pm-kpi-grid { grid-template-columns: repeat(3, minmax(92px, 1fr)); } }
+.pm-kpi-foot { margin-top: 0; font-size: 11px; line-height: 16px; color: var(--text-disabled); }
+@media (max-width: 1200px) { .pm-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .pm-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* === 维保信息 - 日历视图 === */
 .pm-calendar-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -770,8 +771,8 @@
   min-width: 760px; background: var(--border-color); border: 1px solid var(--border-color);
   border-radius: var(--radius); overflow: hidden;
 }
-.pm-calendar-week { padding: 10px 8px; background: #fafafa; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.pm-cal-day { position: relative; min-height: 104px; padding: 6px 8px; background: #fff; cursor: pointer; transition: background .15s; }
+.pm-calendar-week { padding: 8px; background: #fafafa; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.pm-cal-day { position: relative; min-height: 88px; padding: 6px 8px; background: #fff; cursor: pointer; transition: background .15s; }
 .pm-cal-day:hover { background: #f7fbff; }
 .pm-cal-day.is-other { background: #fcfcfc; cursor: default; }
 .pm-cal-day.is-other:hover { background: #fcfcfc; }
@@ -809,6 +810,17 @@
 /* === 维保信息 - 表格视图 === */
 .pm-table-filter { margin-bottom: 16px; padding-bottom: 16px; }
 .transfer-search.pm-table-filter .form-row > .control { flex: 0 0 170px; width: 170px; }
+.pm-filter-summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin: 0 0 12px; padding: 8px 12px; border: 1px solid #d6e8ff; border-radius: var(--radius);
+  background: #f5f9ff; color: var(--text-secondary); font-size: 13px;
+}
+.pm-filter-summary strong { color: var(--primary); font-weight: 600; }
+.pm-filter-clear {
+  padding: 0; border: none; background: none; color: var(--primary);
+  font-family: inherit; font-size: 13px; cursor: pointer;
+}
+.pm-filter-clear:hover { text-decoration: underline; }
 .pm-detail-link { color: var(--primary); text-decoration: none; }
 .pm-detail-link:hover { text-decoration: underline; }
 .pm-empty { padding: 48px 0; text-align: center; font-size: 14px; color: var(--text-secondary); }
@@ -1534,17 +1546,12 @@
             <div id="pmTableView" style="display:none">
               <div class="transfer-search pm-table-filter">
                 <div class="form-row"><label for="pmTaskId">任务编号</label><div class="control"><input type="text" id="pmTaskId" placeholder="请输入任务编号"></div></div>
-                <div class="form-row"><label for="pmTaskType">任务类型</label><div class="control">
-                  <select id="pmTaskType"><option value="">全部类型</option><option value="day">日例保</option><option value="short">短维保</option><option value="medium">中维保</option><option value="long">长维保</option></select>
-                </div></div>
-                <div class="form-row"><label for="pmTaskStatus">任务状态</label><div class="control">
-                  <select id="pmTaskStatus"><option value="">全部状态</option><option value="pending">待开始</option><option value="running">进行中</option><option value="completed">已完成（含逾期完成）</option><option value="overdue">逾期</option><option value="invalid">已失效</option><option value="cancelled">已取消</option></select>
-                </div></div>
                 <div class="filter-actions">
                   <button type="button" class="btn" onclick="resetPmTableQuery()">重置</button>
                   <button type="button" class="btn btn-primary" onclick="searchPmTable()">查询</button>
                 </div>
               </div>
+              <div class="pm-filter-summary" id="pmFilterSummary" style="display:none"></div>
               <div class="table-wrapper">
                 <table class="pm-table">
                   <thead>
@@ -5357,6 +5364,15 @@ document.addEventListener('keydown', function(e) {
       '已取消':   { key: 'cancelled', cls: 'pm-status-cancelled',    order: 7 }
     };
     const PM_INVALID_STATUS = ['已失效', '已取消'];
+    const PM_TYPE_TABS = [{ key: '', name: '全部' }].concat(PM_TYPE_ORDER.map(function (key) {
+      return { key: key, name: PM_TYPE_META[key].name };
+    }));
+    const PM_STATUS_CARDS = [
+      { key: 'completed', label: '已完成', foot: '含逾期完成' },
+      { key: 'running', label: '进行中', foot: '已开始未完成' },
+      { key: 'pending', label: '待开始', foot: '已生成未开始' },
+      { key: 'overdue', label: '逾期', foot: '不含逾期完成' }
+    ];
 
     const pmState = {
       initialized: false,
@@ -5475,25 +5491,41 @@ document.addEventListener('keydown', function(e) {
 
     function pmComputeStats(list) {
       const count = function (status) { return list.filter(function (task) { return task.status === status; }).length; };
-      const invalid = count('已失效');
-      const cancelled = count('已取消');
-      const completed = count('已完成') + count('逾期完成');
-      const valid = list.length - invalid - cancelled;
       return {
         total: list.length,
-        completed: completed,
+        completed: count('已完成') + count('逾期完成'),
         running: count('进行中'),
         pending: count('待开始'),
-        overdue: count('逾期'),
-        invalid: invalid,
-        cancelled: cancelled,
-        valid: valid,
-        rate: valid ? Math.round((completed / valid) * 1000) / 10 : null
+        overdue: count('逾期')
       };
     }
 
     function pmRangeText() {
       return pmState.rangeStart + ' 至 ' + pmState.rangeEnd;
+    }
+
+    // 当前统计区筛选（类型 ∩ 状态）的展示文案，日历空态与当日明细共用。
+    function pmActiveFilterText() {
+      const parts = [];
+      if (pmState.filters.type) parts.push(PM_TYPE_META[pmState.filters.type].name);
+      if (pmState.filters.status) {
+        const card = PM_STATUS_CARDS.filter(function (item) { return item.key === pmState.filters.status; })[0];
+        if (card) parts.push(card.label);
+      }
+      return parts.join(' · ');
+    }
+
+    // 日历与表格共用的类型/状态匹配；任务编号查询仅作用于表格。
+    function pmTaskMatchesFilter(task, includeId) {
+      const filters = pmState.filters;
+      if (includeId && filters.id && String(task.id).toLowerCase().indexOf(filters.id.toLowerCase()) === -1) return false;
+      if (filters.type && task.typeKey !== filters.type) return false;
+      if (filters.status) {
+        if (filters.status === 'completed') {
+          if (task.status !== '已完成' && task.status !== '逾期完成') return false;
+        } else if (pmStatusMeta(task.status).key !== filters.status) return false;
+      }
+      return true;
     }
 
     function renderPmOverview() {
@@ -5505,52 +5537,40 @@ document.addEventListener('keydown', function(e) {
         host.innerHTML = '<div class="pm-empty">周期运维任务加载失败，请刷新重试<br><button type="button" class="btn" onclick="reloadPmData()">重新加载</button></div>';
         return;
       }
-      const list = pmTasksInRange();
+      const rangeTasks = pmTasksInRange();
+      const activeType = pmState.filters.type || '';
+      const list = activeType
+        ? rangeTasks.filter(function (task) { return task.typeKey === activeType; })
+        : rangeTasks;
       const stats = pmComputeStats(list);
       const activeStatus = pmState.filters.status;
-      const activeCls = function (status) {
-        return (status && activeStatus === status && !pmState.filters.type && !pmState.filters.id) ? ' active' : '';
-      };
-      const rateText = stats.rate === null ? '—' : stats.rate + '%';
 
-      let html = '<div class="pm-kpi-grid">';
-      html += '<button type="button" class="pm-kpi' + activeCls('') + '" onclick="pmFilterByStatus(\'\')">'
-        + '<div class="pm-kpi-label">任务总数</div><div class="pm-kpi-value">' + stats.total + '</div>'
-        + '<div class="pm-kpi-foot">全部任务</div></button>';
-      html += '<button type="button" class="pm-kpi' + activeCls('completed') + '" onclick="pmFilterByStatus(\'completed\')">'
-        + '<div class="pm-kpi-label">已完成</div><div class="pm-kpi-value is-primary">' + stats.completed + '</div>'
-        + '<div class="pm-kpi-foot">含逾期完成</div></button>';
-      html += '<div class="pm-kpi pm-kpi-static">'
-        + '<div class="pm-kpi-label">完成率</div><div class="pm-kpi-value">' + rateText + '</div>'
-        + '<div class="pm-kpi-foot">完成 ÷ 有效</div></div>';
-      html += '<button type="button" class="pm-kpi' + activeCls('running') + '" onclick="pmFilterByStatus(\'running\')">'
-        + '<div class="pm-kpi-label">进行中</div><div class="pm-kpi-value">' + stats.running + '</div>'
-        + '<div class="pm-kpi-foot">已开始未完成</div></button>';
-      html += '<button type="button" class="pm-kpi' + activeCls('pending') + '" onclick="pmFilterByStatus(\'pending\')">'
-        + '<div class="pm-kpi-label">待开始</div><div class="pm-kpi-value">' + stats.pending + '</div>'
-        + '<div class="pm-kpi-foot">已生成未开始</div></button>';
-      html += '<button type="button" class="pm-kpi' + activeCls('overdue') + '" onclick="pmFilterByStatus(\'overdue\')">'
-        + '<div class="pm-kpi-label">逾期</div><div class="pm-kpi-value is-danger">' + stats.overdue + '</div>'
-        + '<div class="pm-kpi-foot">不含逾期完成</div></button>';
+      let html = '<div class="pm-type-tabs" role="tablist" aria-label="任务类型统计">';
+      PM_TYPE_TABS.forEach(function (tab) {
+        const count = tab.key
+          ? rangeTasks.filter(function (task) { return task.typeKey === tab.key; }).length
+          : rangeTasks.length;
+        const active = activeType === tab.key;
+        html += '<button type="button" class="pm-type-tab' + (active ? ' active' : '') + '" role="tab" aria-selected="' + active + '"'
+          + ' onclick="pmSelectTypeTab(\'' + tab.key + '\')">' + tab.name
+          + '<span class="pm-type-count">' + count + '</span></button>';
+      });
       html += '</div>';
 
-      html += '<div class="pm-type-panel"><div class="pm-type-title">任务类型分布</div><div class="pm-type-list">';
-      PM_TYPE_ORDER.forEach(function (typeKey) {
-        const meta = PM_TYPE_META[typeKey];
-        const items = list.filter(function (task) { return task.typeKey === typeKey; });
-        const validItems = items.filter(function (task) { return PM_INVALID_STATUS.indexOf(task.status) === -1; });
-        const completedItems = items.filter(function (task) { return task.status === '已完成' || task.status === '逾期完成'; });
-        const overdueItems = items.filter(function (task) { return task.status === '逾期'; });
-        const percent = validItems.length ? Math.round((completedItems.length / validItems.length) * 100) : 0;
-        html += '<button type="button" class="pm-type-row" onclick="pmFilterByType(\'' + typeKey + '\')">'
-          + '<span class="pm-type-dot" style="background:' + meta.color + '"></span>'
-          + '<span class="pm-type-name">' + meta.name + '</span>'
-          + '<span class="pm-type-bar"><span style="width:' + percent + '%;background:' + meta.color + '"></span></span>'
-          + '<span class="pm-type-num">' + completedItems.length + '/' + validItems.length
-          + (overdueItems.length ? '<span class="pm-type-overdue"> · 逾期 ' + overdueItems.length + '</span>' : '')
-          + '</span></button>';
+      html += '<div class="pm-kpi-grid">';
+      const totalActive = !activeStatus;
+      html += '<button type="button" class="pm-kpi' + (totalActive ? ' active' : '') + '" aria-pressed="' + totalActive + '" onclick="pmFilterByStatus(\'\')">'
+        + '<div class="pm-kpi-label">任务总数</div><div class="pm-kpi-value">' + stats.total + '</div>'
+        + '<div class="pm-kpi-foot">' + (activeType ? PM_TYPE_META[activeType].name + '全部任务' : '全部任务') + '</div></button>';
+      PM_STATUS_CARDS.forEach(function (card) {
+        const active = activeStatus === card.key;
+        const valueCls = card.key === 'completed' ? ' is-primary' : (card.key === 'overdue' ? ' is-danger' : '');
+        html += '<button type="button" class="pm-kpi' + (active ? ' active' : '') + '" aria-pressed="' + active + '" onclick="pmFilterByStatus(\'' + card.key + '\')">'
+          + '<div class="pm-kpi-label">' + card.label + '</div>'
+          + '<div class="pm-kpi-value' + valueCls + '">' + stats[card.key] + '</div>'
+          + '<div class="pm-kpi-foot">' + card.foot + '</div></button>';
       });
-      html += '</div></div>';
+      html += '</div>';
       host.innerHTML = html;
     }
 
@@ -5572,8 +5592,13 @@ document.addEventListener('keydown', function(e) {
       if (!pmState.initialized) pmInitState();
       else pmLoadTasks();
       renderPmOverview();
-      renderPmCalendar();
+      renderPmActiveView();
+    }
+
+    // 统计区筛选变化后只刷新当前视图，保持卡片与日历/表格口径一致。
+    function renderPmActiveView() {
       if (pmState.view === 'table') renderPmTable();
+      else renderPmCalendar();
     }
 
     function reloadPmData() {
@@ -5636,44 +5661,61 @@ document.addEventListener('keydown', function(e) {
       const tableView = document.getElementById('pmTableView');
       if (calendarView) calendarView.style.display = view === 'calendar' ? '' : 'none';
       if (tableView) tableView.style.display = view === 'table' ? '' : 'none';
-      if (view === 'table') renderPmTable();
+      renderPmActiveView();
+    }
+
+    function updatePmFilterSummary() {
+      const host = document.getElementById('pmFilterSummary');
+      if (!host) return;
+      const filters = pmState.filters;
+      const parts = [];
+      if (filters.id) parts.push('任务编号：' + filters.id);
+      if (filters.type) parts.push(PM_TYPE_META[filters.type].name);
+      if (filters.status) {
+        const card = PM_STATUS_CARDS.filter(function (item) { return item.key === filters.status; })[0];
+        parts.push(card ? card.label : filters.status);
+      }
+      if (!parts.length) {
+        host.style.display = 'none';
+        host.innerHTML = '';
+        return;
+      }
+      host.style.display = '';
+      host.innerHTML = '<span>当前筛选：<strong>' + escapeHtml(parts.join(' · ')) + '</strong>（' + pmGetTableRows().length + ' 项）</span>'
+        + '<button type="button" class="pm-filter-clear" onclick="clearPmFilters()">清除筛选</button>';
+    }
+
+    function pmSelectTypeTab(typeKey) {
+      pmState.filters.type = typeKey || '';
+      pmState.filters.status = '';
+      pmState.page = 1;
+      renderPmOverview();
+      renderPmActiveView();
     }
 
     function pmFilterByStatus(status) {
-      pmState.filters.id = '';
-      pmState.filters.type = '';
-      pmState.filters.status = status;
+      const next = pmState.filters.status === status ? '' : status;
+      pmState.filters.status = next;
       pmState.page = 1;
-      const idInput = document.getElementById('pmTaskId');
-      const typeSelect = document.getElementById('pmTaskType');
-      const statusSelect = document.getElementById('pmTaskStatus');
-      if (idInput) idInput.value = '';
-      if (typeSelect) typeSelect.value = '';
-      if (statusSelect) statusSelect.value = status;
-      switchPmView('table');
       renderPmOverview();
+      renderPmActiveView();
     }
 
-    function pmFilterByType(typeKey) {
-      pmState.filters.id = '';
-      pmState.filters.type = typeKey;
-      pmState.filters.status = '';
+    function clearPmFilters() {
+      pmState.filters = { id: '', type: '', status: '' };
       pmState.page = 1;
       const idInput = document.getElementById('pmTaskId');
-      const typeSelect = document.getElementById('pmTaskType');
-      const statusSelect = document.getElementById('pmTaskStatus');
       if (idInput) idInput.value = '';
-      if (typeSelect) typeSelect.value = typeKey;
-      if (statusSelect) statusSelect.value = '';
-      switchPmView('table');
       renderPmOverview();
+      renderPmActiveView();
     }
 
     // --- 日历视图 ---
     function pmCalendarTasks(month) {
       return pmState.tasks.filter(function (task) {
         if (pmTaskDate(task).slice(0, 7) !== month) return false;
-        return pmState.showInvalid || PM_INVALID_STATUS.indexOf(task.status) === -1;
+        if (!pmState.showInvalid && PM_INVALID_STATUS.indexOf(task.status) !== -1) return false;
+        return pmTaskMatchesFilter(task, false);
       });
     }
 
@@ -5739,7 +5781,10 @@ document.addEventListener('keydown', function(e) {
       const empty = document.getElementById('pmCalendarEmpty');
       if (empty) {
         empty.style.display = monthTasks.length ? 'none' : '';
-        empty.textContent = pmState.error ? '周期运维任务加载失败，请刷新重试' : '当前展示月份暂无周期运维任务';
+        const filterText = pmActiveFilterText();
+        if (pmState.error) empty.textContent = '周期运维任务加载失败，请刷新重试';
+        else if (filterText) empty.textContent = '当前筛选（' + filterText + '）下本月暂无周期运维任务';
+        else empty.textContent = '当前展示月份暂无周期运维任务';
       }
       renderPmLegend();
       const toggle = document.getElementById('pmShowInvalid');
@@ -5779,9 +5824,11 @@ document.addEventListener('keydown', function(e) {
     // --- 当日任务明细弹窗 ---
     function openPmDay(date) {
       if (!date) return;
+      const filterText = pmActiveFilterText();
       const tasks = pmState.tasks.filter(function (task) {
         if (pmTaskDate(task) !== date) return false;
-        return pmState.showInvalid || PM_INVALID_STATUS.indexOf(task.status) === -1;
+        if (!pmState.showInvalid && PM_INVALID_STATUS.indexOf(task.status) !== -1) return false;
+        return pmTaskMatchesFilter(task, false);
       }).sort(function (a, b) {
         return PM_TYPE_ORDER.indexOf(a.typeKey) - PM_TYPE_ORDER.indexOf(b.typeKey) || String(a.id).localeCompare(String(b.id));
       });
@@ -5792,8 +5839,9 @@ document.addEventListener('keydown', function(e) {
       if (summary) {
         summary.innerHTML = tasks.length
           ? '共 <strong>' + tasks.length + '</strong> 项任务，已完成 <strong>' + doneCount + '</strong> 项'
+            + (filterText ? '<span class="pm-day-tip">· 当前筛选：' + escapeHtml(filterText) + '</span>' : '')
             + (pmState.showInvalid ? '' : '<span class="pm-day-tip">· 已失效/已取消任务默认不展示</span>')
-          : '';
+          : (filterText ? '<span>当前筛选（' + escapeHtml(filterText) + '）下当日无周期运维任务</span>' : '');
       }
       const body = document.getElementById('pmDayBody');
       if (body) {
@@ -5806,25 +5854,17 @@ document.addEventListener('keydown', function(e) {
             + '<td class="col-center">' + escapeHtml(task.deadline || '—') + '</td>'
             + '<td class="col-center">' + escapeHtml(task.completed || '—') + '</td>'
             + '<td class="col-center">' + escapeHtml(task.completedBy || '—') + '</td>'
-            + '<td class="col-center"><a class="pm-detail-link" href="../maintenance/maintenance-task-detail.html?id=' + encodeURIComponent(task.id) + '" target="_blank" rel="noopener">查看详情</a></td>'
+            + '<td class="col-center"><a class="pm-detail-link" href="../maintenance/maintenance-task-detail.html?id=' + encodeURIComponent(task.id) + '" target="_blank" rel="noopener">详情</a></td>'
             + '</tr>';
-        }).join('') : '<tr><td class="table-empty" colspan="8">当日无周期运维任务</td></tr>';
+        }).join('') : '<tr><td class="table-empty" colspan="8">' + (filterText ? '当前筛选下当日无周期运维任务' : '当日无周期运维任务') + '</td></tr>';
       }
       Common.openModal('pmDayModal');
     }
 
     // --- 表格视图 ---
     function pmGetTableRows() {
-      const filters = pmState.filters;
       return pmTasksInRange().filter(function (task) {
-        if (filters.id && String(task.id).toLowerCase().indexOf(filters.id.toLowerCase()) === -1) return false;
-        if (filters.type && task.typeKey !== filters.type) return false;
-        if (filters.status) {
-          if (filters.status === 'completed') {
-            if (task.status !== '已完成' && task.status !== '逾期完成') return false;
-          } else if (pmStatusMeta(task.status).key !== filters.status) return false;
-        }
-        return true;
+        return pmTaskMatchesFilter(task, true);
       }).sort(function (a, b) {
         return String(b.generated || '').localeCompare(String(a.generated || '')) || String(b.id).localeCompare(String(a.id));
       });
@@ -5832,11 +5872,7 @@ document.addEventListener('keydown', function(e) {
 
     function searchPmTable() {
       const idInput = document.getElementById('pmTaskId');
-      const typeSelect = document.getElementById('pmTaskType');
-      const statusSelect = document.getElementById('pmTaskStatus');
       pmState.filters.id = idInput ? idInput.value.trim() : '';
-      pmState.filters.type = typeSelect ? typeSelect.value : '';
-      pmState.filters.status = statusSelect ? statusSelect.value : '';
       pmState.page = 1;
       renderPmTable();
       renderPmOverview();
@@ -5846,13 +5882,9 @@ document.addEventListener('keydown', function(e) {
       pmState.filters = { id: '', type: '', status: '' };
       pmState.page = 1;
       const idInput = document.getElementById('pmTaskId');
-      const typeSelect = document.getElementById('pmTaskType');
-      const statusSelect = document.getElementById('pmTaskStatus');
       if (idInput) idInput.value = '';
-      if (typeSelect) typeSelect.value = '';
-      if (statusSelect) statusSelect.value = '';
-      renderPmTable();
       renderPmOverview();
+      renderPmActiveView();
     }
 
     function renderPmTable() {
@@ -5864,6 +5896,8 @@ document.addEventListener('keydown', function(e) {
         if (totalEl) totalEl.textContent = '0';
         const pageInfo = document.getElementById('pmPageInfo');
         if (pageInfo) pageInfo.textContent = '第 1 / 1 页';
+        const filterSummary = document.getElementById('pmFilterSummary');
+        if (filterSummary) { filterSummary.style.display = 'none'; filterSummary.innerHTML = ''; }
         return;
       }
       const rows = pmGetTableRows();
@@ -5881,7 +5915,7 @@ document.addEventListener('keydown', function(e) {
           + '<td class="col-center">' + pmStatusTag(task.status) + '</td>'
           + '<td class="col-center">' + escapeHtml(task.completed || '—') + '</td>'
           + '<td class="col-center">' + escapeHtml(task.completedBy || '—') + '</td>'
-          + '<td class="col-center"><a class="pm-detail-link" href="../maintenance/maintenance-task-detail.html?id=' + encodeURIComponent(task.id) + '" target="_blank" rel="noopener">查看详情</a></td>'
+          + '<td class="col-center"><a class="pm-detail-link" href="../maintenance/maintenance-task-detail.html?id=' + encodeURIComponent(task.id) + '" target="_blank" rel="noopener">详情</a></td>'
           + '</tr>';
       }).join('') : '<tr><td class="table-empty" colspan="9">暂无周期运维任务</td></tr>';
       if (totalEl) totalEl.textContent = String(rows.length);
@@ -5903,6 +5937,7 @@ document.addEventListener('keydown', function(e) {
         pmPager.setTotal(rows.length);
         pmPager.setPage(pmState.page);
       }
+      updatePmFilterSummary();
     }
 </script>
 

@@ -34,6 +34,22 @@
   line-height: 32px;
   cursor: pointer;
 }
+
+/* 嵌入宿主表单(.form-row .control)时，宿主通用 input 规则优先级更高，
+   会给内部输入框再套一层边框/内边距，造成外层控件与输入框"双边框"重叠。
+   此处强制隔离，仅保留 .search-select-control 作为可视边框。 */
+.search-select .search-select-input {
+  height: 100% !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* 宿主表单的错误态：红框落在组合框外层控件上，避免被上面的隔离规则吞掉 */
+.form-row.has-error .search-select .search-select-control { border-color: var(--error); }
 .search-select.is-open .search-select-input { cursor: text; }
 .search-select-input::placeholder { color: var(--text-disabled); }
 
@@ -184,6 +200,15 @@
   line-height: 18px;
 }
 .ss-option mark { padding: 0; background: transparent; color: var(--primary); font-weight: 600; }
+
+/* ========== 新增项(allowCreate) ========== */
+.ss-option-create {
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 4px;
+}
+.ss-option-create .ss-option-primary { color: var(--primary); }
+.ss-option-create.is-disabled { border-bottom-color: transparent; }
+.ss-option-create.is-disabled .ss-option-primary { color: var(--text-disabled); }
 
 /* 已被占用的候选:可见、置灰、不可选(可解释优于直接隐藏) */
 .ss-option.is-disabled { cursor: not-allowed; background: transparent; }
