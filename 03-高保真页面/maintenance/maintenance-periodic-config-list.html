@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>周期运维任务配置 - 车辆管理系统</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../components/common.css">
+  <link rel="stylesheet" href="../components/fixed-table.css">
+  <link rel="stylesheet" href="maintenance.css">
+  <link rel="stylesheet" href="maintenance-periodic-config.css">
+</head>
+<!-- 页面用途：管理员跨项目只读查看各项目周期运维任务配置与状态（数据来源：站内系统周期运维配置），不提供编辑、启停、删除、导出和规则对比。 -->
+<body data-page="periodic-config-list">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-area">
+      <div id="header"></div>
+      <main class="content">
+        <section class="page-container periodic-config-page pc-view-project" id="pageContent">
+          <div class="pc-summary" id="summaryCards" aria-label="周期运维配置全量概览"></div>
+
+          <div class="pc-tabs-bar">
+            <div class="plan-tabs pc-tabs" id="viewTabs" role="tablist" aria-label="周期运维任务配置视图">
+              <button type="button" role="tab" data-view="project" aria-selected="true">项目总览</button>
+              <button type="button" role="tab" data-view="config" aria-selected="false">配置明细</button>
+            </div>
+            <div class="pc-sync-meta" id="syncSourceMeta"></div>
+          </div>
+
+          <div class="pc-state-segments pc-config-only" id="stateSegments" role="tablist" aria-label="按配置状态筛选"></div>
+
+          <form class="maintenance-search pc-filter" id="queryForm" aria-label="周期运维任务配置筛选">
+            <div class="query-field">
+              <label for="q-project">项目</label>
+              <select id="q-project"><option value="">全部项目</option></select>
+            </div>
+            <div class="query-field pc-project-only">
+              <label for="q-project-health">配置情况</label>
+              <select id="q-project-health">
+                <option value="">全部情况</option>
+                <option value="all-enabled">全部启用</option>
+                <option value="has-unenabled">含未启用（停用/失效）</option>
+                <option value="has-disabled">含停用</option>
+                <option value="has-invalid">含失效</option>
+                <option value="no-plan">无适用计划</option>
+              </select>
+            </div>
+            <div class="query-field pc-config-only">
+              <label for="q-plan">运维计划</label>
+              <select id="q-plan"><option value="">全部计划</option></select>
+            </div>
+            <div class="query-field pc-config-only">
+              <label for="q-model">适用车型</label>
+              <select id="q-model"><option value="">全部车型</option></select>
+            </div>
+            <div class="query-field">
+              <label for="q-sync">数据同步</label>
+              <select id="q-sync">
+                <option value="">全部同步状态</option>
+                <option value="normal">已同步</option>
+                <option value="delayed">同步延迟</option>
+                <option value="failed">拉取失败</option>
+                <option value="abnormal">同步异常（失败/延迟）</option>
+              </select>
+            </div>
+            <div class="query-field pc-config-only">
+              <label for="q-start">更新时间</label>
+              <div class="date-range">
+                <input id="q-start" type="date" aria-label="更新时间开始日期">
+                <span class="date-separator">至</span>
+                <input id="q-end" type="date" aria-label="更新时间结束日期">
+              </div>
+            </div>
+            <div class="query-field">
+              <label for="q-keyword">关键词</label>
+              <input id="q-keyword" placeholder="项目 / 计划 / 配置名称">
+            </div>
+            <div class="query-actions">
+              <button class="btn btn-primary" type="submit">查询</button>
+              <button class="btn" id="resetQuery" type="button">重置</button>
+            </div>
+          </form>
+
+          <div id="filterError" class="form-errors" role="alert"></div>
+
+          <div class="pc-table-head">
+            <div class="pc-table-head-left">
+              <span class="pc-table-count" id="tableCount"></span>
+              <span class="pc-active-filter" id="activeFilterChip" hidden></span>
+            </div>
+            <div class="pc-table-head-right pc-project-only" id="projectSortWrap">
+              <label for="q-project-sort" class="pc-sort-label">排序</label>
+              <select id="q-project-sort" class="pc-sort-select" aria-label="项目总览排序方式">
+                <option value="abnormal">异常优先</option>
+                <option value="updated">最近更新</option>
+                <option value="name">项目名称</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrapper fixed-table maintenance-table pc-table" id="tableWrap" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="1020px">
+            <table>
+              <colgroup id="tableCols"></colgroup>
+              <thead><tr id="tableHead"></tr></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="task-table-footer">
+            <span class="task-count" id="pageCount"></span>
+            <div class="maintenance-pagination" id="pager"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="pc-drawer-overlay" id="detailDrawer" aria-hidden="true">
+    <aside class="pc-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <header class="pc-drawer-header">
+        <div class="pc-drawer-heading">
+          <h2 class="pc-drawer-title" id="drawerTitle"></h2>
+          <p class="pc-drawer-sub" id="drawerSub"></p>
+        </div>
+        <button class="pc-drawer-close" type="button" id="drawerClose" aria-label="关闭配置详情">×</button>
+      </header>
+      <div class="pc-drawer-body" id="drawerBody"></div>
+      <footer class="pc-drawer-footer">
+        <div class="pc-drawer-nav" id="drawerNav" hidden>
+          <button class="btn btn-sm" type="button" id="drawerPrev">上一条</button>
+          <span class="pc-drawer-pos" id="drawerPos"></span>
+          <button class="btn btn-sm" type="button" id="drawerNext">下一条</button>
+        </div>
+        <button class="btn" type="button" id="drawerCloseFooter">关闭</button>
+      </footer>
+    </aside>
+  </div>
+
+  <script src="../components/common.js"></script>
+  <script src="../components/pagination-component.js"></script>
+  <script src="../components/fixed-table.js"></script>
+  <script src="maintenance-periodic-config-data.js"></script>
+  <script src="maintenance-periodic-config.js"></script>
+</body>
+</html>
