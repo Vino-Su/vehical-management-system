@@ -7,11 +7,13 @@
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/fixed-table.css">
+    <link rel="stylesheet" href="../components/search-select.css">
     <!--
       车辆资产管理 - 资产台账列表页
-      页面用途：车辆资产台账的分页列表，支持多条件筛选、车辆调度、批量打标签/移除标签、行内禁用/启用、删除与导出
-      核心功能：展开/收起筛选、标签树多选筛选、列表分页（10/20/50/100 条每页）、行内详情/禁用·启用/删除、
-                批量选择后的车辆调度弹窗、批量打标签弹窗、批量移除标签弹窗
+      页面用途：车辆资产台账的分页列表，支持多条件筛选、车辆调度、批量打标签/移除标签、行内管理状态禁用/启用、删除与导出
+      核心功能：展开/收起筛选、标签树多选筛选、业务信息多选筛选（多流程按“或”匹配，保留“无进行中业务”快捷项）、
+                表头字段说明、列表分页（10/20/50/100 条每页）、车辆资产状态/管理状态/业务信息展示、
+                行内详情/禁用·启用/删除、批量选择后的车辆调度弹窗、批量打标签弹窗、批量移除标签弹窗
       交互逻辑：列表默认按注册时间由近到远倒序；查询/重置回到第 1 页；删除走二次确认弹窗；
                 弹窗统一由 common.css 的 .modal-* 提供，支持点击遮罩与 ESC 关闭
       跨模块入口：车型管理页「版本删除 → 查看车辆」带参进入（?modelName=…&modelVersion=…），
@@ -55,6 +57,16 @@
         .toggle-expand:hover { color: var(--primary-hover); }
         .toggle-expand .arrow { transition: transform .3s; font-size: 12px; }
         .toggle-expand.expanded .arrow { transform: rotate(180deg); }
+
+        /* ========== 表头字段说明（复用 SIM 卡列表的 th-tip 样式） ========== */
+        .th-tip { display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px; margin-left:4px; flex:0 0 auto; border:1px solid var(--text-secondary); border-radius:50%; color:var(--text-secondary); cursor:help; font-size:10px; line-height:1; vertical-align:middle; outline:none; }
+        .th-tip:hover, .th-tip:focus-visible { border-color:var(--primary); color:var(--primary); }
+        .th-tip-bubble { position:fixed; z-index:2000; box-sizing:border-box; max-width:280px; padding:6px 10px; border-radius:var(--radius); background:#000000d9; color:#fff; font-size:12px; font-weight:400; line-height:18px; text-align:left; white-space:normal; opacity:0; visibility:hidden; transform:translateY(-4px); transition:opacity .15s ease, transform .15s ease, visibility .15s; pointer-events:none; }
+        .th-tip-bubble::after { position:absolute; bottom:100%; left:var(--arrow-x, 50%); margin-left:-5px; border:5px solid transparent; border-bottom-color:#000000d9; content:""; }
+        .th-tip-bubble.is-visible { opacity:1; visibility:visible; transform:translateY(0); }
+
+        /* ========== 业务信息多选筛选 ========== */
+        .business-info-filter { width: 260px; }
 
         /* ========== 复选框：严格对齐 Ant Design Checkbox ==========
            作用范围：本页全部复选框（标签筛选面板、批量打标签/移除标签弹窗、列表全选与行选）
@@ -273,25 +285,35 @@
                             <label>车辆资产状态</label>
                             <select id="s_asset_status">
                                 <option value="">请选择</option>
-                                <option>待分配</option><option>待部署</option><option>在役</option>
-                                <option>待报废</option><option>已报废</option><option>待处置</option>
-                                <option>已处置</option><option>调拨中</option><option>禁用</option>
+                                <option>待分配</option><option>部署中</option><option>在役</option>
+                                <option>已报废待处置</option><option>已处置</option>
                             </select>
                         </div>
                         <div class="search-item" data-idx="9">
+                            <label>管理状态</label>
+                            <select id="s_management_status">
+                                <option value="">请选择</option>
+                                <option>正常</option><option>禁用</option>
+                            </select>
+                        </div>
+                        <div class="search-item" data-idx="10">
+                            <label>业务信息</label>
+                            <div id="businessInfoFilter" class="business-info-filter"></div>
+                        </div>
+                        <div class="search-item" data-idx="11">
                             <label>归属项目</label>
                             <select id="s_project">
                                 <option value="">请选择</option>
                                 <option>嘉定研发</option><option>椒北街道</option><option>经开东区项目</option><option>镜湖区项目</option><option>鸠江江北项目</option><option>鸠江开发区项目</option><option>鸠江项目</option><option>陵水项目</option>
                             </select>
                         </div>
-                        <div class="search-item" data-idx="10">
+                        <div class="search-item" data-idx="12">
                             <label>注册时间</label>
                             <input type="date" id="s_reg_start">
                             <span class="date-sep">~</span>
                             <input type="date" id="s_reg_end">
                         </div>
-                        <div class="search-item" data-idx="11">
+                        <div class="search-item" data-idx="13">
                             <label>标签</label>
                             <div class="tag-filter">
                                 <div class="tag-filter-display" id="tagFilterDisplay" onclick="toggleTagFilterPanel()">请选择标签</div>
@@ -332,7 +354,7 @@
                 <!-- 数据列表（列宽依据 PRD 3.1.4）
                      对齐规则（规范二.3）：文本列左对齐、固定宽度编码列（车架号/车辆编号/车型编码/注册时间）居中、
                      操作列与复选框列居中；th 与 td 使用相同对齐类 -->
-                <div class="table-wrapper fixed-table" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="2270px">
+                <div class="table-wrapper fixed-table" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="2610px">
                     <table>
                         <!-- 表头由列配置动态渲染（renderAssetTableHead），支持列设置 -->
                         <thead><tr></tr></thead>
@@ -465,6 +487,7 @@
 <script src="../components/pagination-component.js"></script>
 <script src="../components/filter-component.js"></script>
 <script src="../components/fixed-table.js"></script>
+<script src="../components/search-select.js"></script>
 <script src="../components/vendor/qrcode.js"></script>
 <script src="../components/vendor/jszip.min.js"></script>
 <script src="./vehicle-qr.js"></script>
@@ -480,18 +503,18 @@ Common.initLayout({
 
 // ===== 模拟数据（参考01-需求文档/示例数据参考.md） =====
 const mockData = [
-    { id:1, vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14156', model_code:'QL-QJ01', plate_no:'京ADG090', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'在役', project:'鸠江项目', register_time:'2025-03-15 10:30:00', updated_time:'2026-11-20 09:15:00', alias:'01号车' },
-    { id:2, vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', iot_code:'11527', model_code:'ART-GY01', plate_no:'京ADG091', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', project:'椒北街道', register_time:'2025-03-15 10:35:00', updated_time:'2026-11-22 14:30:00', alias:'02号车' },
-    { id:3, vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14158', model_code:'ZL-QX01', plate_no:'浙JAR6538', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'在役', project:'镜湖区项目', register_time:'2025-04-20 14:00:00', updated_time:'2026-11-25 10:05:00', alias:'03号车' },
-    { id:4, vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', model_version:'V1.0', iot_code:'11530', model_code:'TT-SS01', plate_no:'京ADH066', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'自研', asset_status:'待分配', project:'', register_time:'2025-05-10 09:20:00', updated_time:'2026-11-28 16:40:00', alias:'04号车' },
-    { id:5, vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', model_version:'V1.0', iot_code:'14159', model_code:'SL-SS01', plate_no:'浙JDB1062', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'禁用', prev_asset_status:'在役', project:'鸠江江北项目', register_time:'2025-06-01 16:45:00', updated_time:'2026-12-01 11:20:00', alias:'05号车' },
-    { id:6, vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', model_version:'V1.0', iot_code:'11532', model_code:'DJS-ZN01', plate_no:'沪AAB124', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'待部署', project:'嘉定研发', register_time:'2025-06-01 16:50:00', updated_time:'2026-12-02 09:50:00', alias:'06号车' },
-    { id:7, vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', model_version:'V1.0', iot_code:'14160', model_code:'QL-WR01', plate_no:'京ADJ055', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'调拨中', project:'鸠江开发区项目', register_time:'2025-07-12 08:30:00', updated_time:'2026-12-03 15:10:00', alias:'07号车' },
-    { id:8, vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', model_version:'V1.0', iot_code:'11535', model_code:'CC-HY01', plate_no:'京ADJ056', old_model_code:'', vehicle_model:'BQ5080ZLJBEV', asset_source:'外购', asset_status:'待报废', project:'陵水项目', register_time:'2025-08-22 11:15:00', updated_time:'2026-12-04 13:25:00', alias:'08号车' },
-    { id:9, vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14161', model_code:'QL-QJ01', plate_no:'粤AEE077', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'已报废', project:'鸠江项目', register_time:'2025-09-05 15:00:00', updated_time:'2026-12-05 10:45:00', alias:'09号车' },
-    { id:10, vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', iot_code:'11538', model_code:'ART-GY01', plate_no:'粤AEE078', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', project:'椒北街道', register_time:'2025-10-18 09:00:00', updated_time:'2026-12-07 17:00:00', alias:'10号车' },
-    { id:11, vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14162', model_code:'ZL-QX01', plate_no:'京ADK033', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'待处置', project:'镜湖区项目', register_time:'2025-11-01 14:20:00', updated_time:'2026-12-08 09:30:00', alias:'11号车' },
-    { id:12, vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', model_version:'V1.0', iot_code:'11540', model_code:'SL-SS01', plate_no:'京ADG092', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'已处置', project:'鸠江江北项目', register_time:'2025-12-10 10:00:00', updated_time:'2026-12-10 08:20:00', alias:'12号车' },
+    { id:1, vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14156', model_code:'QL-QJ01', plate_no:'京ADG090', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['作业任务'], project:'鸠江项目', register_time:'2025-03-15 10:30:00', updated_time:'2026-11-20 09:15:00', alias:'01号车' },
+    { id:2, vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', iot_code:'11527', model_code:'ART-GY01', plate_no:'京ADG091', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['维修工单'], project:'椒北街道', register_time:'2025-03-15 10:35:00', updated_time:'2026-11-22 14:30:00', alias:'02号车' },
+    { id:3, vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14158', model_code:'ZL-QX01', plate_no:'浙JAR6538', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:[], project:'镜湖区项目', register_time:'2025-04-20 14:00:00', updated_time:'2026-11-25 10:05:00', alias:'03号车' },
+    { id:4, vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', model_version:'V1.0', iot_code:'11530', model_code:'TT-SS01', plate_no:'京ADH066', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'自研', asset_status:'待分配', management_status:'正常', business_info:[], project:'', register_time:'2025-05-10 09:20:00', updated_time:'2026-11-28 16:40:00', alias:'04号车' },
+    { id:5, vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', model_version:'V1.0', iot_code:'14159', model_code:'SL-SS01', plate_no:'浙JDB1062', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'在役', management_status:'禁用', business_info:['维修工单'], project:'鸠江江北项目', register_time:'2025-06-01 16:45:00', updated_time:'2026-12-01 11:20:00', alias:'05号车' },
+    { id:6, vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', model_version:'V1.0', iot_code:'11532', model_code:'DJS-ZN01', plate_no:'沪AAB124', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'部署中', management_status:'正常', business_info:[], project:'嘉定研发', register_time:'2025-06-01 16:50:00', updated_time:'2026-12-02 09:50:00', alias:'06号车' },
+    { id:7, vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', model_version:'V1.0', iot_code:'14160', model_code:'QL-WR01', plate_no:'京ADJ055', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'在役', management_status:'正常', business_info:['调拨流程'], project:'鸠江开发区项目', register_time:'2025-07-12 08:30:00', updated_time:'2026-12-03 15:10:00', alias:'07号车' },
+    { id:8, vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', model_version:'V1.0', iot_code:'11535', model_code:'CC-HY01', plate_no:'京ADJ056', old_model_code:'', vehicle_model:'BQ5080ZLJBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['报废流程'], project:'陵水项目', register_time:'2025-08-22 11:15:00', updated_time:'2026-12-04 13:25:00', alias:'08号车' },
+    { id:9, vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14161', model_code:'QL-QJ01', plate_no:'粤AEE077', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'已报废待处置', management_status:'正常', business_info:[], project:'鸠江项目', register_time:'2025-09-05 15:00:00', updated_time:'2026-12-05 10:45:00', alias:'09号车' },
+    { id:10, vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', iot_code:'11538', model_code:'ART-GY01', plate_no:'粤AEE078', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['作业任务','日常运维任务'], project:'椒北街道', register_time:'2025-10-18 09:00:00', updated_time:'2026-12-07 17:00:00', alias:'10号车' },
+    { id:11, vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14162', model_code:'ZL-QX01', plate_no:'京ADK033', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'已报废待处置', management_status:'正常', business_info:['处置流程'], project:'镜湖区项目', register_time:'2025-11-01 14:20:00', updated_time:'2026-12-08 09:30:00', alias:'11号车' },
+    { id:12, vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', model_version:'V1.0', iot_code:'11540', model_code:'SL-SS01', plate_no:'京ADG092', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'已处置', management_status:'正常', business_info:[], project:'鸠江江北项目', register_time:'2025-12-10 10:00:00', updated_time:'2026-12-10 08:20:00', alias:'12号车' },
 ];
 
 // ===== 标签数据（单级标签，与标签管理模块保持一致） =====
@@ -547,10 +570,21 @@ let deleteTargetId = null;
 
 // ===== 状态标签映射（对应 common.css 的 .tag-* 公共类） =====
 const statusTagClass = {
-    '待分配':'tag-purple', '待部署':'tag-blue', '在役':'tag-green',
-    '待报废':'tag-orange', '已报废':'tag-default', '待处置':'tag-yellow',
-    '已处置':'tag-default', '调拨中':'tag-blue', '禁用':'tag-red'
+    '待分配':'tag-purple', '部署中':'tag-blue', '在役':'tag-green',
+    '已报废待处置':'tag-orange', '已处置':'tag-default'
 };
+const managementStatusTagClass = { '正常':'tag-green', '禁用':'tag-red' };
+const BUSINESS_INFO_OPTIONS = [
+    { value:'__none__', label:'无进行中业务', quick:true },
+    { value:'作业任务', label:'作业任务' },
+    { value:'维修工单', label:'维修工单' },
+    { value:'日常运维任务', label:'日常运维任务' },
+    { value:'应急任务', label:'应急任务' },
+    { value:'调拨流程', label:'调拨流程' },
+    { value:'报废流程', label:'报废流程' },
+    { value:'处置流程', label:'处置流程' }
+];
+let businessInfoSelect = null;
 
 // ===== 列配置：列设置（显隐 + 排序），车架号与操作为锁定列 =====
 const assetColumns = [
@@ -563,6 +597,8 @@ const assetColumns = [
     { key:'vehicle_model', label:'车辆型号',      width:140, align:'col-left',   ellipsis:true },
     { key:'asset_source',  label:'资产来源',      width:120, align:'col-left' },
     { key:'asset_status',  label:'车辆资产状态',  width:160, align:'col-left' },
+    { key:'management_status', label:'管理状态', width:120, align:'col-left' },
+    { key:'business_info', label:'业务信息', width:220, align:'col-left', tip:'展示当前未完结的独立业务流程，多个可同时显示，不展示历史' },
     { key:'labels',        label:'标签',          width:200, align:'col-left' },
     { key:'project',       label:'归属项目',      width:160, align:'col-left' },
     { key:'register_time', label:'注册时间',      width:180, align:'col-center' },
@@ -600,13 +636,24 @@ const assetCellRenderers = {
         const tagCls = statusTagClass[item.asset_status] || 'tag-default';
         return `<td class="col-left"><span class="tag ${tagCls}">${item.asset_status}</span></td>`;
     },
+    management_status: item => {
+        const tagCls = managementStatusTagClass[item.management_status] || 'tag-default';
+        return `<td class="col-left"><span class="tag ${tagCls}">${item.management_status || '—'}</span></td>`;
+    },
+    business_info: item => {
+        const flows = item.business_info || [];
+        if (flows.length === 0) return `<td class="col-left"><span style="color:var(--text-disabled);">—</span></td>`;
+        const shown = flows.slice(0, 2).map(name => `<span class="tag tag-default">${name}</span>`).join(' ');
+        const more = flows.length > 2 ? `<span class="more">+${flows.length - 2}</span>` : '';
+        return `<td class="col-left"><div class="cell-tags" title="${flows.join('、')}">${shown}${more}</div></td>`;
+    },
     labels: item => `<td class="col-left">${renderVehicleTags(item.vin)}</td>`,
     project: item => `<td class="col-left">${item.project || '—'}</td>`,
     register_time: item => `<td class="col-center">${item.register_time}</td>`,
     updated_time: item => `<td class="col-center">${item.updated_time || '—'}</td>`,
     actions: item => `<td class="col-center">
                 <a class="btn-link" href="./vehicle-asset-detail.html?id=${item.id}">详情</a>
-                <a class="btn-link" onclick="openStatusToggleModal(${item.id})">${item.asset_status === '禁用' ? '启用' : '禁用'}</a>
+                <a class="btn-link" onclick="openStatusToggleModal(${item.id})">${item.management_status === '禁用' ? '启用' : '禁用'}</a>
                 <a class="btn-link link-danger" onclick="openDeleteModal(${item.id})">删除</a>
             </td>`
 };
@@ -615,7 +662,7 @@ function renderAssetTableHead(visibleCols) {
     const thead = document.querySelector('.table-wrapper.fixed-table thead');
     thead.innerHTML = '<tr>' +
         '<th class="col-center" style="width:50px"><input type="checkbox" id="checkAll" onchange="toggleCheckAll(this)"></th>' +
-        visibleCols.map(col => `<th class="${col.align}" style="width:${col.width}px">${col.label}</th>`).join('') +
+        visibleCols.map(col => `<th class="${col.align}" style="width:${col.width}px">${col.label}${col.tip ? `<span class="th-tip" tabindex="0" role="img" aria-label="${col.label}字段说明：${col.tip}" data-tip="${col.tip}">?</span>` : ''}</th>`).join('') +
         '</tr>';
 }
 
@@ -797,6 +844,8 @@ function buildFilteredData() {
     const svm = document.getElementById('s_vehicle_model').value.trim().toLowerCase();
     const ss = document.getElementById('s_asset_source').value;
     const sst = document.getElementById('s_asset_status').value;
+    const sms = document.getElementById('s_management_status').value;
+    const sbiValues = businessInfoSelect ? businessInfoSelect.getValues() : [];
     const spr = document.getElementById('s_project').value;
     const srs = document.getElementById('s_reg_start').value;
     const sre = document.getElementById('s_reg_end').value;
@@ -810,6 +859,13 @@ function buildFilteredData() {
         if (svm && !item.vehicle_model.toLowerCase().includes(svm)) return false;
         if (ss && item.asset_source !== ss) return false;
         if (sst && item.asset_status !== sst) return false;
+        if (sms && item.management_status !== sms) return false;
+        if (sbiValues.includes('__none__')) {
+            if ((item.business_info || []).length > 0) return false;
+        } else if (sbiValues.length > 0) {
+            const flows = item.business_info || [];
+            if (!sbiValues.some(flow => flows.includes(flow))) return false;
+        }
         if (spr && item.project !== spr) return false;
         if (srs && item.register_time < srs) return false;
         if (sre && item.register_time > sre + ' 23:59:59') return false;
@@ -833,6 +889,7 @@ function doReset() {
         else if (el.tagName === 'SELECT') el.selectedIndex = 0;
         else el.value = '';
     });
+    if (businessInfoSelect) businessInfoSelect.setValues([]);
     filteredData = sortByRegisterDesc(mockData); currentPage = 1; selectedIds.clear(); renderTable();
     tagFilterLabelIds.clear(); renderTagFilterPanel();
 }
@@ -856,11 +913,10 @@ function openStatusToggleModal(id) {
     const item = mockData.find(d => d.id === id);
     if (!item) return;
     statusToggleTargetId = id;
-    const isDisable = item.asset_status !== '禁用';
-    const restore = item.prev_asset_status || '在役';
+    const isDisable = item.management_status !== '禁用';
     document.getElementById('statusToggleText').textContent = isDisable
-        ? `确定要禁用车辆「${item.vin}」吗？禁用后该车辆不参与调拨与日常维护任务。`
-        : `确定要启用车辆「${item.vin}」吗？启用后将恢复为禁用前状态「${restore}」。`;
+        ? `确定要禁用车辆「${item.vin}」吗？禁用后该车辆不支持发起作业任务、日常运维任务、应急任务和调拨流程。`
+        : `确定要启用车辆「${item.vin}」吗？启用后车辆管理状态恢复为正常，车辆资产状态保持不变。`;
     document.getElementById('statusToggleModal').classList.add('active');
 }
 function closeStatusToggleModal() {
@@ -872,13 +928,11 @@ function confirmStatusToggle() {
     const item = mockData.find(d => d.id === statusToggleTargetId);
     if (!item) return;
     let toastText;
-    if (item.asset_status === '禁用') {
-        item.asset_status = item.prev_asset_status || '在役';
-        delete item.prev_asset_status;
+    if (item.management_status === '禁用') {
+        item.management_status = '正常';
         toastText = '车辆已启用';
     } else {
-        item.prev_asset_status = item.asset_status;
-        item.asset_status = '禁用';
+        item.management_status = '禁用';
         toastText = '车辆已禁用';
     }
     closeStatusToggleModal();
@@ -952,8 +1006,8 @@ async function doQrExport() {
 }
 
 // ===== 车辆调度弹窗 =====
-// 可调度状态：待分配、待部署、在役、禁用；调拨中、待报废、已报废、待处置、已处置不可调度
-const SCHEDULABLE_STATUS = ['待分配', '待部署', '在役', '禁用'];
+// 可调度条件：车辆资产状态为待分配/部署中/在役，且管理状态为正常；禁用车辆与已报废待处置/已处置不可调度
+const SCHEDULABLE_STATUS = ['待分配', '部署中', '在役'];
 
 function openScheduleModal() {
     if (selectedIds.size === 0) { Common.showToast('未选择车辆', 'warning'); return; }
@@ -962,11 +1016,15 @@ function openScheduleModal() {
         const item = mockData.find(d => d.id === id);
         if (!item) return;
         selected.push(item);
-        if (!SCHEDULABLE_STATUS.includes(item.asset_status)) blocked.push(item);
+        if (!SCHEDULABLE_STATUS.includes(item.asset_status) || item.management_status !== '正常') blocked.push(item);
     });
     if (blocked.length > 0) {
-        const states = [...new Set(blocked.map(item => item.asset_status))].join('、');
-        Common.showToast(`所选车辆中存在不可调度状态车辆：${states}`, 'warning');
+        const reasons = new Set();
+        blocked.forEach(item => {
+            if (item.management_status !== '正常') reasons.add('管理状态禁用');
+            if (!SCHEDULABLE_STATUS.includes(item.asset_status)) reasons.add('车辆资产状态：' + item.asset_status);
+        });
+        Common.showToast(`所选车辆存在不可调度车辆：${[...reasons].join('、')}`, 'warning');
         return;
     }
     const tbody = document.getElementById('scheduleTableBody');
@@ -1002,8 +1060,8 @@ function doSchedule() {
         const target = tr.querySelector('.assign-project-select').value;
         if (!item || !target) return;
         item.project = target;
-        // 待分配车辆调度后转待部署；待部署、在役、禁用保持原状态，禁用车辆保留禁用前状态
-        if (item.asset_status === '待分配') item.asset_status = '待部署';
+        // 待分配车辆调度后转部署中；部署中、在役保持原资产状态；管理状态不受影响
+        if (item.asset_status === '待分配') item.asset_status = '部署中';
     });
     closeScheduleModal();
     // 调度后保持当前筛选条件与页码
@@ -1163,6 +1221,90 @@ function initFromQuery() {
     doSearch();
     return true;
 }
+
+// ===== 业务信息多选筛选：业务类型按“或”匹配，无进行中业务为快捷选项 =====
+businessInfoSelect = SearchSelect.init({
+    container: '#businessInfoFilter',
+    multiple: true,
+    placeholder: '请选择业务信息',
+    allowClear: true,
+    items: () => BUSINESS_INFO_OPTIONS,
+    getValue: item => item.value,
+    getLabel: item => item.label,
+    groupOf: item => item.quick ? '快捷筛选' : '业务类型（可多选）',
+    renderOption: item => item.quick
+        ? { primary: item.label, meta: '仅查看没有进行中业务的车辆' }
+        : { primary: item.label },
+    empty: { title: '无匹配业务类型', desc: '请调整关键字后重试' },
+    onChange: (values, items, meta) => {
+        const added = (meta && meta.added) || [];
+        let next = values.slice();
+        if (added.includes('__none__')) next = ['__none__'];
+        else if (added.some(value => value !== '__none__')) next = next.filter(value => value !== '__none__');
+        if (next.length !== values.length) businessInfoSelect.setValues(next);
+    }
+});
+
+// ===== 表头字段说明提示：气泡挂载 body 并固定定位，规避表格滚动容器裁切 =====
+(function initHeaderTips() {
+    const bubble = document.createElement('div');
+    bubble.className = 'th-tip-bubble';
+    bubble.id = 'thTipBubble';
+    bubble.setAttribute('role', 'tooltip');
+    document.body.appendChild(bubble);
+    let current = null;
+    function place() {
+        if (!current) return;
+        if (!document.body.contains(current)) { hide(); return; }
+        const rect = current.getBoundingClientRect();
+        const width = bubble.offsetWidth;
+        const height = bubble.offsetHeight;
+        const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8));
+        let top = rect.bottom + 8;
+        if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 8);
+        bubble.style.left = left + 'px';
+        bubble.style.top = top + 'px';
+        bubble.style.setProperty('--arrow-x', (rect.left + rect.width / 2 - left) + 'px');
+    }
+    function show(el) {
+        current = el;
+        bubble.textContent = el.dataset.tip || '';
+        bubble.classList.add('is-visible');
+        place();
+    }
+    function hide() {
+        current = null;
+        bubble.classList.remove('is-visible');
+    }
+    function relocate() {
+        if (!current) return;
+        const wrap = current.closest('.fixed-table');
+        if (wrap) {
+            const wrapRect = wrap.getBoundingClientRect();
+            const tipRect = current.getBoundingClientRect();
+            if (tipRect.right < wrapRect.left || tipRect.left > wrapRect.right) { hide(); return; }
+        }
+        place();
+    }
+    document.addEventListener('mouseover', event => {
+        const el = event.target.closest ? event.target.closest('.th-tip') : null;
+        if (el) show(el);
+    });
+    document.addEventListener('mouseout', event => {
+        const el = event.target.closest ? event.target.closest('.th-tip') : null;
+        if (el && el === current) hide();
+    });
+    document.addEventListener('focusin', event => {
+        const el = event.target.closest ? event.target.closest('.th-tip') : null;
+        if (el) show(el);
+    });
+    document.addEventListener('focusout', event => {
+        const el = event.target.closest ? event.target.closest('.th-tip') : null;
+        if (el && el === current) hide();
+    });
+    window.addEventListener('scroll', relocate, true);
+    window.addEventListener('resize', relocate);
+})();
 
 // ===== 初始化 =====
 renderVersionOptions();
