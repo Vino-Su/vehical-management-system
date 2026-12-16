@@ -1,4 +1,4 @@
-/* 周期运维任务配置：跨项目只读汇总演示数据。数据模拟平台定时拉取站内系统周期运维配置。 */
+/* 项目周期运维配置：跨项目只读汇总演示数据。数据模拟平台定时拉取站内系统周期运维配置。 */
 (function (global) {
   'use strict';
 
@@ -32,9 +32,9 @@
   const PROJECTS = ['鸠江项目', '椒北街道', '镜湖区项目', '鸠江江北项目', '鸠江开发区项目', '嘉定研发', '陵水项目'];
 
   const PLANS = [
-    { id: 'plan-day', name: '麒麟清扫车日常运维计划', models: ['麒麟清扫车'], scope: 'all', projects: [], status: 'enabled', cycles: ['day'], updatedAt: '2026-10-17 09:20' },
-    { id: 'plan-week', name: '麒麟清扫车周期运维计划', models: ['麒麟清扫车'], scope: 'selected', projects: ['鸠江项目', '镜湖区项目'], status: 'enabled', cycles: ['week', 'quarter', 'half-year', 'year'], updatedAt: '2026-10-16 14:10' },
-    { id: 'plan-water', name: '中联清洗车运维计划', models: ['中联清洗车'], scope: 'selected', projects: ['镜湖区项目'], status: 'disabled', statusUpdatedAt: '2026-11-20 10:00', cycles: ['two-days', 'week'], updatedAt: '2026-11-20 10:00' }
+    { id: 'plan-day', name: '麒麟清扫车日常运维检查标准', models: ['麒麟清扫车'], scope: 'all', projects: [], status: 'enabled', cycles: ['day'], updatedAt: '2026-10-17 09:20' },
+    { id: 'plan-week', name: '麒麟清扫车周期运维检查标准', models: ['麒麟清扫车'], scope: 'selected', projects: ['鸠江项目', '镜湖区项目'], status: 'enabled', cycles: ['week', 'quarter', 'half-year', 'year'], updatedAt: '2026-10-16 14:10' },
+    { id: 'plan-water', name: '中联清洗车运维检查标准', models: ['中联清洗车'], scope: 'selected', projects: ['镜湖区项目'], status: 'disabled', statusUpdatedAt: '2026-11-20 10:00', cycles: ['two-days', 'week'], updatedAt: '2026-11-20 10:00' }
   ];
 
   // 豁免车辆状态两组枚举，与站内系统完全一致，不设固定排除。
@@ -42,7 +42,7 @@
   const SERVICE_EXEMPT = ['维修中', '保养中'];
   const SYNC = { source: '站内系统', at: '2026-12-10 08:30:00', status: 'partial' };
 
-  // 平台删除运维计划后通知站内系统标记失效；原型用本机删除标记模拟通知结果。
+  // 平台删除检查标准后通知站内系统标记失效；原型用本机删除标记模拟通知结果。
   const DELETED_PLANS_KEY = 'vehicle-daily-maintenance-deleted-plans-v1';
   const readDeletedPlans = () => {
     try {
@@ -158,12 +158,12 @@
     makeConfig('镜湖区项目', 'plan-water', {
       status: 'invalid',
       effectiveAt: '',
-      invalidType: '关联计划停用',
+      invalidType: '关联检查标准停用',
       invalidAt: '2026-11-20 10:00',
       noWork: false,
       asset: ['待处置'],
       leadTimes: { 'two-days': 0, week: 2 },
-      notes: '关联运维计划已停用，配置在站内系统自动失效并保留记录。',
+      notes: '关联检查标准已停用，配置在站内系统自动失效并保留记录。',
       updatedBy: '系统',
       updatedAt: '2026-11-20 10:00',
       createdAt: '2026-10-15 09:20',
@@ -213,23 +213,23 @@
 
   const configFor = (project, planId) => CONFIGS.find((config) => config.project === project && config.planId === planId) || null;
 
-  // 关联计划已删除或已停用均派生配置失效，返回失效类型、时间与说明。
+  // 关联检查标准已删除或已停用均派生配置失效，返回失效类型、时间与说明。
   function configInvalidInfo(config) {
     if (!config) return null;
     const deleted = deletedPlanRecord(config.planId);
     if (deleted) {
       return {
-        type: '关联计划已删除',
+        type: '关联检查标准已删除',
         at: deleted.deletedAt || config.invalidAt || '',
-        reason: '关联运维计划已删除，站内系统已标记失效，不再生成新的周期运维任务，历史任务与记录保留。'
+        reason: '关联检查标准已删除，站内系统已标记失效，不再生成新的周期运维任务，历史任务与记录保留。'
       };
     }
     const plan = planById(config.planId);
     if ((plan && plan.status === 'disabled') || config.planStatus === 'disabled') {
       return {
-        type: config.invalidType || '关联计划停用',
+        type: config.invalidType || '关联检查标准停用',
         at: config.invalidAt || (plan && plan.statusUpdatedAt) || '',
-        reason: '关联运维计划已停用，配置在站内系统自动转为失效且只读，计划恢复生效后回到停用状态。'
+        reason: '关联检查标准已停用，配置在站内系统自动转为失效且只读，检查标准恢复生效后回到停用状态。'
       };
     }
     if (config.status === 'invalid') {
@@ -262,7 +262,7 @@
     if (!config) return '—';
     const checked = !!config.noWork;
     if (!hasDailyCycle(config)) {
-      return '当前计划不含日例保，此项不生效（站内设置：' + (checked ? '已勾选' : '未勾选') + '）';
+      return '当前检查标准不含日例保，此项不生效（站内设置：' + (checked ? '已勾选' : '未勾选') + '）';
     }
     return checked
       ? '当天无作业任务车辆免日检（已勾选）'
@@ -277,13 +277,13 @@
   function planStatusMeta(plan, config) {
     const planId = (plan && plan.id) || (config && config.planId) || '';
     if (planId && isPlanDeleted(planId)) {
-      return { code: 'deleted', label: '计划已删除', abnormal: true };
+      return { code: 'deleted', label: '检查标准已删除', abnormal: true };
     }
     const status = (plan && plan.status) || (config && config.planStatus) || 'enabled';
     if (status === 'disabled') {
-      return { code: 'disabled', label: '计划已停用', abnormal: true };
+      return { code: 'disabled', label: '检查标准已停用', abnormal: true };
     }
-    return { code: 'enabled', label: '计划启用中', abnormal: false };
+    return { code: 'enabled', label: '检查标准启用中', abnormal: false };
   }
 
   global.PeriodicConfigData = {

@@ -1,4 +1,4 @@
-/* 计划详情与编辑：统一分区顺序、检查项查询/分组与完整展示、草稿统一保存。 */
+/* 检查标准详情与编辑：统一分区顺序、检查项查询/分组与完整展示、草稿统一保存。 */
 (function (global) {
   'use strict';
   const store = global.MaintenanceStore;
@@ -30,7 +30,7 @@
   }
   const cycleName = id => store.cycles.find(c => c.id === id)?.name || '—';
 
-  // 适用车型选择弹窗：按车型展示已有计划、业务项目与周期，选择结果回填表单。
+  // 适用车型选择弹窗：按车型展示已有检查标准、业务项目与周期，选择结果回填表单。
   function createModelPicker({currentId,onChange}){
     const trigger=byId('planModelTrigger'),tags=byId('planModelTags'),placeholder=byId('planModelPlaceholder');
     const modal=byId('modelPickerModal'),search=byId('modelPickerSearch'),body=byId('modelPickerBody');
@@ -66,7 +66,7 @@
       body.innerHTML=groups.map(group=>{
         const check=`<td rowspan="${group.plans.length||1}" class="model-picker-check-cell"><input type="checkbox" data-model="${esc(group.model)}" aria-label="选择${esc(group.model)}"${draft.has(group.model)?' checked':''}></td>`;
         const name=`<td rowspan="${group.plans.length||1}" class="model-picker-model">${esc(group.model)}</td>`;
-        if(!group.plans.length)return `<tr class="model-picker-row" data-model="${esc(group.model)}">${check}${name}<td colspan="3" class="model-picker-none">暂无运维计划</td></tr>`;
+        if(!group.plans.length)return `<tr class="model-picker-row" data-model="${esc(group.model)}">${check}${name}<td colspan="3" class="model-picker-none">暂无检查标准</td></tr>`;
         return group.plans.map((p,index)=>{
           const cycleNames=planCycles(p).map(cycleName),projects=projectText(p);
           const cycleTags=cycleNames.slice(0,3).map(name=>`<span class="tag tag-default">${esc(name)}</span>`).join('')
@@ -216,8 +216,8 @@
     let fields;
     if(!config){
       note.hidden=false;
-      note.textContent=`该项目尚未在站内系统创建「${plan.name}」的周期运维任务配置，平台暂无可同步数据。`;
-      fields=[['项目',esc(project)],['关联计划',esc(plan.name)],['配置状态',configStateTag('unconfigured')]];
+      note.textContent=`该项目尚未在站内系统创建「${plan.name}」的周期运维配置，平台暂无可同步数据。`;
+      fields=[['项目',esc(project)],['关联检查标准',esc(plan.name)],['配置状态',configStateTag('unconfigured')]];
     }else{
       note.hidden=true;note.textContent='';
       const stateFields=state==='invalid'
@@ -249,7 +249,7 @@
     const station=global.PeriodicConfigData;
     if(!station){list.innerHTML='<div class="empty-state"><div>暂无站内系统配置数据，请稍后重试</div></div>';return;}
     const projects=plan.scope==='all'?station.projects:(plan.projects||[]);
-    if(!projects.length){list.innerHTML='<div class="empty-state"><div>暂无适用项目，请先完善计划适用范围</div></div>';return;}
+    if(!projects.length){list.innerHTML='<div class="empty-state"><div>暂无适用项目，请先完善检查标准适用范围</div></div>';return;}
     list.innerHTML=projects.map(project=>{
       const config=station.configFor(project,plan.id),state=config?station.configState(config):'unconfigured';
       const updated=config&&config.updatedAt?config.updatedAt:'—';
@@ -266,18 +266,18 @@
   function init() {
     Common.initLayout({basePath:'../',sidebarId:'sidebar',activeMenuId:'maintenance-plan',headerId:'header',headerOptions:{showProject:true}});
     const id=new URLSearchParams(location.search).get('id'), plan=store.get(id);
-    if(id&&!plan){byId('pageContent').innerHTML='<div class="empty-state"><h3>未找到运维计划</h3><a class="btn" href="maintenance-plan-list.html">返回列表</a></div>';return null;}
+    if(id&&!plan){byId('pageContent').innerHTML='<div class="empty-state"><h3>未找到检查标准</h3><a class="btn" href="maintenance-plan-list.html">返回列表</a></div>';return null;}
     return {id,plan};
   }
 
   function detail() {
     const context=init();if(!context)return;
     let p=context.plan;
-    if(!p){byId('pageContent').innerHTML='<div class="empty-state"><h3>未找到运维计划</h3><a class="btn" href="maintenance-plan-list.html">返回列表</a></div>';return;}
+    if(!p){byId('pageContent').innerHTML='<div class="empty-state"><h3>未找到检查标准</h3><a class="btn" href="maintenance-plan-list.html">返回列表</a></div>';return;}
     byId('planName').textContent=p.name;byId('editPlan').href='maintenance-plan-edit.html?id='+encodeURIComponent(p.id);
     const cells=values=>values.map(([label,value,span='',numeric=false])=>`<div class="plan-description-item ${span}"><dt>${esc(label)}</dt><dd${numeric?' class="num"':''}>${esc(value||'—')}</dd></div>`).join('');
-    byId('planInfo').innerHTML=cells([['计划名称',p.name,'wide'],['计划状态',MaintenanceLifecycle.label(p)],['适用车型',planModels(p).join('、')||'待完善','full'],['适用项目',scopeText(p),'full'],['检查项数',p.items.length+' 项','',true],['创建人',p.createdBy],['创建时间',p.createdAt,'',true],['更新人',p.updatedBy],['更新时间',p.updatedAt,'',true],['备注',p.notes,'full']]);
-    byId('editPlan').textContent=p.status==='draft'?'继续完善':'编辑计划';
+    byId('planInfo').innerHTML=cells([['检查标准名称',p.name,'wide'],['检查标准状态',MaintenanceLifecycle.label(p)],['适用车型',planModels(p).join('、')||'待完善','full'],['适用项目',scopeText(p),'full'],['检查项数',p.items.length+' 项','',true],['创建人',p.createdBy],['创建时间',p.createdAt,'',true],['更新人',p.updatedBy],['更新时间',p.updatedAt,'',true],['备注',p.notes,'full']]);
+    byId('editPlan').textContent=p.status==='draft'?'继续完善':'编辑检查标准';
     byId('planState').innerHTML=`<span class="tag tag-${p.status==='enabled'?'green':p.status==='draft'?'orange':'default'}">${esc(MaintenanceLifecycle.label(p))}</span>`;
     const toggle=byId('togglePlan');toggle.hidden=p.status==='draft';toggle.textContent=p.status==='enabled'?'停用':'恢复可用';toggle.onclick=()=>MaintenanceLifecycle[p.status==='enabled'?'disable':'enable'](p.id,()=>location.reload());
     renderRelatedConfigs(p);
@@ -292,11 +292,11 @@
     state.scope=state.scope==='selected'?'selected':'all';
     state.projects=Array.isArray(state.projects)?state.projects:[];
     const activate=tabs();activate('configTab');
-    byId('editorTitle').textContent=current?'编辑运维计划':'新增运维计划';
+    byId('editorTitle').textContent=current?'编辑检查标准':'新增检查标准';
     byId('backEditor').textContent=current?'返回详情':'返回列表';
     if(current)byId('planState').innerHTML=`<span class="tag tag-${current.status==='enabled'?'green':current.status==='draft'?'orange':'default'}">${esc(MaintenanceLifecycle.label(current))}</span>`;
     byId('saveDraft').hidden=!!current;
-    byId('saveHint').textContent=current?'修改后直接更新当前运维计划；已生成任务保留原检查内容。':'草稿仅要求计划名称；正式保存前请补全适用车型与适用项目。';
+    byId('saveHint').textContent=current?'修改后直接更新当前检查标准；已生成任务保留原检查内容。':'草稿仅要求检查标准名称；正式保存前请补全适用车型与适用项目。';
     byId('plan-name').value=state.name;byId('plan-notes').value=state.notes;
     byId('plan-name').oninput=event=>state.name=event.target.value;
     byId('plan-notes').oninput=event=>state.notes=event.target.value;
@@ -425,12 +425,12 @@
       Common.showToast('导入成功','success');Common.closeModal('itemImportModal');
     };
     importModal.addEventListener('modal:close',resetImport);
-    const cancel=()=>Common.confirm({title:'放弃本次修改？',content:'确认后将放弃未保存的计划内容和检查项。',okText:'放弃修改',onOk:()=>location.href=current?'maintenance-plan-detail.html?id='+encodeURIComponent(current.id):'maintenance-plan-list.html'});
+    const cancel=()=>Common.confirm({title:'放弃本次修改？',content:'确认后将放弃未保存的检查标准内容和检查项。',okText:'放弃修改',onOk:()=>location.href=current?'maintenance-plan-detail.html?id='+encodeURIComponent(current.id):'maintenance-plan-list.html'});
     byId('backEditor').onclick=cancel;byId('cancelEditor').onclick=cancel;
     byId('saveDraft').onclick=()=>{
       state.name=byId('plan-name').value.trim();state.notes=byId('plan-notes').value.trim();syncScope();
       byId('planModelError').textContent='';byId('planProjectError').textContent='';
-      if(!state.name){activate('configTab');byId('nameError').textContent='保存草稿前请填写计划名称';byId('plan-name').focus();return;}
+      if(!state.name){activate('configTab');byId('nameError').textContent='保存草稿前请填写检查标准名称';byId('plan-name').focus();return;}
       try{const saved=store.saveDraft(state);Common.showToast('草稿已保存，不生成任务','success');location.href='maintenance-plan-detail.html?id='+encodeURIComponent(saved.id);}catch(error){byId('planErrors').textContent=error.message;byId('planErrors').focus();}
     };
     byId('planForm').onsubmit=event=>{
@@ -438,7 +438,7 @@
       const errors=store.validate(state), firstMissing=state.items.find(missing), duplicateKeys=new Set();
       const duplicate=state.items.find(x=>{const key=store.itemKey(x);if(duplicateKeys.has(key))return true;duplicateKeys.add(key);return false;});
       const modelsMissing=!state.models.length, projectsMissing=state.scope==='selected'&&!state.projects.length;
-      byId('nameError').textContent=state.name?'':'请填写计划名称';
+      byId('nameError').textContent=state.name?'':'请填写检查标准名称';
       byId('planModelError').textContent=modelsMissing?'请至少选择一个适用车型':'';
       byId('planProjectError').textContent=projectsMissing?'请至少选择一个适用项目':'';
       byId('planErrors').innerHTML=errors.map(x=>`<div>${esc(x)}</div>`).join('');
@@ -452,7 +452,7 @@
         else {activate('itemsTab');if(firstMissing||duplicate)list.locate((firstMissing||duplicate).id);byId('planErrors').focus();}
         return;
       }
-      try{const saved=store.save(state);Common.showToast('运维计划保存成功','success');location.href='maintenance-plan-detail.html?id='+encodeURIComponent(saved.id);}
+      try{const saved=store.save(state);Common.showToast('检查标准保存成功','success');location.href='maintenance-plan-detail.html?id='+encodeURIComponent(saved.id);}
       catch(error){
         const message=error.message;
         byId('planErrors').textContent=message;

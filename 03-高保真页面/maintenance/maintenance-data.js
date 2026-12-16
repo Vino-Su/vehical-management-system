@@ -1,4 +1,4 @@
-/* 本模块独立的原型存储；计划与任务取消记录本机持久化，不模拟后台调度和小程序提交。 */
+/* 本模块独立的原型存储；检查标准与任务取消记录本机持久化，不模拟后台调度和小程序提交。 */
 (function(global){
   'use strict';
   const KEY='vehicle-daily-maintenance-v1';
@@ -30,7 +30,7 @@
     });
     return errors;
   }
-  // 所属系统：基础选项来自来源清单，自定义系统进入本机选项池后跨计划复用。
+  // 所属系统：基础选项来自来源清单，自定义系统进入本机选项池后跨检查标准复用。
   const baseSystems=['底盘系统','边刷系统','滚刷系统','水路系统','电气系统','白车身系统','照明系统','自动驾驶系统','整车','三轮线控底盘','侧抽式换电系统'];
   const systemStorageKey='vehicle-maintenance-custom-systems-v1';
   const normalizeSystem=value=>String(value??'').replace(/　/g,' ').replace(/[​-‍﻿]/g,'').trim().replace(/\s+/g,' ');
@@ -53,11 +53,11 @@
   const item=(id,system,part,name,standard,cycle)=>({id,system,part,name,standard,cycle});
   const dayItems=[item('i1','底盘系统','轮胎','检查胎压及轮胎外观','胎压符合车辆使用要求，胎面无明显损伤、异物。','day'),item('i2','边刷系统','边刷','检查边刷磨损与固定','刷毛无严重磨损，固定牢靠，旋转无异响。','day'),item('i3','水路系统','水箱与管路','检查水位及管路渗漏','水量满足作业需求，接头及管路无渗漏。','day'),item('i4','照明系统','前后灯组','检查灯光功能','照明、转向、制动灯工作正常。','day')];
   const seeds=[
-    {id:'plan-day',name:'麒麟清扫车日常运维计划',models:['麒麟清扫车'],scope:'all',projects:[],items:dayItems,exempt:['待分配','待部署','待报废','已报废','待处置','已处置','调拨中','禁用'],noWork:true,preTrip:true,notes:'日例保按自然日生成，出车前完成检查。',createdBy:'管理员',createdAt:'2026-10-15 09:30',updatedBy:'管理员',updatedAt:'2026-10-17 09:20'},
-    {id:'plan-week',name:'麒麟清扫车周期运维计划',models:['麒麟清扫车'],scope:'selected',projects:['鸠江项目'],items:[item('i5','底盘系统','制动装置','检查制动管路','管路完好，无松脱、渗漏。','week'),item('i6','滚刷系统','滚刷轴承','检查润滑及转动','润滑良好，转动平稳，无卡滞。','week'),item('i7','电气系统','电气线束','检查绝缘及接插件','绝缘完整、固定牢靠，接插件无松动。','quarter'),item('i8','整车','紧固件','检查整车紧固件','关键紧固件无缺失、松动，按作业指导书检查。','half-year'),item('i9','自动驾驶系统','传感器','检查传感器安装及功能','安装牢固，感知系统自检通过。','year')],exempt:['待报废','已报废','待处置','已处置','禁用'],noWork:false,preTrip:false,notes:'不同周期任务独立生成、分别完成。',createdBy:'管理员',createdAt:'2026-10-15 10:00',updatedBy:'管理员',updatedAt:'2026-10-16 14:10'},
-    {id:'plan-water',name:'中联清洗车运维计划',models:['中联清洗车'],scope:'selected',projects:['镜湖区项目'],items:[item('i10','水路系统','高压水泵','检查水泵及密封','压力稳定，密封完好，无异常振动。','two-days'),item('i11','电气系统','电池连接','检查接线与防护','连接牢固，防护罩完好，无烧蚀。','week')],exempt:['待报废','已报废'],noWork:false,preTrip:false,notes:'',createdBy:'管理员',createdAt:'2026-10-16 11:00',updatedBy:'管理员',updatedAt:'2026-10-16 11:00'}
+    {id:'plan-day',name:'麒麟清扫车日常运维检查标准',models:['麒麟清扫车'],scope:'all',projects:[],items:dayItems,exempt:['待分配','待部署','待报废','已报废','待处置','已处置','调拨中','禁用'],noWork:true,preTrip:true,notes:'日例保按自然日生成，出车前完成检查。',createdBy:'管理员',createdAt:'2026-10-15 09:30',updatedBy:'管理员',updatedAt:'2026-10-17 09:20'},
+    {id:'plan-week',name:'麒麟清扫车周期运维检查标准',models:['麒麟清扫车'],scope:'selected',projects:['鸠江项目'],items:[item('i5','底盘系统','制动装置','检查制动管路','管路完好，无松脱、渗漏。','week'),item('i6','滚刷系统','滚刷轴承','检查润滑及转动','润滑良好，转动平稳，无卡滞。','week'),item('i7','电气系统','电气线束','检查绝缘及接插件','绝缘完整、固定牢靠，接插件无松动。','quarter'),item('i8','整车','紧固件','检查整车紧固件','关键紧固件无缺失、松动，按作业指导书检查。','half-year'),item('i9','自动驾驶系统','传感器','检查传感器安装及功能','安装牢固，感知系统自检通过。','year')],exempt:['待报废','已报废','待处置','已处置','禁用'],noWork:false,preTrip:false,notes:'不同周期任务独立生成、分别完成。',createdBy:'管理员',createdAt:'2026-10-15 10:00',updatedBy:'管理员',updatedAt:'2026-10-16 14:10'},
+    {id:'plan-water',name:'中联清洗车运维检查标准',models:['中联清洗车'],scope:'selected',projects:['镜湖区项目'],items:[item('i10','水路系统','高压水泵','检查水泵及密封','压力稳定，密封完好，无异常振动。','two-days'),item('i11','电气系统','电池连接','检查接线与防护','连接牢固，防护罩完好，无烧蚀。','week')],exempt:['待报废','已报废'],noWork:false,preTrip:false,notes:'',createdBy:'管理员',createdAt:'2026-10-16 11:00',updatedBy:'管理员',updatedAt:'2026-10-16 11:00'}
   ];
-  // 任务保存独立计划和检查标准快照；源计划增删改不会改变这些历史样例。
+  // 任务保存独立检查标准与检查项快照；源检查标准增删改不会改变这些历史样例。
   // 截止时间按原型展示口径推算：日检为生成日24:00，其余周期为周期末日24:00。
   const deadlineFor=(date,cycleId)=>{
     const [y,m,d]=date.split('-').map(Number),start=new Date(Date.UTC(y,m-1,d)),end=new Date(start);
@@ -1816,10 +1816,10 @@
     const manualGroupId=checkStage==='manual'?(x1GroupByItem[x.id]||''):'';
     return {...x,checkStage,manualGroupId,manualGroupName:x1ManualGroups.find(g=>g.id===manualGroupId)?.name||''};
   });
-  seeds[0]={...seeds[0],name:'X1-SW 全周期运维计划',models:['独角兽'],items:enrichX1Items(x1Items),manualGroups:x1ManualGroups,sourceFile:'X1-SW维保清单.xlsx',sourceSheet:'Sheet1',notes:'依据 X1-SW 维保清单 Sheet1 配置，覆盖十种周期；原清单缺失判定标准需补充后保存。'};
-  // 任务样例：快照取自 X1-SW 计划，覆盖六种任务状态，含结果来源、异常处置与执行留痕。
+  seeds[0]={...seeds[0],name:'X1-SW 全周期运维检查标准',models:['独角兽'],items:enrichX1Items(x1Items),manualGroups:x1ManualGroups,sourceFile:'X1-SW维保清单.xlsx',sourceSheet:'Sheet1',notes:'依据 X1-SW 维保清单 Sheet1 配置，覆盖十种周期；原清单缺失判定标准需补充后保存。'};
+  // 任务样例：快照取自 X1-SW 检查标准，覆盖六种任务状态，含结果来源、异常处置与执行留痕。
   const SCAN=(at,actor,distance)=>({at,source:'task',distance,actor});
-  const legacyPlan={id:'plan-day-legacy',name:'麒麟清扫车日常运维计划',models:['麒麟清扫车'],preTrip:true,items:dayItems};
+  const legacyPlan={id:'plan-day-legacy',name:'麒麟清扫车日常运维检查标准',models:['麒麟清扫车'],preTrip:true,items:dayItems};
   tasks=[
     // 待开始：任务已生成，尚未开始执行，无结果与执行留痕。
     task('WH202610180013',seeds[0],'week',v2,'2026-10-18','待开始'),
@@ -1910,7 +1910,7 @@
       scan:SCAN('2026-10-12 15:25','张强',3),
       profile:{allNormal:true}
     }),
-    // 已失效：旧版快照任务，原计划已删除且缺少检查环节等新字段。
+    // 已失效：旧版快照任务，原检查标准已删除且缺少检查环节等新字段。
     task('WH202610110010',legacyPlan,'day',v2,'2026-10-11','已失效'),
     // 已完成：日例保全部通过。
     task('WH202610100011',seeds[0],'day',v1,'2026-10-10','已完成',{
@@ -1983,7 +1983,7 @@
   const taskMaterials=t=>(t.items||[]).filter(x=>x.actionType==='更换').map(x=>{const m=x1MaterialQty[x.sourceNo]||{qty:1,unit:'件'};return {sourceNo:x.sourceNo,itemId:x.id,name:x.part,partNumber:x.partNumber,version:x.partVersion,qty:m.qty,unit:m.unit,system:x.system,sourceItem:x.name};});
   const isOriginalSource=p=>p.sourceFile===seeds[0].sourceFile&&p.sourceSheet==='V3.1'&&p.items?.length===legacyX1Items.length&&p.items.every((x,i)=>Object.keys(x).length===Object.keys(legacyX1Items[i]).length&&Object.keys(legacyX1Items[i]).every(k=>x[k]===legacyX1Items[i][k]));
   const upgradeSource=p=>isOriginalSource(p)?{...p,items:clone(enrichX1Items(x1Items)),manualGroups:x1ManualGroups,sourceSheet:'Sheet1',notes:p.notes==='依据 X1-SW 维保清单 V3.1 配置，覆盖六种周期；原清单缺失内容需补充后保存。'?seeds[0].notes:p.notes}:p;
-  // 一次性迁移旧计划，两个业务对象保存在同一存储中，避免迁移半完成。
+  // 一次性迁移旧检查标准，两个业务对象保存在同一存储中，避免迁移半完成。
   const SPLIT_KEY='vehicle-daily-maintenance-split-v2';
   const normalizePlanArrangement=p=>{
     const groups=Array.isArray(p.manualGroups)?p.manualGroups.map((g,i)=>({...g,id:g.id||uid(),name:String(g.name||'未命名检查组').trim()||'未命名检查组',order:Number.isFinite(g.order)?g.order:i})):[];
@@ -2003,7 +2003,7 @@
   function writeState(value){localStorage.setItem(SPLIT_KEY,JSON.stringify(value));}
   function validate(plan){
     const errors=[];
-    if(!plan.name?.trim())errors.push('请填写计划名称');
+    if(!plan.name?.trim())errors.push('请填写检查标准名称');
     const planModels=Array.isArray(plan.models)?plan.models:[];
     if(!planModels.length)errors.push('请至少选择一个适用车型');
     else if(planModels.some(x=>!models.includes(x)))errors.push('请选择有效的适用车型');
@@ -2027,7 +2027,7 @@
     });
     return errors;
   }
-  // 计划占用：同一车型＋同一业务项目＋同一具体周期最多一个可用计划。
+  // 检查标准占用：同一车型＋同一业务项目＋同一具体周期最多一个可用检查标准。
   const planCycleIds=plan=>[...new Set((plan.items||[]).map(x=>x.cycle))].filter(id=>cycles.some(c=>c.id===id));
   const cycleLabel=id=>cycles.find(c=>c.id===id)?.name||id;
   const sharedProjects=(a,b)=>{
@@ -2048,16 +2048,16 @@
       if(!projectNames.length)return;
       const otherCycles=planCycleIds(other),sameCycles=ownCycles.filter(id=>otherCycles.includes(id));
       if(!sameCycles.length)return;
-      errors.push('与计划“'+other.name+'”存在占用冲突：车型 '+sharedModels.join('、')+'；项目 '+projectNames.join('、')+'；周期 '+sameCycles.map(cycleLabel).join('、'));
+      errors.push('与检查标准“'+other.name+'”存在占用冲突：车型 '+sharedModels.join('、')+'；项目 '+projectNames.join('、')+'；周期 '+sameCycles.map(cycleLabel).join('、'));
     });
     return errors;
   }
   function readState(){
     const saved=localStorage.getItem(SPLIT_KEY);
-    if(saved!==null){const state=JSON.parse(saved);if(!Array.isArray(state.plans)||!Array.isArray(state.configs))throw new Error('维护数据格式异常，请恢复有效数据后重试');let changed=false;const renamedPlans=new Map([['麒麟清扫车日常维护计划','麒麟清扫车日常运维计划'],['麒麟清扫车周期维护计划','麒麟清扫车周期运维计划'],['中联清洗车维护计划','中联清洗车运维计划'],['X1-SW 全周期维护计划','X1-SW 全周期运维计划']]);state.plans.forEach(p=>{const next=renamedPlans.get(p.name);if(next){const oldName=p.name;p.name=next;state.configs.forEach(c=>{if(c.name===oldName+'任务配置')c.name=next+'任务配置';});changed=true;}});const configsByPlan=new Map(state.configs.map(c=>[c.planId,c]));state.plans=state.plans.map(p=>{const next=normalizePlanArrangement(upgradeSource(clone(p)));const hadScope=Array.isArray(next.models)||Array.isArray(next.projects)||Object.hasOwn(next,'scope');const legacyModel=next.model;if(!hadScope){const cfg=configsByPlan.get(next.id);if(cfg){next.models=clone(cfg.models||[]);next.scope=cfg.scope==='selected'?'selected':'all';next.projects=clone(cfg.projects||[]);}else{next.models=[];next.scope='selected';next.projects=[];}changed=true;}else{next.models=Array.isArray(next.models)?next.models:(legacyModel?[legacyModel]:[]);next.scope=next.scope==='selected'?'selected':'all';next.projects=Array.isArray(next.projects)?next.projects:[];}if('model' in next){delete next.model;changed=true;}if(next.sourceSheet!==p.sourceSheet)changed=true;if('version' in next||'versions' in next){delete next.version;delete next.versions;changed=true;}if(!Array.isArray(p.manualGroups)||next.items.some((x,i)=>x.checkStage!==p.items?.[i]?.checkStage||x.manualGroupId!==p.items?.[i]?.manualGroupId)){changed=true;}return next;});state.configs=state.configs.map(c=>{const next=clone(c);if('planVersion' in next||'planSnapshot' in next){delete next.planVersion;delete next.planSnapshot;changed=true;}return next;});if(changed)writeState(state);return state;}
+    if(saved!==null){const state=JSON.parse(saved);if(!Array.isArray(state.plans)||!Array.isArray(state.configs))throw new Error('维护数据格式异常，请恢复有效数据后重试');let changed=false;const renamedPlans=new Map([['麒麟清扫车日常维护计划','麒麟清扫车日常运维检查标准'],['麒麟清扫车周期维护计划','麒麟清扫车周期运维检查标准'],['中联清洗车维护计划','中联清洗车运维检查标准'],['X1-SW 全周期维护计划','X1-SW 全周期运维检查标准'],['麒麟清扫车日常运维计划','麒麟清扫车日常运维检查标准'],['麒麟清扫车周期运维计划','麒麟清扫车周期运维检查标准'],['中联清洗车运维计划','中联清洗车运维检查标准'],['X1-SW 全周期运维计划','X1-SW 全周期运维检查标准']]);state.plans.forEach(p=>{const next=renamedPlans.get(p.name);if(next){const oldName=p.name;p.name=next;state.configs.forEach(c=>{if(c.name===oldName+'任务配置')c.name=next+'任务配置';});changed=true;}});const configsByPlan=new Map(state.configs.map(c=>[c.planId,c]));state.plans=state.plans.map(p=>{const next=normalizePlanArrangement(upgradeSource(clone(p)));const hadScope=Array.isArray(next.models)||Array.isArray(next.projects)||Object.hasOwn(next,'scope');const legacyModel=next.model;if(!hadScope){const cfg=configsByPlan.get(next.id);if(cfg){next.models=clone(cfg.models||[]);next.scope=cfg.scope==='selected'?'selected':'all';next.projects=clone(cfg.projects||[]);}else{next.models=[];next.scope='selected';next.projects=[];}changed=true;}else{next.models=Array.isArray(next.models)?next.models:(legacyModel?[legacyModel]:[]);next.scope=next.scope==='selected'?'selected':'all';next.projects=Array.isArray(next.projects)?next.projects:[];}if('model' in next){delete next.model;changed=true;}if(next.sourceSheet!==p.sourceSheet)changed=true;if('version' in next||'versions' in next){delete next.version;delete next.versions;changed=true;}if(!Array.isArray(p.manualGroups)||next.items.some((x,i)=>x.checkStage!==p.items?.[i]?.checkStage||x.manualGroupId!==p.items?.[i]?.manualGroupId)){changed=true;}return next;});state.configs=state.configs.map(c=>{const next=clone(c);if('planVersion' in next||'planSnapshot' in next){delete next.planVersion;delete next.planSnapshot;changed=true;}return next;});if(changed)writeState(state);return state;}
     const raw=localStorage.getItem(KEY);
     const old=raw===null?clone(seeds):JSON.parse(raw);
-    if(!Array.isArray(old))throw new Error('原运维计划数据格式异常，迁移已停止，原数据保留');
+    if(!Array.isArray(old))throw new Error('原检查标准数据格式异常，迁移已停止，原数据保留');
     const upgraded=old.map(p=>p.id==='plan-day'&&p.items?.length===dayItems.length&&p.items.every((x,i)=>Object.keys(dayItems[i]).every(k=>x[k]===dayItems[i][k]))?{...p,name:seeds[0].name,models:clone(seeds[0].models),items:clone(enrichX1Items(x1Items)),manualGroups:clone(x1ManualGroups),sourceFile:seeds[0].sourceFile,sourceSheet:seeds[0].sourceSheet,notes:seeds[0].notes}:p);
     const plans=upgraded.map(oldPlan=>{
       const p=normalizePlanArrangement(upgradeSource(clone(oldPlan)));
@@ -2071,14 +2071,14 @@
     });
     const configs=upgraded.map((p,i)=>{
       const source=plans[i],valid=source.status!=='draft',status=valid?(p.status||'enabled'):'draft';
-      return {id:'config-'+p.id,name:p.name+'任务配置',planId:p.id,models:Array.isArray(p.models)?p.models:p.model?[p.model]:[],scope:p.scope||'all',projects:p.projects||[],exempt:p.exempt||[],noWork:!!p.noWork,preTrip:!!p.preTrip,firstBase:'入项目日期',status,effectiveAt:status==='enabled'?(p.effectiveAt||(p.createdAt||now().slice(0,16))+':00'):undefined,notes:'由原运维计划迁移，保留原适用范围和执行规则。',createdAt:p.createdAt||now().slice(0,16),createdBy:p.createdBy||'管理员',updatedAt:p.updatedAt||p.createdAt||now().slice(0,16),updatedBy:p.updatedBy||p.createdBy||'管理员'};
+      return {id:'config-'+p.id,name:p.name+'任务配置',planId:p.id,models:Array.isArray(p.models)?p.models:p.model?[p.model]:[],scope:p.scope||'all',projects:p.projects||[],exempt:p.exempt||[],noWork:!!p.noWork,preTrip:!!p.preTrip,firstBase:'入项目日期',status,effectiveAt:status==='enabled'?(p.effectiveAt||(p.createdAt||now().slice(0,16))+':00'):undefined,notes:'由原检查标准迁移，保留原适用范围和执行规则。',createdAt:p.createdAt||now().slice(0,16),createdBy:p.createdBy||'管理员',updatedAt:p.updatedAt||p.createdAt||now().slice(0,16),updatedBy:p.updatedBy||p.createdBy||'管理员'};
     });
     const state={plans,configs};writeState(state);return state;
   }
   const read=()=>clone(readState().plans);
   function saveDraft(plan){
-    if(!plan.name?.trim())throw new Error('保存草稿前请填写计划名称');
-    if(plan.id)throw new Error('仅新增计划支持保存草稿');
+    if(!plan.name?.trim())throw new Error('保存草稿前请填写检查标准名称');
+    if(plan.id)throw new Error('仅新增检查标准支持保存草稿');
     const state=readState(),p=cleanPlan(audit({...clone(plan),status:'draft'},null));
     state.plans.push(p);writeState(state);return clone(p);
   }
@@ -2091,14 +2091,14 @@
     if(errors.length)throw new Error(errors.join('；'));
     state.plans=current?state.plans.map(x=>x.id===p.id?p:x):[...state.plans,p];writeState(state);return clone(p);
   }
-  function enable(id){const state=readState(),p=state.plans.find(x=>x.id===id);if(!p||p.status!=='disabled')throw new Error('请先完善并保存计划');const errors=validate(p);if(!errors.length)errors.push(...planConflictErrors(p,state.plans,id));if(errors.length)throw new Error(errors.join('；'));Object.assign(p,audit({...p,status:'enabled'},p));writeState(state);return clone(p);}
-  function disable(id){const state=readState(),p=state.plans.find(x=>x.id===id);if(!p||p.status!=='enabled')throw new Error('计划状态已变更，请刷新后重试');Object.assign(p,audit({...p,status:'disabled'},p));writeState(state);return clone(p);}
-  // 删除计划不触碰历史任务；平台存量配置软失效，站内系统配置由通知标记无效，原型用本机标记模拟。
+  function enable(id){const state=readState(),p=state.plans.find(x=>x.id===id);if(!p||p.status!=='disabled')throw new Error('请先完善并保存检查标准');const errors=validate(p);if(!errors.length)errors.push(...planConflictErrors(p,state.plans,id));if(errors.length)throw new Error(errors.join('；'));Object.assign(p,audit({...p,status:'enabled'},p));writeState(state);return clone(p);}
+  function disable(id){const state=readState(),p=state.plans.find(x=>x.id===id);if(!p||p.status!=='enabled')throw new Error('检查标准状态已变更，请刷新后重试');Object.assign(p,audit({...p,status:'disabled'},p));writeState(state);return clone(p);}
+  // 删除检查标准不触碰历史任务；平台存量配置软失效，站内系统配置由通知标记无效，原型用本机标记模拟。
   const DELETED_PLANS_KEY='vehicle-daily-maintenance-deleted-plans-v1';
   function deletedPlans(){try{const value=JSON.parse(localStorage.getItem(DELETED_PLANS_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch(e){return {};}}
   function remove(id){
     const state=readState(),plan=state.plans.find(x=>x.id===id);
-    if(!plan)throw new Error('计划不存在或已被删除，请刷新后重试');
+    if(!plan)throw new Error('检查标准不存在或已被删除，请刷新后重试');
     let invalidated=0;
     state.configs=state.configs.map(c=>{
       if(c.planId!==id||c.status==='invalid')return c;
@@ -2119,9 +2119,9 @@
   function configValidate(config,configs=configAll(),checkConflicts=config.status==='enabled',plans=read()){
     const errors=[],source=plans.find(p=>p.id===config.planId),current=configs.find(c=>c.id===config.id);
     if(!config.name?.trim())errors.push('请填写任务配置名称');
-    if(!source)errors.push('请选择有效的运维计划');
-    else if(validate(source).length)errors.push('所选运维计划未完善，请先补充运维计划');
-    if(source&&source.status!=='enabled'&&(!current||current.planId!==config.planId))errors.push('仅可关联可用的完整运维计划');
+    if(!source)errors.push('请选择有效的检查标准');
+    else if(validate(source).length)errors.push('所选检查标准未完善，请先补充检查标准');
+    if(source&&source.status!=='enabled'&&(!current||current.planId!==config.planId))errors.push('仅可关联可用的完整检查标准');
     if(!Array.isArray(config.models)||!config.models.length)errors.push('请至少选择一个适用车型');
     else if(config.models.some(x=>!models.includes(x)))errors.push('请选择有效的适用车型');
     if(!['all','selected'].includes(config.scope))errors.push('请选择适用项目范围');
@@ -2147,7 +2147,7 @@
   function configDraftValidate(config,plans=read()){
     const errors=[];
     if(!config.name?.trim())errors.push('保存草稿前请填写任务配置名称');
-    if(config.planId&&!plans.some(p=>p.id===config.planId))errors.push('关联运维计划不存在，请清空后保存草稿');
+    if(config.planId&&!plans.some(p=>p.id===config.planId))errors.push('关联检查标准不存在，请清空后保存草稿');
     if(config.models?.some(x=>!models.includes(x)))errors.push('请选择有效的适用车型');
     if(config.scope&&!['all','selected'].includes(config.scope))errors.push('请选择有效的适用项目范围');
     if(config.scope==='selected'&&config.projects?.some(x=>!projects.includes(x)))errors.push('请选择有效的适用项目');
@@ -2165,7 +2165,7 @@
     if(!['now','tomorrow'].includes(mode))throw new Error('请选择有效的生效时间');
     const state=readState(),c=state.configs.find(x=>x.id===id);
     if(!c||c.status!=='disabled')throw new Error('请先完善并保存任务配置，再启用');
-    const source=state.plans.find(p=>p.id===c.planId);if(!source||source.status!=='enabled')throw new Error('关联计划不可用，请先完善或恢复该计划');
+    const source=state.plans.find(p=>p.id===c.planId);if(!source||source.status!=='enabled')throw new Error('关联检查标准不可用，请先完善或恢复该检查标准');
     const errors=configValidate(c,state.configs,true);if(errors.length)throw new Error(errors.join('；'));
     const tomorrow=new Date(Date.parse(now().slice(0,10)+'T00:00:00+08:00')+86400000).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,10)+' 00:00:00';
     Object.assign(c,audit({...c,scheduleMode:'calendar',leadTimes:configLeadTimes(c),status:'enabled',effectiveAt:mode==='now'?now():tomorrow},c));writeState(state);return clone(c);

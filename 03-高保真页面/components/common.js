@@ -44,10 +44,10 @@ const Common = {
     ]},
     { id: 'maintenance', label: '维保管理', symbol: '维', groups: [
       { label: '日常运维管理', symbol: '日', items: [
-        { label: '车辆运维计划', id: 'maintenance-plan', href: 'maintenance/maintenance-plan-list.html' },
-        { label: '周期运维任务配置', id: 'maintenance-periodic-config', href: 'maintenance/maintenance-periodic-config-list.html' },
+        { label: '周期运维检查标准', id: 'maintenance-plan', href: 'maintenance/maintenance-plan-list.html' },
+        { label: '项目周期运维配置', id: 'maintenance-periodic-config', href: 'maintenance/maintenance-periodic-config-list.html' },
         { label: '维护任务配置', id: 'maintenance-config', href: 'maintenance/maintenance-task-config-list.html', hidden: true },
-        { label: '周期运维任务台账', id: 'maintenance-task', href: 'maintenance/maintenance-task-list.html' },
+        { label: '项目周期运维台账', id: 'maintenance-task', href: 'maintenance/maintenance-task-list.html' },
       ]},
       { label: '维修管理', symbol: '修', items: [
         { label: '维修申请工单', id: 'repair-apply', disabled: true },

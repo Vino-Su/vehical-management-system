@@ -9,7 +9,7 @@
   页面用途：车辆资产管理 — 单车360度档案 + 车辆资产详情页，展示单台车辆的完整档案与运行状态。
   核心功能：1) Tab 分区展示：车辆总览（默认） / 运行监控 / 车辆档案 / 业务记录 / 生命周期 / 操作日志；
             2) 「车辆总览」由「运行总账」轻量指标条（累计里程/累计费用/车龄，费用口径悬浮提示）与当班决策看板（作业可用性/实时运行/当班保障/健康与损耗/合规与风险/当前提醒，提醒项可点击跳转）构成；
-            3) 业务记录中的「维保信息」只读接入维保管理-周期运维任务台账，支持维保统计概览（本月/本季度/本年/自定义）、日历视图与表格视图，点击日期查看当日任务；
+            3) 业务记录中的「维保信息」只读接入维保管理-项目周期运维台账，支持维保统计概览（本月/本季度/本年/自定义）、日历视图与表格视图，点击日期查看当日任务；
             4) 调度信息、BOM清单、变更记录、操作日志均支持筛选、分页（默认 10 条/页）与导出（导出前二次确认），各筛选区条件全部直接展示、不收起；
             5) 调度历史详情弹窗（步骤条 + 流程日志）、零部件变更时间线弹窗、图片预览。
   交互逻辑：维保信息为只读，不提供编辑入口；周期运维任务详情在新标签页打开；
@@ -5343,7 +5343,7 @@ document.addEventListener('keydown', function(e) {
 
 
     // ============================================================
-    // ===== 维保信息 - 周期运维（只读消费周期运维任务台账） =====
+    // ===== 维保信息 - 周期运维（只读消费项目周期运维台账） =====
     // ============================================================
 
     const PM_TYPE_ORDER = ['day', 'short', 'medium', 'long'];
@@ -5415,14 +5415,14 @@ document.addEventListener('keydown', function(e) {
       return '<span class="pm-status-tag ' + meta.cls + '">' + escapeHtml(status || '—') + '</span>';
     }
 
-    // --- 任务台账读取：唯一数据源为周期运维任务台账，按车架号/车辆编号匹配 ---
+    // --- 任务台账读取：唯一数据源为项目周期运维台账，按车架号/车辆编号匹配 ---
     function pmLoadTasks() {
       pmState.tasks = [];
       pmState.error = false;
       pmCycleMap = {};
       try {
         const store = window.MaintenanceStore;
-        if (!store || typeof store.tasks !== 'function') throw new Error('周期运维任务台账不可用');
+        if (!store || typeof store.tasks !== 'function') throw new Error('项目周期运维台账不可用');
         (store.cycles || []).forEach(function (cycle) { pmCycleMap[cycle.id] = cycle; });
         const vin = String((vehicleData && vehicleData.vin) || '').toUpperCase();
         const iotCode = String((vehicleData && vehicleData.iot_code) || '');

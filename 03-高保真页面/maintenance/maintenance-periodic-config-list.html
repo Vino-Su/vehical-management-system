@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>周期运维任务配置 - 车辆管理系统</title>
+  <title>项目周期运维配置 - 车辆管理系统</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="../components/common.css">
   <link rel="stylesheet" href="../components/fixed-table.css">
   <link rel="stylesheet" href="maintenance.css">
   <link rel="stylesheet" href="maintenance-periodic-config.css">
 </head>
-<!-- 页面用途：管理员跨项目只读查看各项目周期运维任务配置与状态（数据来源：站内系统周期运维配置），不提供编辑、启停、删除、导出和规则对比。 -->
+<!-- 页面用途：管理员跨项目只读查看各项目周期运维配置与状态（数据来源：站内系统周期运维配置），不提供编辑、启停、删除、导出和规则对比。 -->
 <body data-page="periodic-config-list">
   <div class="layout">
     <aside class="sidebar" id="sidebar"></aside>
@@ -21,13 +21,13 @@
           <div class="pc-summary" id="summaryCards" aria-label="周期运维配置全量概览"></div>
 
           <div class="pc-tabs-bar">
-            <div class="plan-tabs pc-tabs" id="viewTabs" role="tablist" aria-label="周期运维任务配置视图">
+            <div class="plan-tabs pc-tabs" id="viewTabs" role="tablist" aria-label="项目周期运维配置视图">
               <button type="button" role="tab" data-view="project" aria-selected="true">项目总览</button>
               <button type="button" role="tab" data-view="config" aria-selected="false">配置明细</button>
             </div>
           </div>
 
-          <form class="maintenance-search pc-filter" id="queryForm" aria-label="周期运维任务配置筛选">
+          <form class="maintenance-search pc-filter" id="queryForm" aria-label="项目周期运维配置筛选">
             <div class="query-field">
               <label for="q-project">项目</label>
               <select id="q-project"><option value="">全部项目</option></select>
@@ -40,12 +40,12 @@
                 <option value="has-unenabled">含未启用（停用/失效）</option>
                 <option value="has-disabled">含停用</option>
                 <option value="has-invalid">含失效</option>
-                <option value="no-plan">无适用计划</option>
+                <option value="no-plan">无适用检查标准</option>
               </select>
             </div>
             <div class="query-field pc-config-only">
-              <label for="q-plan">运维计划</label>
-              <select id="q-plan"><option value="">全部计划</option></select>
+              <label for="q-plan">检查标准</label>
+              <select id="q-plan"><option value="">全部检查标准</option></select>
             </div>
             <div class="query-field pc-config-only">
               <label for="q-model">适用车型</label>
@@ -61,7 +61,7 @@
             </div>
             <div class="query-field">
               <label for="q-keyword">关键词</label>
-              <input id="q-keyword" placeholder="项目 / 计划 / 配置名称">
+              <input id="q-keyword" placeholder="项目 / 检查标准 / 配置名称">
             </div>
             <div class="query-actions">
               <button class="btn btn-primary" type="submit">查询</button>

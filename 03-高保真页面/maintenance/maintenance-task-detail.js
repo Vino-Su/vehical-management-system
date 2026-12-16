@@ -313,7 +313,7 @@
     root.innerHTML=html;
     if(!plan){
       const name=root.querySelector('.td-identity-name');
-      name.textContent+='（原计划已删除）';name.title=name.textContent;
+      name.textContent+='（原检查标准已删除）';name.title=name.textContent;
     }
     bindEvents();
   }

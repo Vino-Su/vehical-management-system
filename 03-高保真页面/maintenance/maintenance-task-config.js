@@ -1,22 +1,22 @@
-/* 任务配置独立关联当前运维计划，维护范围、生成规则及启停。 */
+/* 任务配置独立关联当前检查标准，维护范围、生成规则及启停。 */
 (function(global){
   'use strict';
   const store=global.MaintenanceStore, byId=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   const label=c=>({draft:'草稿',enabled:'启用',disabled:'停用'}[c.status]||'—');
   const tag=c=>'<span class="tag tag-'+(c.status==='enabled'?'green':c.status==='draft'?'orange':'default')+'">'+label(c)+'</span>';
-  const planName=c=>store.configPlan(c)?.name||store.get(c.planId)?.name||'未关联计划';
+  const planName=c=>store.configPlan(c)?.name||store.get(c.planId)?.name||'未关联检查标准';
   const modelText=c=>(c.models||[]).join('、')||'待完善';
   const projectText=c=>c.scope==='all'?'全部项目':(c.projects||[]).join('、')||'待完善';
   const cycleText=c=>store.cycles.filter(x=>store.configPlan(c)?.items?.some(i=>i.cycle===x.id)).map(x=>x.name).join('、')||'—';
   const detailUrl=id=>'maintenance-task-config-detail.html?id='+encodeURIComponent(id);
   const planUrl=c=>c.planId?'maintenance-plan-detail.html?id='+encodeURIComponent(c.planId):'';
-  const planCell=c=>c.planId?'<a class="text-button" href="'+planUrl(c)+'">'+esc(planName(c))+'</a>':'<span class="muted">未关联计划</span>';
+  const planCell=c=>c.planId?'<a class="text-button" href="'+planUrl(c)+'">'+esc(planName(c))+'</a>':'<span class="muted">未关联检查标准</span>';
   const cells=arr=>arr.map(([k,v,span=''])=>'<div class="plan-description-item '+span+'"><dt>'+esc(k)+'</dt><dd>'+esc(v??'—')+'</dd></div>').join('');
   const activeCycles=c=>store.cycles.filter(x=>store.configPlan(c)?.items?.some(i=>i.cycle===x.id));
   function scheduleTable(c,editable=false){
     const cycles=activeCycles(c),values=store.configLeadTimes(c);
-    if(!cycles.length)return '<div class="schedule-empty">请先关联运维计划，系统将按计划包含的检查周期展示提前量。</div>';
+    if(!cycles.length)return '<div class="schedule-empty">请先关联检查标准，系统将按检查标准包含的检查周期展示提前量。</div>';
     return '<div class="schedule-table-scroll"><table class="schedule-table"><caption class="sr-only">各周期任务提前量与生成规则</caption><thead><tr><th scope="col">检查周期</th><th scope="col">周期与截止时间</th><th scope="col">任务提前量</th><th scope="col">可选范围</th><th scope="col">生成时间</th></tr></thead><tbody>'+cycles.map(cycle=>{
       const r=store.scheduleRules[cycle.id],value=values[cycle.id],inputId='lead-'+cycle.id;
       const control=r.fixed?'<span class="schedule-fixed">'+(cycle.id==='day'?'当天00:00生成':'0天（固定）')+'</span>':editable?'<div class="lead-input"><input id="'+inputId+'" type="number" min="'+r.min+'" max="'+r.max+'" step="1" inputmode="numeric" value="'+esc(value??'')+'" data-lead-cycle="'+cycle.id+'" aria-label="'+cycle.name+'任务提前量（天）" aria-describedby="'+inputId+'-error"><span>天</span></div><div id="'+inputId+'-error" class="field-error" role="alert"></div>':esc(value===''||value===null?'待填写':value+'天');
@@ -49,7 +49,7 @@
       const all=store.configAll().filter(c=>(!name||c.name.toLowerCase().includes(name))&&(!plan||c.planId===plan)&&(!model||c.models.includes(model))&&(!project||c.scope==='all'||c.projects.includes(project))&&(!status||c.status===status));
       page=Math.max(1,Math.min(page,Math.ceil(all.length/size)||1));
       byId('configBody').innerHTML=all.length?all.slice((page-1)*size,page*size).map(c=>'<tr><td class="description-cell">'+esc(c.name)+'</td><td class="description-cell"><a class="text-button" href="'+planUrl(c)+'">'+esc(planName(c))+'</a></td><td title="'+esc(modelText(c))+'">'+esc(c.models.length>1?c.models[0]+' 等'+c.models.length+'个车型':modelText(c))+'</td><td class="description-cell">'+esc(projectText(c))+'</td><td>'+tag(c)+'</td><td class="num">'+(c.status==='enabled'&&c.effectiveAt?esc(c.effectiveAt)+(c.effectiveAt>store.now()?'<div class="muted">待生效</div>':''):'—')+'</td><td class="num">'+esc(c.updatedAt||'—')+'</td><td><span class="row-links"><a class="text-button" href="'+detailUrl(c.id)+'">详情</a><a class="text-button" href="maintenance-task-config-edit.html?id='+encodeURIComponent(c.id)+'">'+(c.status==='draft'?'继续完善':'编辑')+'</a>'+(c.status==='draft'?'':'<button class="text-button" type="button" data-toggle="'+esc(c.id)+'">'+(c.status==='enabled'?'停用':'启用')+'</button>')+'<button class="text-button danger" type="button" data-delete="'+esc(c.id)+'">删除</button></span></td></tr>').join(''):'<tr><td colspan="8"><div class="empty-state"><h3>暂无维护任务配置</h3><div>请调整查询条件或新增配置。</div></div></td></tr>';
-      byId('configBody').querySelectorAll('a[href=""]').forEach(a=>{const span=document.createElement('span');span.className='muted';span.textContent='未关联计划';a.replaceWith(span);});
+      byId('configBody').querySelectorAll('a[href=""]').forEach(a=>{const span=document.createElement('span');span.className='muted';span.textContent='未关联检查标准';a.replaceWith(span);});
       byId('configBody').querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>toggle(b.dataset.toggle,render));
       byId('configBody').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const c=store.configGet(b.dataset.delete);Common.confirm({title:'删除任务配置',content:'确认删除“'+esc(c.name)+'”？不再生成新任务，历史任务及生成时快照保留。',danger:true,onOk:()=>{try{store.configRemove(c.id);Common.showToast('任务配置已删除','success');render();}catch(e){byId('loadError').textContent=e.message;}}});});
       if(!pager)pager=new Pagination({container:'pager',pageSize:size,pageSizeOptions:[10,20,50],onPageChange:(p,s)=>{page=p;size=s;render();}});pager.setTotal(all.length);pager.setPage(page);
@@ -60,11 +60,11 @@
   function detail(){
     const c=store.configGet(new URLSearchParams(location.search).get('id'));if(!c){unavailable();return;}
     byId('configTitle').textContent=c.name;byId('configState').innerHTML=tag(c);
-    byId('configSummary').textContent='关联计划：'+planName(c)+'　包含周期：'+cycleText(c);
+    byId('configSummary').textContent='关联检查标准：'+planName(c)+'　包含周期：'+cycleText(c);
     byId('editConfig').href='maintenance-task-config-edit.html?id='+encodeURIComponent(c.id);
-    if(c.planId){const view=document.createElement('a');view.className='btn';view.href=planUrl(c);view.textContent='查看关联计划';byId('editConfig').before(view);}
+    if(c.planId){const view=document.createElement('a');view.className='btn';view.href=planUrl(c);view.textContent='查看关联检查标准';byId('editConfig').before(view);}
     byId('toggleConfig').textContent=c.status==='enabled'?'停用':'启用';byId('toggleConfig').hidden=c.status==='draft';byId('toggleConfig').onclick=()=>toggle(c.id,()=>location.reload());
-    byId('configInfo').innerHTML=cells([['配置名称',c.name,'wide'],['关联运维计划',planName(c),'wide'],['包含周期',cycleText(c),'wide'],['适用车型',modelText(c),'full'],['适用项目',projectText(c),'full'],['配置状态',label(c)],['生效时间',c.status==='enabled'?(c.effectiveAt+(c.effectiveAt>store.now()?'（待生效）':'')):'—','wide'],['创建人',c.createdBy],['创建时间',c.createdAt],['更新人',c.updatedBy],['更新时间',c.updatedAt],['备注',c.notes||'—','full']]);
+    byId('configInfo').innerHTML=cells([['配置名称',c.name,'wide'],['关联检查标准',planName(c),'wide'],['包含周期',cycleText(c),'wide'],['适用车型',modelText(c),'full'],['适用项目',projectText(c),'full'],['配置状态',label(c)],['生效时间',c.status==='enabled'?(c.effectiveAt+(c.effectiveAt>store.now()?'（待生效）':'')):'—','wide'],['创建人',c.createdBy],['创建时间',c.createdAt],['更新人',c.updatedBy],['更新时间',c.updatedAt],['备注',c.notes||'—','full']]);
     const readonlyOptions=options=>'<div class="check-options config-readonly-options">'+options.map(([text,checked])=>'<label><input type="checkbox" disabled'+(checked?' checked':'')+'>'+esc(text)+'</label>').join('')+'</div>';
     byId('ruleInfo').innerHTML='<div class="plan-description-item full"><dt>豁免车辆资产状态</dt><dd>'+readonlyOptions(store.exemptStatuses.map(x=>[x,c.exempt.includes(x)]))+'</dd></div>'
       +'<div class="plan-description-item full"><dt>日例保豁免</dt><dd>'+readonlyOptions([['无作业任务车辆免日检',c.noWork]])+'</dd></div>'
@@ -99,9 +99,9 @@
     byId('saveDraft').hidden=false;
     byId('saveHint').textContent=current?.status==='enabled'?'正式保存保持启用；如需清空必填项或暂存修改，请保存为草稿（将停止生成新任务）。':'必填项未完成时只能保存为草稿；完整保存后为停用，需单独启用。';
     const plans=store.all().filter(p=>p.status==='enabled'||p.id===current?.planId);
-    byId('planSelect').innerHTML='<option value="">请选择运维计划</option>'+plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.status==='draft'?'（待完善）':p.status==='disabled'?'（已停用）':'')+'</option>').join('');
+    byId('planSelect').innerHTML='<option value="">请选择检查标准</option>'+plans.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.status==='draft'?'（待完善）':p.status==='disabled'?'（已停用）':'')+'</option>').join('');
     byId('planSelect').value=state.planId;
-    byId('planSelect').parentElement.querySelector('.muted').textContent='正式保存和启用必须关联可用计划；如需暂时解除关联，请保存为草稿。';
+    byId('planSelect').parentElement.querySelector('.muted').textContent='正式保存和启用必须关联可用检查标准；如需暂时解除关联，请保存为草稿。';
     byId('planSelect').onchange=e=>{state.planId=e.target.value;byId('planError').textContent='';renderSchedule();};
     renderSchedule();
     const modelSelect=SearchSelect.init({container:'#modelSelect',multiple:true,placeholder:'搜索并选择车型',items:store.models.map(x=>({value:x,label:x})),getValue:x=>x.value,getLabel:x=>x.label,matchText:x=>x.label,onChange:v=>{state.models=v;byId('modelError').textContent='';}});
@@ -125,7 +125,7 @@
     byId('saveDraft').onclick=()=>{collect();if(!validateLeadInputs(true)){byId('formErrors').textContent='请修正任务提前量后保存草稿。';byId('leadTimeRules').querySelector('[aria-invalid="true"]')?.focus();return;}const save=()=>{try{const saved=store.configSaveDraft(state);Common.showToast('草稿已保存，未生成新任务','success');location.href=detailUrl(saved.id);}catch(e){byId('formErrors').textContent=e.message;byId('formErrors').focus();}};if(current?.status==='enabled')Common.confirm({title:'保存为草稿',content:'保存为草稿后将停止生成新维护任务，并取消尚未生效的启用安排；已生成任务及执行结果保留。确认继续吗？',okText:'确认保存草稿',onOk:save});else save();};
     byId('configForm').onsubmit=e=>{
       e.preventDefault();collect();
-      byId('nameError').textContent=state.name?'':'请填写任务配置名称';byId('planError').textContent=state.planId?'':'请选择有效的运维计划';
+      byId('nameError').textContent=state.name?'':'请填写任务配置名称';byId('planError').textContent=state.planId?'':'请选择有效的检查标准';
       byId('modelError').textContent=state.models.length?'':'请至少选择一个适用车型';
       byId('projectError').textContent=state.scope==='all'||state.projects.length?'':'请至少选择一个适用项目';
       if(!validateLeadInputs()){byId('formErrors').textContent='请补全或修正任务提前量；未填写时可保存为草稿。';byId('leadTimeRules').querySelector('[aria-invalid="true"]')?.focus();return;}

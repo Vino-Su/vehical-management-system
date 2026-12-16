@@ -11,7 +11,7 @@
   'use strict';
 
   const STORAGE_KEY = 'vehicle-system-permission-v1';
-  const STORE_VERSION = 4;
+  const STORE_VERSION = 5;
   const SEED_TIME = '2026-12-10 09:00';
 
   const TYPE_LABELS = {
@@ -240,7 +240,7 @@
         id: 'role-maintenance',
         name: '维保管理员',
         code: 'MAINT_ADMIN',
-        description: '负责车辆运维计划、周期运维任务和故障码信息维护。',
+        description: '负责周期运维检查标准、周期运维任务和故障码信息维护。',
         status: 'enabled',
         builtIn: false,
         permissionCodes: operationCodes([
@@ -331,18 +331,27 @@
     if (!Array.isArray(parsed.nodes)) return false;
     let changed = false;
     // 2026-12-10：故障码维护页面更名为故障码信息维护，同步已持久化的系统页面节点名称。
+    // 2026-12-16：运维模块三个页面及维保管理员角色描述更名，同步已持久化数据。
+    const pageNameUpdates = {
+      'page:vehicle-fault-code': '故障码信息维护',
+      'page:maintenance-plan': '周期运维检查标准',
+      'page:maintenance-periodic-config': '项目周期运维配置',
+      'page:maintenance-task': '项目周期运维台账'
+    };
     parsed.nodes.forEach(node => {
-      if (node && node.code === 'page:vehicle-fault-code' && node.name === '故障码维护') {
-        node.name = '故障码信息维护';
+      if (node && pageNameUpdates[node.code] && node.name !== pageNameUpdates[node.code]) {
+        node.name = pageNameUpdates[node.code];
         changed = true;
       }
     });
+    const legacyRoleDescriptions = [
+      '负责车辆维护计划、周期运维任务和故障码维护。',
+      '负责车辆维护计划、周期运维任务和故障码信息维护。',
+      '负责车辆运维计划、周期运维任务和故障码信息维护。'
+    ];
     (parsed.roles || []).forEach(role => {
-      if (role && role.description === '负责车辆维护计划、周期运维任务和故障码维护。') {
-        role.description = '负责车辆运维计划、周期运维任务和故障码信息维护。';
-        changed = true;
-      } else if (role && role.description === '负责车辆维护计划、周期运维任务和故障码信息维护。') {
-        role.description = '负责车辆运维计划、周期运维任务和故障码信息维护。';
+      if (role && legacyRoleDescriptions.includes(role.description)) {
+        role.description = '负责周期运维检查标准、周期运维任务和故障码信息维护。';
         changed = true;
       }
     });

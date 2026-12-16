@@ -1,4 +1,4 @@
-/* 周期运维任务配置：跨项目只读汇总页逻辑（对齐站内系统周期运维配置口径）。 */
+/* 项目周期运维配置：跨项目只读汇总页逻辑（对齐站内系统周期运维配置口径）。 */
 (function () {
   'use strict';
 
@@ -101,7 +101,7 @@
     $('q-project').innerHTML = '<option value="">全部项目</option>' +
       D.projects.map((project) => '<option value="' + esc(project) + '">' + esc(project) + '</option>').join('');
 
-    $('q-plan').innerHTML = '<option value="">全部计划</option>' +
+    $('q-plan').innerHTML = '<option value="">全部检查标准</option>' +
       D.plans.map((plan) => '<option value="' + esc(plan.id) + '">' + esc(plan.name) + '</option>').join('');
 
     const models = [];
@@ -158,7 +158,7 @@
     const stats = collectStats();
     const projectSubParts = ['全启用 ' + stats.fullEnabledProjects];
     if (stats.unenabledProjects) projectSubParts.push('含未启用 ' + stats.unenabledProjects);
-    if (stats.noPlanProjects) projectSubParts.push('无计划 ' + stats.noPlanProjects);
+    if (stats.noPlanProjects) projectSubParts.push('无检查标准 ' + stats.noPlanProjects);
 
     const enabledSub = stats.pendingEffective
       ? '含待生效 ' + stats.pendingEffective
@@ -203,7 +203,7 @@
         label: '失效配置数',
         value: stats.invalid,
         alert: stats.invalid > 0,
-        sub: stats.invalid ? '关联计划停用或已删除' : '暂无失效配置',
+        sub: stats.invalid ? '关联检查标准停用或已删除' : '暂无失效配置',
         cls: 'is-red'
       }
     ];
@@ -390,8 +390,8 @@
       button.setAttribute('aria-selected', button.dataset.view === view ? 'true' : 'false');
     });
     $('q-keyword').placeholder = view === 'project'
-      ? '项目 / 计划 / 配置名称'
-      : '项目 / 配置 / 计划 / 车型';
+      ? '项目 / 检查标准 / 配置名称'
+      : '项目 / 配置 / 检查标准 / 车型';
 
     currentPage = 1;
     if (pager) pager.setPage(1);
@@ -508,7 +508,7 @@
         if (cmp !== 0) return projectSort === 'updated-desc' ? cmp : -cmp;
         return a.project.localeCompare(b.project, 'zh-CN');
       }
-      // 默认异常优先：含失效 -> 含停用 -> 全部启用 -> 无计划
+      // 默认异常优先：含失效 -> 含停用 -> 全部启用 -> 无检查标准
       const pa = projectPriority(a);
       const pb = projectPriority(b);
       if (pa !== pb) return pa - pb;
@@ -840,7 +840,7 @@
 
     let basicItems = '' +
       infoItem('项目', esc(config.project)) +
-      infoItem('运维计划', esc(config.planName) + '（' + esc(planMeta.label) + '）') +
+      infoItem('检查标准', esc(config.planName) + '（' + esc(planMeta.label) + '）') +
       infoItem('适用车型', esc((config.models || []).join('、'))) +
       infoItem('配置状态', stateTag(state));
 

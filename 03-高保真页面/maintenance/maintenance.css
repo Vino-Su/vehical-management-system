@@ -102,7 +102,7 @@
 .file-remove:hover{background:#fff2f0;border-radius:4px}
 .item-modal .form-row>label{width:90px;flex-basis:90px}
 .selected-count{color:var(--text-secondary);font-size:13px}
-/* 计划工作区：工具栏与分页留在可视区，只有检查项/配置内容滚动。 */
+/* 检查标准工作区：工具栏与分页留在可视区，只有检查项/配置内容滚动。 */
 .plan-content{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .plan-workspace{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
 .plan-workspace .detail-bar{flex-shrink:0;margin-bottom:12px;padding-bottom:12px}
@@ -242,7 +242,7 @@
 .source-modal{width:800px}
 .source-modal .rule-list dt{width:156px;flex-basis:156px}
 .source-modal dd{min-width:0;white-space:pre-line;overflow-wrap:anywhere}
-/* 计划新增、编辑与详情统一分组标题及边框网格，长规则完整换行。 */
+/* 检查标准新增、编辑与详情统一分组标题及边框网格，长规则完整换行。 */
 .plan-workspace .plan-section-title{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:18px;line-height:28px}
 .plan-workspace .plan-section-title::before{content:"";width:3px;height:18px;border-radius:2px;background:var(--primary);flex-shrink:0}
 .plan-config-panel .form-section{padding-bottom:0;border:0;margin-bottom:32px}
@@ -276,7 +276,7 @@
 .effective-options small{display:block;color:var(--text-secondary);font-size:12px;line-height:20px}
 @media(max-width:1400px){.info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.query-actions{margin-left:0}}
 @media(max-width:900px){.maintenance-form .form-grid,.info-grid{grid-template-columns:1fr}.query-field input,.query-field select{width:160px}}
-/* 拆分后的任务配置复用计划表单及详情样式。 */
+/* 拆分后的任务配置复用检查标准表单及详情样式。 */
 .page-tip{margin-left:16px;color:var(--text-secondary);font-size:12px;line-height:22px}
 .config-list{display:grid;gap:12px}
 .config-source-note{margin:-12px 0 12px;font-size:13px;color:var(--text-secondary)}
@@ -376,7 +376,7 @@
 .maintenance-form .form-row .item-tag-editor input[type="text"],.maintenance-form .form-row .item-tag-editor input[type="text"]:focus{flex:1;min-width:0;width:0;height:28px;padding:0 4px;border:0;box-shadow:none;outline:none}
 .item-tag-entry button{flex-shrink:0;border:0;background:none;color:var(--primary);cursor:pointer;padding:0 4px;line-height:28px}
 .item-tag-hint{margin-top:4px;font-size:12px;line-height:20px;color:var(--text-secondary)}
-/* 适用车型选择：替代原下拉，弹窗展示车型已有计划、业务项目与周期。 */
+/* 适用车型选择：替代原下拉，弹窗展示车型已有检查标准、业务项目与周期。 */
 .model-picker{min-width:0}
 .model-picker-control{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:32px;padding:3px 32px 3px 8px;border:1px solid var(--border-input);border-radius:var(--radius);background:var(--bg-container);cursor:pointer;transition:border-color .2s,box-shadow .2s}
 .model-picker-control:hover{border-color:var(--primary-hover)}

@@ -47,7 +47,7 @@
     document.body.append(overlay);
     byId('arrangementGroupForm').onsubmit=event=>{
       event.preventDefault();const name=byId('arrangementGroupName').value.trim();
-      const error=!name?'请输入检查组名称':plan.manualGroups.some(g=>g.id!==id&&g.name.trim()===name)?'当前计划已有同名检查组，请使用其他名称':'';
+      const error=!name?'请输入检查组名称':plan.manualGroups.some(g=>g.id!==id&&g.name.trim()===name)?'当前检查标准已有同名检查组，请使用其他名称':'';
       byId('arrangementGroupError').textContent=error;if(error){byId('arrangementGroupName').focus();return;}
       let group=current;
       if(group)group.name=name;else{group={id:store.uid(),name,order:Math.max(-1,...plan.manualGroups.map(g=>g.order))+1};plan.manualGroups.push(group);}
@@ -305,7 +305,7 @@
     byId('cycleTabs').onclick=e=>{const b=e.target.closest('[data-filter]');if(b){active=b.dataset.filter;resetView();}};
     byId('toggleGroups').onclick=()=>{const expand=headingKeys.every(k=>collapsed.has(k));if(expand)collapsed.clear();else headingKeys.forEach(k=>collapsed.add(k));render();};
     const nextOrder=()=>Math.max(-1,...plan.items.map(x=>x.groupOrder??0))+1;
-    function assign(items,id) {let order=nextOrder();items.forEach(x=>{if(x.manualGroupId!==id){x.manualGroupId=id;x.groupOrder=order++;}});selected.clear();render();Common.showToast('检查组已更新，保存计划后生效','success');}
+    function assign(items,id) {let order=nextOrder();items.forEach(x=>{if(x.manualGroupId!==id){x.manualGroupId=id;x.groupOrder=order++;}});selected.clear();render();Common.showToast('检查组已更新，保存检查标准后生效','success');}
     function assignDialog(groupId) {
       const group=plan.manualGroups.find(g=>g.id===groupId);if(!group)return;
       byId('arrangementAssignModal')?.remove();const overlay=document.createElement('div');overlay.id='arrangementAssignModal';overlay.className='modal-overlay arrangement-assign-modal';overlay.dataset.transient='1';
@@ -326,19 +326,19 @@
         const item=plan.items.find(x=>x.id===(b.dataset.videoUpload||b.dataset.videoReplace));
         if(item)pickVideo(meta=>{
           if(item.videoId&&videoSession.has(item.videoId))URL.revokeObjectURL(videoSession.get(item.videoId));
-          Object.assign(item,meta);render();Common.showToast('示例视频已上传，保存计划后生效','success');
+          Object.assign(item,meta);render();Common.showToast('示例视频已上传，保存检查标准后生效','success');
         });
       }
-      if(b.dataset.videoRemove){const item=plan.items.find(x=>x.id===b.dataset.videoRemove);if(item)Common.confirm({title:'移除示例视频',content:`确认移除“${esc(item.videoName)}”？保存计划后生效。`,danger:true,onOk:()=>{const url=videoSession.get(item.videoId);if(url)URL.revokeObjectURL(url);videoSession.delete(item.videoId);delete item.videoId;delete item.videoName;delete item.videoSize;render();}});}
+      if(b.dataset.videoRemove){const item=plan.items.find(x=>x.id===b.dataset.videoRemove);if(item)Common.confirm({title:'移除示例视频',content:`确认移除“${esc(item.videoName)}”？保存检查标准后生效。`,danger:true,onOk:()=>{const url=videoSession.get(item.videoId);if(url)URL.revokeObjectURL(url);videoSession.delete(item.videoId);delete item.videoId;delete item.videoName;delete item.videoSize;render();}});}
       if(b.dataset.editItem)onEdit(b.dataset.editItem);
       if(b.dataset.addStage!==undefined)onEdit(null,{checkStage:b.dataset.addStage});
       if(b.dataset.addGroup)onEdit(null,{checkStage:'manual',manualGroupId:b.dataset.addGroup});
       if(b.dataset.assignGroup)assignDialog(b.dataset.assignGroup);
       if(b.dataset.renameGroup)groupDialog(plan,b.dataset.renameGroup,render);
-      if(b.dataset.dissolveGroup){const g=plan.manualGroups.find(g=>g.id===b.dataset.dissolveGroup);Common.confirm({title:'解散人工检查组',content:`确认解散“${esc(g.name)}”？组内检查项将移至人工检查的未分组区域，保存计划后生效。`,danger:true,onOk:()=>{plan.manualGroups=plan.manualGroups.filter(x=>x.id!==g.id);assign(plan.items.filter(x=>x.manualGroupId===g.id),'');}});}
+      if(b.dataset.dissolveGroup){const g=plan.manualGroups.find(g=>g.id===b.dataset.dissolveGroup);Common.confirm({title:'解散人工检查组',content:`确认解散“${esc(g.name)}”？组内检查项将移至人工检查的未分组区域，保存检查标准后生效。`,danger:true,onOk:()=>{plan.manualGroups=plan.manualGroups.filter(x=>x.id!==g.id);assign(plan.items.filter(x=>x.manualGroupId===g.id),'');}});}
       if(b.dataset.moveGroup&&isUnfiltered()){const sorted=groups(plan),i=sorted.findIndex(g=>g.id===b.dataset.moveGroup),j=i+Number(b.dataset.direction);if(j>=0&&j<sorted.length){[sorted[i],sorted[j]]=[sorted[j],sorted[i]];sorted.forEach((g,i)=>g.order=i);render();}}
       if(b.dataset.moveItem&&isUnfiltered()){const x=plan.items.find(x=>x.id===b.dataset.moveItem),siblings=ordered(plan.items.filter(i=>bucket(i)===bucket(x))),i=siblings.indexOf(x),j=i+Number(b.dataset.direction);if(j>=0&&j<siblings.length){[siblings[i],siblings[j]]=[siblings[j],siblings[i]];siblings.forEach((x,i)=>{x.groupOrder=i;x.stageOrder=i;});render();}}
-      if(b.dataset.removeItem)Common.confirm({title:'删除检查项',content:'确认删除该检查项？保存计划后生效。',danger:true,onOk:()=>{plan.items=plan.items.filter(x=>x.id!==b.dataset.removeItem);selected.delete(b.dataset.removeItem);render();}});
+      if(b.dataset.removeItem)Common.confirm({title:'删除检查项',content:'确认删除该检查项？保存检查标准后生效。',danger:true,onOk:()=>{plan.items=plan.items.filter(x=>x.id!==b.dataset.removeItem);selected.delete(b.dataset.removeItem);render();}});
     };
     byId('itemsTable').onchange=e=>{if(!editable)return;if(e.target.id==='checkAllItems')shown.forEach(x=>e.target.checked?selected.add(x.id):selected.delete(x.id));else if(e.target.classList.contains('item-check'))e.target.checked?selected.add(e.target.dataset.item):selected.delete(e.target.dataset.item);byId('itemsTable').querySelectorAll('.item-check').forEach(c=>c.checked=selected.has(c.dataset.item));batchState();};
     if(editable){
@@ -348,10 +348,10 @@
       byId('batchNewGroup').onclick=()=>groupDialog(plan,null,g=>{render();byId('batchGroup').value=g.id;});
       byId('applyBatch').onclick=()=>{
         const items=selectedItems(),action=byId('batchAction').value;if(!items.length)return;
-        if(action==='cycle'){items.forEach(x=>x.cycle=byId('batchCycle').value);selected.clear();render();Common.showToast('检查周期已更新，保存计划后生效','success');}
+        if(action==='cycle'){items.forEach(x=>x.cycle=byId('batchCycle').value);selected.clear();render();Common.showToast('检查周期已更新，保存检查标准后生效','success');}
         else if(action==='stage'){
           const target=byId('batchStage').value;
-          const apply=()=>{let order=nextOrder();items.forEach(x=>{if(x.checkStage!==target){x.checkStage=target;x.manualGroupId='';x.groupOrder=order++;x.stageOrder=x.groupOrder;}});selected.clear();render();Common.showToast('检查环节已更新，保存计划后生效','success');};
+          const apply=()=>{let order=nextOrder();items.forEach(x=>{if(x.checkStage!==target){x.checkStage=target;x.manualGroupId='';x.groupOrder=order++;x.stageOrder=x.groupOrder;}});selected.clear();render();Common.showToast('检查环节已更新，保存检查标准后生效','success');};
           if(items.some(x=>x.checkStage==='manual'&&x.manualGroupId&&target!=='manual'))Common.confirm({title:'变更检查环节',content:'选中项将移出当前人工检查组，确认继续？',onOk:apply});else apply();
         }else if(items.every(x=>x.checkStage==='manual')){
           const id=action==='group'?byId('batchGroup').value:'';
@@ -375,7 +375,7 @@
     zip.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="检查项导入模板" sheetId="1" r:id="rId1"/></sheets></workbook>');
     zip.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
     zip.file('xl/worksheets/sheet1.xml',sheet);
-    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='运维计划检查项导入模板.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='周期运维检查标准检查项导入模板.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     Common.showToast('导入模板已下载','success');
   }
   global.MaintenanceArrangement={list,groupDialog,groupOptions,downloadTemplate,video:{size:videoSize,dialog:videoDialog,pick:pickVideo}};

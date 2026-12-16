@@ -1,4 +1,4 @@
-/* 日常维护页面交互：列表筛选、计划草稿编辑、周期查看、任务只读追溯。 */
+/* 日常维护页面交互：列表筛选、检查标准草稿编辑、周期查看、任务只读追溯。 */
 (function(){
   'use strict';
   const page=document.body.dataset.page;
@@ -23,7 +23,7 @@
       body.innerHTML=slice.length?slice.map(p=>{
         const cs=[...new Set(p.items.map(i=>cycle(i.cycle).name))],models=planModels(p),modelText=models.length?(models.length>1?models[0]+' 等'+models.length+'个车型':models[0]):'待完善';
         return '<tr data-plan="'+esc(p.id)+'"><td class="description-cell" title="'+esc(p.name)+'">'+esc(p.name)+'</td><td class="description-cell" title="'+esc(models.join('、')||'待完善')+'">'+esc(modelText)+'</td><td>'+(cs.map(x=>tag(x,'blue')).join(' ')||'—')+'</td><td>'+p.items.length+'</td><td>'+tag(MaintenanceLifecycle.label(p),p.status==='enabled'?'green':p.status==='draft'?'orange':'default')+'</td><td class="num">'+esc(p.createdAt||'—')+'</td><td>'+esc(p.createdBy||'—')+'</td><td class="num">'+esc(p.updatedAt||'—')+'</td><td>'+esc(p.updatedBy||'—')+'</td><td><span class="row-links"><a class="text-button" href="maintenance-plan-detail.html?id='+encodeURIComponent(p.id)+'">详情</a><a class="text-button" href="maintenance-plan-edit.html?id='+encodeURIComponent(p.id)+'">'+(p.status==='draft'?'继续完善':'编辑')+'</a>'+(p.status==='draft'?'':'<button class="text-button" type="button" data-toggle="'+esc(p.id)+'">'+(p.status==='enabled'?'停用':'恢复')+'</button>')+'<button class="text-button danger" type="button" data-delete="'+esc(p.id)+'">删除</button></span></td></tr>';
-      }).join(''):'<tr><td colspan="10"><div class="empty-state"><h3>暂无运维计划</h3><div>没有匹配的数据，请调整查询条件或新增计划。</div></div></td></tr>';
+      }).join(''):'<tr><td colspan="10"><div class="empty-state"><h3>暂无检查标准</h3><div>没有匹配的数据，请调整查询条件或新增检查标准。</div></div></td></tr>';
       body.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=()=>{const p=store.get(b.dataset.toggle);MaintenanceLifecycle[p.status==='enabled'?'disable':'enable'](p.id,render);});
       body.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{
         const id=b.dataset.delete,p=store.get(id);
@@ -36,8 +36,8 @@
           +'站内系统关联配置：'+siteConfigs+' 条，将通知站内系统标记为无效<br>'
           +'已生成周期运维任务：'+taskCount+' 条，将全部保留</div>'
           +'<div style="margin-top:8px;color:var(--text-secondary)">已完成、进行中及待开始的任务均不受影响。</div>';
-        Common.confirm({title:'删除运维计划',content,okText:'删除',danger:true,onOk:()=>{
-          try{store.remove(id);Common.showToast('运维计划已删除，关联配置已失效','success');render();}
+        Common.confirm({title:'删除检查标准',content,okText:'删除',danger:true,onOk:()=>{
+          try{store.remove(id);Common.showToast('检查标准已删除，关联配置已失效','success');render();}
           catch(err){document.getElementById('loadError').textContent=err.message;}
         }});
       });
@@ -60,7 +60,7 @@
       const el=document.getElementById('q-plan');if(!el)return;
       const names=new Map();
       store.tasks().forEach(t=>{if(t.planId&&!names.has(t.planId))names.set(t.planId,t.planName||'—')});
-      el.innerHTML='<option value="">全部计划</option>'+[...names.entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'zh-CN')).map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
+      el.innerHTML='<option value="">全部检查标准</option>'+[...names.entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]),'zh-CN')).map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
     };
     const syncUrl=()=>{try{const url=new URL(location.href);activeTab==='pending'?url.searchParams.delete('tab'):url.searchParams.set('tab',activeTab);history.replaceState(null,'',url)}catch(e){}};
     const updateSelectionState=()=>{
@@ -124,7 +124,7 @@
     document.getElementById('resetQuery').onclick=()=>{document.getElementById('queryForm').reset();appliedFilters=readFilters();selectedIds.clear();pageNo=1;activeTab='pending';syncUrl();render()};
     document.getElementById('clearSelectionButton').onclick=()=>{selectedIds.clear();render()};
     document.getElementById('exportButton').onclick=()=>{ListExport.run({rows:currentRows,selectedIds,currentPage:pageNo,pageSize,onExport:(rows,scope)=>{exportRows=rows;document.getElementById('exportDescription').textContent=(scope.selected?'当前页已选 ':'当前查询结果全部 ')+rows.length+' 条';document.getElementById('exportFileName').value='维护任务-'+new Date().toLocaleDateString('sv-SE')+'.csv';Common.openModal('exportModal');}})};
-    document.getElementById('confirmExportButton').onclick=()=>{let name=document.getElementById('exportFileName').value.trim().replace(/[\\/:*?"<>|]/g,'_');if(!name){Common.showToast('请输入文件名','warning');return}if(!/\.csv$/i.test(name))name+='.csv';exportCSV({filename:name,headers:['任务编号','车辆编号','归属项目','运维计划','检查周期','任务类型','生成时间','任务状态','实际完成时间','完成人'],rows:exportRows.map(t=>{const c=cycle(t.cycle);return [t.id,t.iotCode||'',t.project,t.planName,c.name,c.type,t.generated,t.status,t.completed||'',t.completedBy||'']})});Common.closeModal('exportModal');Common.showToast('已导出 '+exportRows.length+' 条维护任务','success')};
+    document.getElementById('confirmExportButton').onclick=()=>{let name=document.getElementById('exportFileName').value.trim().replace(/[\\/:*?"<>|]/g,'_');if(!name){Common.showToast('请输入文件名','warning');return}if(!/\.csv$/i.test(name))name+='.csv';exportCSV({filename:name,headers:['任务编号','车辆编号','归属项目','检查标准','检查周期','任务类型','生成时间','任务状态','实际完成时间','完成人'],rows:exportRows.map(t=>{const c=cycle(t.cycle);return [t.id,t.iotCode||'',t.project,t.planName,c.name,c.type,t.generated,t.status,t.completed||'',t.completedBy||'']})});Common.closeModal('exportModal');Common.showToast('已导出 '+exportRows.length+' 条维护任务','success')};
     document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>Common.closeModal(b.dataset.close));
     setPlanOptions();appliedFilters=readFilters();syncUrl();render();
   }
