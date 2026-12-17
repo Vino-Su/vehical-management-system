@@ -77,12 +77,20 @@
       project:document.getElementById('q-project')?.value||'',
       type:document.getElementById('q-type')?.value||'',
       generatedStart:document.getElementById('q-generated-start')?.value||'',
-      generatedEnd:document.getElementById('q-generated-end')?.value||''
+      generatedEnd:document.getElementById('q-generated-end')?.value||'',
+      completedStart:document.getElementById('q-completed-start')?.value||'',
+      completedEnd:document.getElementById('q-completed-end')?.value||''
     });
     // 页签计数只受已提交的查询条件影响，不受当前页签影响；未点击查询的输入不参与筛选。
     const scopedRows=()=>{
       const f=appliedFilters||readFilters();
-      return store.tasks().filter(t=>(!f.taskNo||t.id.toLowerCase().includes(f.taskNo))&&(!f.iotCode||(t.iotCode||'').toLowerCase().includes(f.iotCode))&&(!f.planId||t.planId===f.planId)&&(!f.project||t.project===f.project)&&(!f.type||cycle(t.cycle).type===f.type)&&(!f.generatedStart||t.generated.slice(0,10)>=f.generatedStart)&&(!f.generatedEnd||t.generated.slice(0,10)<=f.generatedEnd));
+      const completedMatches=t=>{
+        if(!f.completedStart&&!f.completedEnd)return true;
+        const day=String(t.completed||'').slice(0,10);
+        if(!day)return false;
+        return (!f.completedStart||day>=f.completedStart)&&(!f.completedEnd||day<=f.completedEnd);
+      };
+      return store.tasks().filter(t=>(!f.taskNo||t.id.toLowerCase().includes(f.taskNo))&&(!f.iotCode||(t.iotCode||'').toLowerCase().includes(f.iotCode))&&(!f.planId||t.planId===f.planId)&&(!f.project||t.project===f.project)&&(!f.type||cycle(t.cycle).type===f.type)&&(!f.generatedStart||t.generated.slice(0,10)>=f.generatedStart)&&(!f.generatedEnd||t.generated.slice(0,10)<=f.generatedEnd)&&completedMatches(t));
     };
     const rowsForTab=()=>{
       const tab=TABS.find(t=>t.key===activeTab)||TABS[1],rows=scopedRows();
@@ -105,22 +113,15 @@
       currentRows=all;
       pageNo=Math.max(1,Math.min(pageNo,Math.ceil(all.length/pageSize)||1));
       const body=document.getElementById('taskBody'),slice=all.slice((pageNo-1)*pageSize,pageNo*pageSize);
-      body.innerHTML=slice.length?slice.map(t=>`<tr class="${selectedIds.has(t.id)?'selected':''}"><td><input class="row-check" type="checkbox" data-id="${esc(t.id)}" aria-label="选择任务${esc(t.id)}" ${selectedIds.has(t.id)?'checked':''}></td><td class="num">${esc(t.id)}</td><td class="num">${esc(t.iotCode||'—')}</td><td>${esc(t.project)}</td><td class="description-cell">${esc(t.planName)}</td><td class="nowrap">${esc(cycle(t.cycle).type)}</td><td class="num">${esc(t.generated)}</td><td>${statusTag(t.status)}</td><td class="num">${esc(t.completed||'—')}</td><td>${esc(t.completedBy||'—')}</td><td><span class="row-links"><a class="text-button" href="maintenance-task-detail.html?id=${encodeURIComponent(t.id)}&tab=${encodeURIComponent(activeTab)}">详情</a>${t.status==='待开始'?`<button class="text-button danger" type="button" data-cancel-task="${esc(t.id)}">取消</button>`:''}</span></td></tr>`).join(''):`<tr><td colspan="11"><div class="empty-state"><h3>当前页签与筛选条件下暂无维护任务</h3></div></td></tr>`;
+      body.innerHTML=slice.length?slice.map(t=>`<tr class="${selectedIds.has(t.id)?'selected':''}"><td><input class="row-check" type="checkbox" data-id="${esc(t.id)}" aria-label="选择任务${esc(t.id)}" ${selectedIds.has(t.id)?'checked':''}></td><td class="num">${esc(t.id)}</td><td class="num">${esc(t.iotCode||'—')}</td><td>${esc(t.project)}</td><td class="description-cell">${esc(t.planName)}</td><td class="nowrap">${esc(cycle(t.cycle).type)}</td><td class="num">${esc(t.generated)}</td><td>${statusTag(t.status)}</td><td class="num">${esc(t.completed||'—')}</td><td>${esc(t.completedBy||'—')}</td><td><span class="row-links"><a class="text-button" href="maintenance-task-detail.html?id=${encodeURIComponent(t.id)}&tab=${encodeURIComponent(activeTab)}">详情</a></span></td></tr>`).join(''):`<tr><td colspan="11"><div class="empty-state"><h3>当前页签与筛选条件下暂无维护任务</h3></div></td></tr>`;
       document.getElementById('taskCount').textContent='共 '+all.length+' 条任务';
-      body.querySelectorAll('[data-cancel-task]').forEach(b=>b.onclick=()=>{
-        const id=b.dataset.cancelTask;
-        Common.confirm({title:'取消维护任务',content:'确认取消日常维护任务“'+esc(id)+'”吗？',okText:'确认取消',cancelText:'暂不取消',danger:true,onOk:()=>{
-          try{store.cancelTask(id);}catch(err){Common.showToast('取消失败：'+err.message,'error');render();return;}
-          selectedIds.delete(id);render();Common.showToast('维护任务已取消','success');
-        }});
-      });
       body.querySelectorAll('.row-check').forEach(c=>c.onchange=()=>{c.checked?selectedIds.add(c.dataset.id):selectedIds.delete(c.dataset.id);c.closest('tr').classList.toggle('selected',c.checked);updateSelectionState();});
       // 页脚左侧已展示“共 N 条任务”，分页组件不再重复显示总数。
       if(!pager)pager=new Pagination({container:'pager',pageSize,pageSizeOptions:[10,20,50],showStats:false,onPageChange:(p,s)=>{pageNo=p;pageSize=s;render()}});
       pager.setTotal(all.length);pager.setPage?.(pageNo);updateSelectionState();
     };
     checkAll.onchange=()=>{document.querySelectorAll('#taskBody .row-check').forEach(c=>{c.checked=checkAll.checked;checkAll.checked?selectedIds.add(c.dataset.id):selectedIds.delete(c.dataset.id);c.closest('tr').classList.toggle('selected',checkAll.checked)});updateSelectionState();};
-    document.getElementById('queryForm').onsubmit=e=>{e.preventDefault();const f=readFilters();if(f.generatedStart&&f.generatedEnd&&f.generatedStart>f.generatedEnd){Common.showToast('生成开始日期不能晚于结束日期','warning');return}appliedFilters=f;selectedIds.clear();pageNo=1;render()};
+    document.getElementById('queryForm').onsubmit=e=>{e.preventDefault();const f=readFilters();if(f.generatedStart&&f.generatedEnd&&f.generatedStart>f.generatedEnd){Common.showToast('生成开始日期不能晚于结束日期','warning');return}if(f.completedStart&&f.completedEnd&&f.completedStart>f.completedEnd){Common.showToast('完成开始日期不能晚于完成结束日期','warning');return}appliedFilters=f;selectedIds.clear();pageNo=1;render()};
     document.getElementById('resetQuery').onclick=()=>{document.getElementById('queryForm').reset();appliedFilters=readFilters();selectedIds.clear();pageNo=1;activeTab='pending';syncUrl();render()};
     document.getElementById('clearSelectionButton').onclick=()=>{selectedIds.clear();render()};
     document.getElementById('exportButton').onclick=()=>{ListExport.run({rows:currentRows,selectedIds,currentPage:pageNo,pageSize,onExport:(rows,scope)=>{exportRows=rows;document.getElementById('exportDescription').textContent=(scope.selected?'当前页已选 ':'当前查询结果全部 ')+rows.length+' 条';document.getElementById('exportFileName').value='维护任务-'+new Date().toLocaleDateString('sv-SE')+'.csv';Common.openModal('exportModal');}})};

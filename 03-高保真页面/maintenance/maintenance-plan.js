@@ -182,66 +182,16 @@
     invalid:{label:'失效',tone:'red'},
     unconfigured:{label:'未配置',tone:'default'}
   };
-  const CONFIG_SYNC={normal:'已同步',delayed:'同步延迟',failed:'拉取失败',none:'无数据'};
   const configStateTag=state=>{
     const meta=CONFIG_STATE[state]||CONFIG_STATE.unconfigured;
     return `<span class="tag tag-${meta.tone}">${meta.label}</span>`;
   };
-  const configLeadText=(station,config)=>(config.cycles||[]).map(id=>{
-    const cycle=station.cycles.find(x=>x.id===id),rule=station.rules[id];
-    if(!cycle||!rule)return '';
-    const lead=config.leadTimes?config.leadTimes[id]:'';
-    const leadText=id==='day'?'当天00:00生成':id==='two-days'?'0天（固定）':(lead===''||lead==null?'提前量未设置':`提前${lead}天`);
-    return `${cycle.name}（${leadText}）`;
-  }).filter(Boolean).join('、')||'—';
-  function configDetailModal(){
-    let overlay=byId('planConfigDetailModal');
-    if(!overlay){
-      overlay=document.createElement('div');
-      overlay.id='planConfigDetailModal';overlay.className='modal-overlay';
-      overlay.innerHTML='<div class="modal-box source-modal" role="dialog" aria-modal="true" aria-labelledby="planConfigDetailTitle"><div class="modal-header"><h3 id="planConfigDetailTitle">配置详情</h3><button class="modal-close" type="button" aria-label="关闭详情">×</button></div><div class="modal-body"><div id="planConfigDetailNote" class="muted config-detail-note" hidden></div><dl id="planConfigDetailInfo" class="rule-list"></dl></div><div class="modal-footer"><button class="btn" type="button">关闭</button></div></div>';
-      overlay.querySelectorAll('button').forEach(button=>button.onclick=()=>Common.closeModal('planConfigDetailModal'));
-      document.body.append(overlay);
-    }
-    return overlay;
-  }
   function openConfigDetail(plan,project){
+    const detail=global.PeriodicConfigDetail;
+    if(!detail)return;
     const station=global.PeriodicConfigData;
-    if(!station)return;
-    const config=station.configFor(project,plan.id),state=config?station.configState(config):'unconfigured';
-    const invalidInfo=config&&station.configInvalidInfo?station.configInvalidInfo(config):null;
-    const pending=config&&station.isPendingEffective?station.isPendingEffective(config):false;
-    configDetailModal();
-    const note=byId('planConfigDetailNote');
-    let fields;
-    if(!config){
-      note.hidden=false;
-      note.textContent=`该项目尚未在站内系统创建「${plan.name}」的周期运维配置，平台暂无可同步数据。`;
-      fields=[['项目',esc(project)],['关联检查标准',esc(plan.name)],['配置状态',configStateTag('unconfigured')]];
-    }else{
-      note.hidden=true;note.textContent='';
-      const stateFields=state==='invalid'
-        ?[['失效类型',esc(invalidInfo?invalidInfo.type:'—')],['失效时间',esc(invalidInfo?invalidInfo.at||'—':'—')]]
-        :[['生效时间',esc(config.effectiveAt||'—')+(pending?'（未到生效时间）':'')]];
-      fields=[
-        ['项目',esc(project)],
-        ['配置名称',esc(config.configName||'—')],
-        ['配置状态',configStateTag(state)],
-        ...stateFields,
-        ['适用车型',esc((config.models||[]).join('、')||'—')],
-        ['周期与提前量',esc(configLeadText(station,config))],
-        ['豁免车辆资产状态',esc((config.asset||[]).join('、')||'不豁免')],
-        ['豁免车辆保障状态',esc((config.service||[]).join('、')||'不豁免')],
-        ['日例保生成规则',esc(station.noWorkText?station.noWorkText(config):(config.noWork?'当天无作业任务车辆免日检':'未勾选'))],
-        ['更新信息',esc([config.updatedAt,config.updatedBy].filter(Boolean).join(' · ')||'—')],
-        ['来源系统',esc(config.sourceSystem||station.sync.source||'站内系统')],
-        ['同步状态',esc(CONFIG_SYNC[config.syncStatus]||CONFIG_SYNC.none)],
-        ['同步时间',esc(config.syncAt||'—')],
-        ['备注',esc(config.notes||'—')]
-      ];
-    }
-    byId('planConfigDetailInfo').innerHTML=fields.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
-    Common.openModal('planConfigDetailModal');
+    const config=station&&station.configFor?station.configFor(project,plan.id):null;
+    detail.open({project,plan,config});
   }
   function renderRelatedConfigs(plan){
     const list=byId('configList');

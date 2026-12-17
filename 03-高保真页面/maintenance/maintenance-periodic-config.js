@@ -15,12 +15,6 @@
     disabled: { label: '停用', cls: 'tag-default' },
     invalid: { label: '失效', cls: 'tag-red' }
   };
-  const SYNC_META = {
-    normal: { label: '已同步', cls: 'tag-green' },
-    delayed: { label: '同步延迟', cls: 'tag-orange' },
-    failed: { label: '拉取失败', cls: 'tag-red' },
-    none: { label: '无数据', cls: 'tag-default' }
-  };
 
   // 表头与单元格对齐方式严格一致：项目名称等文本列统一左对齐，数量/状态/时间/人员/操作列统一居中。
   const PROJECT_COLUMNS = [
@@ -33,8 +27,16 @@
     { key: 'updatedBy', title: '最近更新人', width: 132 },
     { key: 'action', title: '操作', width: 120, last: true }
   ];
-  // 项目总览可排序列：项目名称、最近更新时间（排序状态由列头点击驱动）。
-  const PROJECT_SORT_KEYS = { project: 'name', updatedAt: 'updated' };
+  // 项目总览可排序列：项目名称、配置数/启用/停用/失效配置数、最近更新时间（排序状态由列头点击驱动）。
+  const PROJECT_SORT_KEYS = {
+    project: 'name',
+    total: 'total',
+    enabled: 'enabled',
+    disabled: 'disabled',
+    invalid: 'invalid',
+    updatedAt: 'updated'
+  };
+  const PROJECT_NUMERIC_SORT_KEYS = ['total', 'enabled', 'disabled', 'invalid'];
   const CONFIG_COLUMNS = [
     { key: 'project', title: '项目名称', width: 124, left: true },
     { key: 'configName', title: '配置名称', width: 224, left: true },
@@ -45,19 +47,25 @@
     { key: 'updatedBy', title: '最近更新人', width: 100 },
     { key: 'action', title: '操作', width: 62, last: true }
   ];
+  // 配置明细可排序列：项目名称、配置名称、配置状态、最近更新时间（点击列头切换正序/倒序，第三次恢复默认顺序）。
+  const CONFIG_SORT_KEYS = {
+    project: 'project',
+    configName: 'configName',
+    state: 'state',
+    updatedAt: 'updatedAt'
+  };
+  // 配置状态排序枚举：正序为启用 → 停用 → 失效，倒序相反。
+  const CONFIG_STATE_ORDER = { enabled: 0, disabled: 1, invalid: 2 };
 
   let view = 'project';
   let configStateTab = '';
   let projectSort = 'abnormal';
-  let activeKpi = '';
-  let drilledProject = '';
-  let projectSavedFilter = '';
+  let configSort = '';
+  let activeKpi = 'projects';
   let currentPage = 1;
   let currentRows = [];
   let pager = null;
-  let drawerOpen = false;
-  let drawerList = [];
-  let drawerIndex = -1;
+  let modalOpen = false;
   let lastFocus = null;
 
   const stateOf = (config) => D.configState(config);
@@ -68,10 +76,6 @@
     const meta = STATE_META[state] || STATE_META.disabled;
     return '<span class="tag ' + meta.cls + '">' + meta.label + '</span>';
   };
-  const syncTag = (status) => {
-    const meta = SYNC_META[status] || SYNC_META.none;
-    return '<span class="tag ' + meta.cls + '">' + meta.label + '</span>';
-  };
 
   function init() {
     Common.initLayout({
@@ -80,7 +84,6 @@
       activeMenuId: 'maintenance-periodic-config',
       headerId: 'header'
     });
-    fillSelects();
     renderSummary();
     bindEvents();
 
@@ -95,23 +98,6 @@
     });
 
     switchView('project', true);
-  }
-
-  function fillSelects() {
-    $('q-project').innerHTML = '<option value="">全部项目</option>' +
-      D.projects.map((project) => '<option value="' + esc(project) + '">' + esc(project) + '</option>').join('');
-
-    $('q-plan').innerHTML = '<option value="">全部检查标准</option>' +
-      D.plans.map((plan) => '<option value="' + esc(plan.id) + '">' + esc(plan.name) + '</option>').join('');
-
-    const models = [];
-    D.plans.forEach((plan) => {
-      plan.models.forEach((model) => {
-        if (!models.includes(model)) models.push(model);
-      });
-    });
-    $('q-model').innerHTML = '<option value="">全部车型</option>' +
-      models.map((model) => '<option value="' + esc(model) + '">' + esc(model) + '</option>').join('');
   }
 
   function collectStats() {
@@ -170,17 +156,17 @@
 
     const cards = [
       {
-        key: 'allConfigs',
-        label: '全部配置数',
-        value: stats.totalConfigs,
-        sub: allConfigsSub,
-        cls: ''
-      },
-      {
         key: 'projects',
         label: '关联项目数',
         value: stats.projects,
         sub: projectSubParts.join(' · '),
+        cls: ''
+      },
+      {
+        key: 'allConfigs',
+        label: '全部配置数',
+        value: stats.totalConfigs,
+        sub: allConfigsSub,
         cls: ''
       },
       {
@@ -236,55 +222,25 @@
     $('viewTabs').addEventListener('click', (event) => {
       const button = event.target.closest('button[data-view]');
       if (!button || button.dataset.view === view) return;
-      const nextView = button.dataset.view;
-      if (nextView === 'project' && drilledProject) {
-        // 从单项目下钻切回总览时恢复总览原有项目条件，避免其余项目“消失”。
-        $('q-project').value = projectSavedFilter;
-        drilledProject = '';
-      }
-      switchView(nextView);
-    });
-
-    $('stateSegments').addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-state]');
-      if (!button) return;
-      configStateTab = button.dataset.state || '';
-      activeKpi = configStateTab || 'allConfigs';
-      currentPage = 1;
-      if (pager) pager.setPage(1);
-      renderSummary();
-      renderTable();
+      switchView(button.dataset.view);
     });
 
     $('queryForm').addEventListener('submit', (event) => {
       event.preventDefault();
-      activeKpi = '';
-      if (view === 'config' && drilledProject && $('q-project').value !== drilledProject) {
-        drilledProject = '';
-      }
-      applyFilters();
+      submitQuery();
     });
 
-    $('resetQuery').addEventListener('click', () => {
-      resetAllFilters();
+    $('queryForm').addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      submitQuery();
     });
 
     $('tableHead').addEventListener('click', (event) => {
       const button = event.target.closest('button[data-sort]');
       if (!button) return;
-      toggleProjectSort(button.dataset.sort);
-    });
-
-    $('activeFilterChip').addEventListener('click', (event) => {
-      if (event.target.closest('[data-clear-drill]')) {
-        drilledProject = '';
-        $('q-project').value = '';
-        activeKpi = configStateTab || '';
-        currentPage = 1;
-        if (pager) pager.setPage(1);
-        renderSummary();
-        renderTable();
-      }
+      if (view === 'project') toggleProjectSort(button.dataset.sort);
+      else toggleConfigSort(button.dataset.sort);
     });
 
     $('tableBody').addEventListener('click', (event) => {
@@ -293,45 +249,29 @@
       const row = currentRows[Number(button.dataset.row)];
       if (!row) return;
       if (button.dataset.action === 'detail') {
-        openDrawerFromList(currentRows, Number(button.dataset.row));
+        openDetailModal(row);
       }
       if (button.dataset.action === 'goto') {
         drillToProjectConfigs(row.project);
       }
     });
 
-    $('drawerClose').addEventListener('click', closeDrawer);
-    $('drawerCloseFooter').addEventListener('click', closeDrawer);
-    $('drawerPrev').addEventListener('click', () => stepDrawer(-1));
-    $('drawerNext').addEventListener('click', () => stepDrawer(1));
-    $('detailDrawer').addEventListener('click', (event) => {
-      if (event.target === $('detailDrawer')) closeDrawer();
-    });
-    document.addEventListener('keydown', (event) => {
-      if (!drawerOpen) return;
-      if (event.key === 'Escape') closeDrawer();
-    });
+    $('detailClose').addEventListener('click', closeDetailModal);
+    $('detailCloseFooter').addEventListener('click', closeDetailModal);
+    // 点击遮罩、按 ESC 由公共 Common 弹窗逻辑统一关闭，并派发 modal:close
+    $('detailModal').addEventListener('modal:close', onModalClosed);
+  }
+
+  function submitQuery() {
+    activeKpi = '';
+    configStateTab = '';
+    applyFilters();
   }
 
   function clearConfigOnlyInputs() {
-    $('q-plan').value = '';
-    $('q-model').value = '';
     $('q-start').value = '';
     $('q-end').value = '';
     configStateTab = '';
-  }
-
-  function resetAllFilters() {
-    $('queryForm').reset();
-    $('filterError').textContent = '';
-    configStateTab = '';
-    activeKpi = '';
-    drilledProject = '';
-    projectSavedFilter = '';
-    currentPage = 1;
-    if (pager) pager.setPage(1);
-    renderSummary();
-    renderTable();
   }
 
   function handleKpiClick(key, forceActivate) {
@@ -341,8 +281,6 @@
     if (toggleOff || key === 'projects') {
       $('queryForm').reset();
       configStateTab = '';
-      drilledProject = '';
-      projectSavedFilter = '';
       activeKpi = toggleOff ? '' : (key === 'projects' ? 'projects' : '');
       switchView('project');
       return;
@@ -350,8 +288,6 @@
 
     if (key === 'allConfigs') {
       $('queryForm').reset();
-      drilledProject = '';
-      projectSavedFilter = '';
       configStateTab = '';
       activeKpi = 'allConfigs';
       switchView('config');
@@ -360,8 +296,6 @@
 
     if (key === 'enabled' || key === 'disabled' || key === 'invalid') {
       $('queryForm').reset();
-      drilledProject = '';
-      projectSavedFilter = '';
       configStateTab = key;
       activeKpi = key;
       switchView('config');
@@ -370,13 +304,10 @@
   }
 
   function drillToProjectConfigs(project) {
-    projectSavedFilter = $('q-project').value;
-    // 下钻到单项目配置明细时，清空明细侧历史筛选，避免旧条件产生误导空表。
+    // 从项目总览下钻到配置明细：清空明细侧旧筛选，并将项目名称带入关键词进行筛选。
     clearConfigOnlyInputs();
-    $('q-keyword').value = '';
-    $('q-project').value = project;
+    $('q-keyword').value = project;
     $('filterError').textContent = '';
-    drilledProject = project;
     activeKpi = '';
     switchView('config');
   }
@@ -390,8 +321,8 @@
       button.setAttribute('aria-selected', button.dataset.view === view ? 'true' : 'false');
     });
     $('q-keyword').placeholder = view === 'project'
-      ? '项目 / 检查标准 / 配置名称'
-      : '项目 / 配置 / 检查标准 / 车型';
+      ? '项目名称'
+      : '项目 / 配置 / 车型';
 
     currentPage = 1;
     if (pager) pager.setPage(1);
@@ -407,7 +338,7 @@
     const start = $('q-start').value;
     const end = $('q-end').value;
     if (start && end && start > end) {
-      $('filterError').textContent = '更新时间开始日期不能晚于结束日期，请调整后重新查询。';
+      $('filterError').textContent = '更新时间开始日期不能晚于结束日期，请调整后重新检索。';
       return false;
     }
     $('filterError').textContent = '';
@@ -458,6 +389,10 @@
       if (projectSort === 'updated-desc') return 'desc';
       if (projectSort === 'updated-asc') return 'asc';
     }
+    if (PROJECT_NUMERIC_SORT_KEYS.includes(key)) {
+      if (projectSort === key + '-asc') return 'asc';
+      if (projectSort === key + '-desc') return 'desc';
+    }
     return '';
   }
 
@@ -466,35 +401,27 @@
       projectSort = projectSort === 'name-asc' ? 'name-desc' : projectSort === 'name-desc' ? 'abnormal' : 'name-asc';
     } else if (key === 'updated') {
       projectSort = projectSort === 'updated-desc' ? 'updated-asc' : projectSort === 'updated-asc' ? 'abnormal' : 'updated-desc';
+    } else if (PROJECT_NUMERIC_SORT_KEYS.includes(key)) {
+      projectSort = projectSort === key + '-desc' ? key + '-asc' : projectSort === key + '-asc' ? 'abnormal' : key + '-desc';
     }
     currentPage = 1;
     if (pager) pager.setPage(1);
     renderTable();
   }
 
+  function projectNumericSortValue(row, key) {
+    if (key === 'total') return row.configs.length;
+    return row.counts[key] || 0;
+  }
+
   function projectRows() {
-    const projectFilter = $('q-project').value;
-    const healthFilter = $('q-project-health').value;
     const keyword = keywordValue();
     const rows = [];
 
     D.projects.forEach((project) => {
-      if (projectFilter && project !== projectFilter) return;
       const row = buildProjectRow(project);
 
-      if (healthFilter === 'all-enabled' && !(row.plans.length > 0 && row.counts.enabled === row.plans.length)) return;
-      if (healthFilter === 'has-unenabled' && !(row.counts.disabled > 0 || row.counts.invalid > 0)) return;
-      if (healthFilter === 'has-disabled' && !(row.counts.disabled > 0)) return;
-      if (healthFilter === 'has-invalid' && !(row.counts.invalid > 0)) return;
-      if (healthFilter === 'no-plan' && row.plans.length !== 0) return;
-
-      if (keyword) {
-        const haystack = [project]
-          .concat(row.plans.map((plan) => plan.name))
-          .concat(row.configs.map((config) => config.configName))
-          .join(' ').toLowerCase();
-        if (!haystack.includes(keyword)) return;
-      }
+      if (keyword && !project.toLowerCase().includes(keyword)) return;
       rows.push(row);
     });
 
@@ -506,6 +433,14 @@
         const tb = b.latest ? b.latest.updatedAt : '';
         const cmp = ta < tb ? 1 : ta > tb ? -1 : 0;
         if (cmp !== 0) return projectSort === 'updated-desc' ? cmp : -cmp;
+        return a.project.localeCompare(b.project, 'zh-CN');
+      }
+      const numericMatch = /^(total|enabled|disabled|invalid)-(asc|desc)$/.exec(projectSort);
+      if (numericMatch) {
+        const key = numericMatch[1];
+        const va = projectNumericSortValue(a, key);
+        const vb = projectNumericSortValue(b, key);
+        if (va !== vb) return numericMatch[2] === 'desc' ? vb - va : va - vb;
         return a.project.localeCompare(b.project, 'zh-CN');
       }
       // 默认异常优先：含失效 -> 含停用 -> 全部启用 -> 无检查标准
@@ -522,20 +457,67 @@
     return rows;
   }
 
+  function configSortState(key) {
+    if (configSort === key + '-asc') return 'asc';
+    if (configSort === key + '-desc') return 'desc';
+    return '';
+  }
+
+  function toggleConfigSort(key) {
+    if (!key) return;
+    // 文本与状态列首次点击正序，最近更新时间首次点击倒序（最新在前）；第三次点击恢复默认顺序。
+    const ascFirst = key === 'project' || key === 'configName' || key === 'state';
+    if (ascFirst) {
+      configSort = configSort === key + '-asc' ? key + '-desc' : configSort === key + '-desc' ? '' : key + '-asc';
+    } else {
+      configSort = configSort === key + '-desc' ? key + '-asc' : configSort === key + '-asc' ? '' : key + '-desc';
+    }
+    currentPage = 1;
+    if (pager) pager.setPage(1);
+    renderTable();
+  }
+
+  function configDisplayName(row) {
+    return row.config.configName || (row.plan.name + '任务配置');
+  }
+
+  function sortConfigRows(rows) {
+    const match = /^(project|configName|state|updatedAt)-(asc|desc)$/.exec(configSort);
+    if (!match) return rows;
+    const key = match[1];
+    const dir = match[2] === 'asc' ? 1 : -1;
+
+    rows.sort((a, b) => {
+      if (key === 'updatedAt') {
+        const ta = a.config.updatedAt || '';
+        const tb = b.config.updatedAt || '';
+        if (!ta && !tb) return 0;
+        // 更新时间缺失的记录无论正序倒序均排在末尾。
+        if (!ta) return 1;
+        if (!tb) return -1;
+        return ta === tb ? 0 : (ta < tb ? -dir : dir);
+      }
+      if (key === 'state') {
+        const sa = CONFIG_STATE_ORDER[a.state] == null ? 99 : CONFIG_STATE_ORDER[a.state];
+        const sb = CONFIG_STATE_ORDER[b.state] == null ? 99 : CONFIG_STATE_ORDER[b.state];
+        return sa === sb ? 0 : (sa < sb ? -dir : dir);
+      }
+      const va = key === 'project' ? a.project : configDisplayName(a);
+      const vb = key === 'project' ? b.project : configDisplayName(b);
+      const cmp = va.localeCompare(vb, 'zh-CN');
+      return cmp === 0 ? 0 : cmp * dir;
+    });
+    return rows;
+  }
+
   function scopedConfigRows() {
-    const projectFilter = $('q-project').value;
-    const planFilter = $('q-plan').value;
-    const modelFilter = $('q-model').value;
     const start = $('q-start').value;
     const end = $('q-end').value;
     const keyword = keywordValue();
     const rows = [];
 
     D.projects.forEach((project) => {
-      if (projectFilter && project !== projectFilter) return;
       D.applicablePlans(project).forEach((plan) => {
-        if (planFilter && plan.id !== planFilter) return;
-        if (modelFilter && !plan.models.includes(modelFilter)) return;
         const config = D.configFor(project, plan.id);
         if (!config) return;
         if (start || end) {
@@ -544,7 +526,7 @@
           if (end && day > end) return;
         }
         if (keyword) {
-          const haystack = [project, plan.name, config.configName]
+          const haystack = [project, config.configName]
             .concat(plan.models).join(' ').toLowerCase();
           if (!haystack.includes(keyword)) return;
         }
@@ -555,70 +537,46 @@
     return rows;
   }
 
-  function renderStateSegments(scopedRows) {
-    const counts = { all: scopedRows.length, enabled: 0, disabled: 0, invalid: 0 };
-    scopedRows.forEach((row) => {
-      counts[row.state] = (counts[row.state] || 0) + 1;
-    });
-    const items = [
-      { key: '', label: '全部配置', count: counts.all, dot: '' },
-      { key: 'enabled', label: '启用', count: counts.enabled, dot: 'is-enabled' },
-      { key: 'disabled', label: '停用', count: counts.disabled, dot: 'is-disabled' },
-      { key: 'invalid', label: '失效', count: counts.invalid, dot: 'is-invalid' }
-    ];
-    $('stateSegments').innerHTML = items.map((item) => {
-      const active = configStateTab === item.key;
-      const alertCls = item.key === 'invalid' && item.count > 0 ? ' has-alert' : '';
-      return '<button type="button" role="tab" class="pc-seg-btn' + (active ? ' is-active' : '') + '"' +
-        ' data-state="' + item.key + '" aria-selected="' + (active ? 'true' : 'false') + '">' +
-        (item.dot ? '<span class="pc-seg-dot ' + item.dot + '" aria-hidden="true"></span>' : '') +
-        '<span>' + item.label + '</span>' +
-        '<span class="pc-seg-count' + alertCls + '">' + item.count + '</span>' +
-      '</button>';
-    }).join('');
-  }
-
-  function renderActiveFilterChip() {
-    const chip = $('activeFilterChip');
-    const bar = $('tableHeadBar');
-    if (view === 'config' && drilledProject && $('q-project').value === drilledProject) {
-      bar.hidden = false;
-      chip.hidden = false;
-      chip.innerHTML = '<span>当前查看项目：' + esc(drilledProject) + '</span>' +
-        '<button type="button" class="pc-active-filter-clear" data-clear-drill>查看全部项目</button>';
-      return;
-    }
-    chip.hidden = true;
-    chip.innerHTML = '';
-    bar.hidden = true;
-  }
-
   function renderTable() {
     const columns = view === 'project' ? PROJECT_COLUMNS : CONFIG_COLUMNS;
     let rows;
     if (view === 'project') {
       rows = projectRows();
     } else {
-      const scoped = scopedConfigRows();
-      renderStateSegments(scoped);
-      rows = configStateTab ? scoped.filter((row) => row.state === configStateTab) : scoped;
+      let scoped = scopedConfigRows();
+      if (configStateTab) scoped = scoped.filter((row) => row.state === configStateTab);
+      rows = sortConfigRows(scoped);
     }
     currentRows = rows;
-    renderActiveFilterChip();
 
     $('tableCols').innerHTML = columns.map((column) =>
       '<col style="width:' + column.width + 'px">'
     ).join('');
     $('tableHead').innerHTML = columns.map((column) => {
-      const sortKey = view === 'project' ? PROJECT_SORT_KEYS[column.key] : '';
+      const sortKey = view === 'project' ? PROJECT_SORT_KEYS[column.key] : CONFIG_SORT_KEYS[column.key];
       if (!sortKey) {
         return '<th scope="col"' + (column.left ? ' class="pc-th-left"' : '') + '>' + column.title + '</th>';
       }
-      const state = projectSortState(sortKey);
+      const state = view === 'project' ? projectSortState(sortKey) : configSortState(sortKey);
       const ariaSort = state === 'asc' ? 'ascending' : state === 'desc' ? 'descending' : 'none';
-      const hint = sortKey === 'name'
-        ? '点击排序：项目名称升序 → 降序 → 恢复异常优先'
-        : '点击排序：最近更新时间降序 → 升序 → 恢复异常优先';
+      let hint;
+      if (view === 'project') {
+        if (sortKey === 'name') {
+          hint = '点击排序：项目名称升序 → 降序 → 恢复异常优先';
+        } else if (sortKey === 'updated') {
+          hint = '点击排序：最近更新时间降序 → 升序 → 恢复异常优先';
+        } else {
+          hint = '点击排序：' + column.title + '倒序 → 正序 → 恢复异常优先';
+        }
+      } else if (sortKey === 'project') {
+        hint = '点击排序：项目名称正序 → 倒序 → 恢复默认';
+      } else if (sortKey === 'configName') {
+        hint = '点击排序：配置名称正序 → 倒序 → 恢复默认';
+      } else if (sortKey === 'state') {
+        hint = '点击排序：配置状态正序（启用→停用→失效） → 倒序 → 恢复默认';
+      } else {
+        hint = '点击排序：最近更新时间倒序 → 正序 → 恢复默认';
+      }
       return '<th scope="col"' + (column.left ? ' class="pc-th-left"' : '') + ' aria-sort="' + ariaSort + '">' +
         '<button type="button" class="pc-th-sort' + (state ? ' is-' + state : '') + '"' +
         ' data-sort="' + sortKey + '" title="' + hint + '">' +
@@ -717,182 +675,35 @@
     '</tr>';
   }
 
-  function infoItem(label, value, full) {
-    return '<div class="pc-info-item' + (full ? ' full' : '') + '">' +
-      '<span class="pc-info-label">' + label + '</span>' +
-      '<span class="pc-info-value">' + (value || '—') + '</span>' +
-    '</div>';
-  }
+  function openDetailModal(row) {
+    if (!row) return;
+    if (!modalOpen) lastFocus = document.activeElement;
+    renderDetailModal(row);
+    $('detailBody').scrollTop = 0;
 
-  function exemptGroup(label, options, selected) {
-    const chosen = selected || [];
-    return '<div class="pc-exempt-group">' +
-      '<div class="pc-exempt-title">' + label + '（' + (chosen.length ? '豁免 ' + chosen.length + ' 项' : '不豁免') + '）</div>' +
-      '<div class="pc-exempt-options">' + options.map((item) =>
-        '<span class="pc-exempt-chip' + (chosen.includes(item) ? ' is-on' : '') + '">' + esc(item) + '</span>'
-      ).join('') + '</div>' +
-    '</div>';
-  }
-
-  function ruleTableHtml(config) {
-    const rows = (config.cycles || []).map((id) => {
-      const cycle = D.cycles.find((item) => item.id === id);
-      const rule = D.rules[id];
-      if (!cycle || !rule) return '';
-      let leadText;
-      let generationText;
-      if (rule.fixed) {
-        leadText = esc(rule.fixedLeadLabel || (id === 'day' ? '当天00:00生成' : '0天（固定）'));
-        generationText = esc(rule.generation);
-      } else {
-        const lead = config.leadTimes ? config.leadTimes[id] : '';
-        if (lead === '' || lead == null) {
-          leadText = '<span class="is-missing">未设置</span>';
-          generationText = '<span class="is-missing">截止前 — 天00:00生成</span>';
-        } else {
-          leadText = esc(lead + ' 天');
-          generationText = esc(rule.generation.replace('{n}', lead));
-        }
-      }
-      return '<tr>' +
-        '<td>' + esc(cycle.name) + '<span class="pc-cycle-type">' + esc(cycle.type) + '</span></td>' +
-        '<td>' + esc(rule.period) + '<span class="pc-cycle-deadline">' + esc(rule.deadline) + '截止</span></td>' +
-        '<td>' + leadText + '</td>' +
-        '<td>' + esc(rule.range || '—') + '</td>' +
-        '<td>' + generationText + '</td>' +
-      '</tr>';
-    }).join('');
-    return '<table class="pc-rule-table"><thead><tr>' +
-      '<th scope="col">检查周期</th>' +
-      '<th scope="col">周期与截止时间</th>' +
-      '<th scope="col">任务提前量</th>' +
-      '<th scope="col">可选范围</th>' +
-      '<th scope="col">任务生成时间</th>' +
-    '</tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<p class="pc-rule-note">1 天表示到期当天 00:00 生成；日、两日为固定规则。</p>';
-  }
-
-  function sourceSection(config) {
-    const items = [
-      infoItem('来源系统', esc(config.sourceSystem || D.sync.source)),
-      infoItem('同步状态', syncTag(config.syncStatus)),
-      infoItem('最近同步时间', esc(config.syncAt || '—'))
-    ].join('');
-    let warning = '';
-    if (config.syncStatus === 'failed') {
-      warning = '<div class="pc-warning is-danger"><span class="pc-warning-icon" aria-hidden="true">!</span>' +
-        '<span>最近一次拉取失败，当前展示的是 ' + esc(config.syncAt || '最近一次成功同步') +
-        ' 的数据，请前往站内系统核查对应项目的接口或网络状态。</span></div>';
-    } else if (config.syncStatus === 'delayed') {
-      warning = '<div class="pc-warning"><span class="pc-warning-icon" aria-hidden="true">!</span>' +
-        '<span>该项目数据同步存在延迟，当前展示的是 ' + esc(config.syncAt || '历史同步时刻') +
-        ' 的快照，最新变更请以站内系统为准。</span></div>';
-    }
-    return '<div class="pc-info-grid">' + items + '</div>' + warning;
-  }
-
-  function openDrawerFromList(list, index) {
-    if (!list || !list[index]) return;
-    if (!drawerOpen) lastFocus = document.activeElement;
-    drawerList = list.slice();
-    drawerIndex = index;
-    renderDrawer(drawerList[drawerIndex]);
-
-    $('detailDrawer').classList.add('open');
-    $('detailDrawer').setAttribute('aria-hidden', 'false');
+    Common.openModal('detailModal');
     document.body.style.overflow = 'hidden';
-    drawerOpen = true;
-    $('drawerClose').focus();
+    modalOpen = true;
+    $('detailClose').focus();
   }
 
-  function stepDrawer(delta) {
-    if (!drawerOpen || !drawerList.length) return;
-    const next = drawerIndex + delta;
-    if (next < 0 || next >= drawerList.length) return;
-    drawerIndex = next;
-    renderDrawer(drawerList[drawerIndex]);
-    $('drawerBody').scrollTop = 0;
+  function renderDetailModal(row) {
+    const view = window.PeriodicConfigDetail.render(row);
+    $('detailTitle').innerHTML = view.title;
+    $('detailSub').innerHTML = view.sub;
+    $('detailBody').innerHTML = view.body;
   }
 
-  function renderDrawer(row) {
-    const config = row.config;
-    const plan = row.plan;
-    const state = stateOf(config);
-    const invalidInfo = invalidInfoOf(config);
-    const planMeta = D.planStatusMeta(plan, config);
-    const pending = isPendingEffective(config);
-
-    $('drawerTitle').innerHTML = esc(config.configName) + stateTag(state);
-    $('drawerSub').innerHTML = esc(row.project) + ' · ' + esc(plan.name);
-
-    let body = '';
-    if (state === 'invalid' && invalidInfo) {
-      body += '<div class="pc-warning is-top is-danger" role="status">' +
-        '<span class="pc-warning-icon" aria-hidden="true">!</span>' +
-        '<span><strong>配置已失效</strong>（' + esc(invalidInfo.type) +
-        (invalidInfo.at ? ' · ' + esc(invalidInfo.at) : '') + '）：' + esc(invalidInfo.reason) + '</span>' +
-      '</div>';
-    }
-
-    const effectiveValue = state === 'enabled'
-      ? (config.effectiveAt ? esc(config.effectiveAt) + (pending ? '<span class="pc-pending-pill">未到生效时间</span>' : '') : '—')
-      : '—';
-
-    let basicItems = '' +
-      infoItem('项目', esc(config.project)) +
-      infoItem('检查标准', esc(config.planName) + '（' + esc(planMeta.label) + '）') +
-      infoItem('适用车型', esc((config.models || []).join('、'))) +
-      infoItem('配置状态', stateTag(state));
-
-    if (state === 'invalid' && invalidInfo) {
-      basicItems += infoItem('失效类型', esc(invalidInfo.type)) +
-        infoItem('失效时间', esc(invalidInfo.at || '—'));
-    } else {
-      basicItems += infoItem('生效时间', effectiveValue);
-    }
-
-    basicItems +=
-      infoItem('日例保生成规则', esc(D.noWorkText(config)), state !== 'invalid') +
-      infoItem('创建人', esc(config.createdBy || '—')) +
-      infoItem('创建时间', esc(config.createdAt || '—')) +
-      infoItem('更新人', esc(config.updatedBy || '—')) +
-      infoItem('更新时间', esc(config.updatedAt || '—')) +
-      infoItem('备注', esc(config.notes) || '—', true);
-
-    body += '<section class="pc-drawer-section"><h4>基本信息</h4><div class="pc-info-grid">' + basicItems + '</div></section>';
-
-    body += '<section class="pc-drawer-section"><h4>任务生成规则</h4>' + ruleTableHtml(config) + '</section>';
-
-    body += '<section class="pc-drawer-section"><h4>豁免车辆状态</h4>' +
-      '<div class="pc-exempt-groups">' +
-        exemptGroup('车辆资产状态', D.assetExempt, config.asset) +
-        exemptGroup('车辆保障状态', D.serviceExempt, config.service) +
-      '</div></section>';
-
-    body += '<section class="pc-drawer-section"><h4>数据来源与同步</h4>' + sourceSection(config) + '</section>';
-
-    $('drawerBody').innerHTML = body;
-
-    const nav = $('drawerNav');
-    if (drawerList.length > 1) {
-      nav.hidden = false;
-      $('drawerPos').textContent = (drawerIndex + 1) + ' / ' + drawerList.length;
-      $('drawerPrev').disabled = drawerIndex <= 0;
-      $('drawerNext').disabled = drawerIndex >= drawerList.length - 1;
-    } else {
-      nav.hidden = true;
-    }
+  function closeDetailModal() {
+    Common.closeModal('detailModal');
   }
 
-  function closeDrawer() {
-    if (!drawerOpen) return;
-    drawerOpen = false;
-    drawerList = [];
-    drawerIndex = -1;
-    $('detailDrawer').classList.remove('open');
-    $('detailDrawer').setAttribute('aria-hidden', 'true');
+  function onModalClosed() {
+    if (!modalOpen) return;
+    modalOpen = false;
     document.body.style.overflow = '';
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+    lastFocus = null;
   }
 
   init();

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../components/fixed-table.css">
   <link rel="stylesheet" href="maintenance.css">
   <link rel="stylesheet" href="maintenance-periodic-config.css">
+  <link rel="stylesheet" href="maintenance-periodic-config-detail.css">
 </head>
 <!-- 页面用途：管理员跨项目只读查看各项目周期运维配置与状态（数据来源：站内系统周期运维配置），不提供编辑、启停、删除、导出和规则对比。 -->
 <body data-page="periodic-config-list">
@@ -29,27 +30,8 @@
 
           <form class="maintenance-search pc-filter" id="queryForm" aria-label="项目周期运维配置筛选">
             <div class="query-field">
-              <label for="q-project">项目</label>
-              <select id="q-project"><option value="">全部项目</option></select>
-            </div>
-            <div class="query-field pc-project-only">
-              <label for="q-project-health">配置情况</label>
-              <select id="q-project-health">
-                <option value="">全部情况</option>
-                <option value="all-enabled">全部启用</option>
-                <option value="has-unenabled">含未启用（停用/失效）</option>
-                <option value="has-disabled">含停用</option>
-                <option value="has-invalid">含失效</option>
-                <option value="no-plan">无适用检查标准</option>
-              </select>
-            </div>
-            <div class="query-field pc-config-only">
-              <label for="q-plan">检查标准</label>
-              <select id="q-plan"><option value="">全部检查标准</option></select>
-            </div>
-            <div class="query-field pc-config-only">
-              <label for="q-model">适用车型</label>
-              <select id="q-model"><option value="">全部车型</option></select>
+              <label for="q-keyword">关键词</label>
+              <input id="q-keyword" placeholder="项目名称">
             </div>
             <div class="query-field pc-config-only">
               <label for="q-start">更新时间</label>
@@ -59,25 +41,9 @@
                 <input id="q-end" type="date" aria-label="更新时间结束日期">
               </div>
             </div>
-            <div class="query-field">
-              <label for="q-keyword">关键词</label>
-              <input id="q-keyword" placeholder="项目 / 检查标准 / 配置名称">
-            </div>
-            <div class="query-actions">
-              <button class="btn btn-primary" type="submit">查询</button>
-              <button class="btn" id="resetQuery" type="button">重置</button>
-            </div>
           </form>
 
           <div id="filterError" class="form-errors" role="alert"></div>
-
-          <div class="pc-state-segments pc-config-only" id="stateSegments" role="tablist" aria-label="按配置状态筛选"></div>
-
-          <div class="pc-table-head" id="tableHeadBar" hidden>
-            <div class="pc-table-head-left">
-              <span class="pc-active-filter" id="activeFilterChip" hidden></span>
-            </div>
-          </div>
 
           <div class="table-wrapper fixed-table maintenance-table pc-table" id="tableWrap" data-fixed-first="1" data-fixed-last="1" data-fixed-min-width="1020px">
             <table>
@@ -96,31 +62,27 @@
     </div>
   </div>
 
-  <div class="pc-drawer-overlay" id="detailDrawer" aria-hidden="true">
-    <aside class="pc-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
-      <header class="pc-drawer-header">
-        <div class="pc-drawer-heading">
-          <h2 class="pc-drawer-title" id="drawerTitle"></h2>
-          <p class="pc-drawer-sub" id="drawerSub"></p>
+  <div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-box modal-box--lg pc-detail-modal">
+      <header class="modal-header pc-modal-header">
+        <div class="pc-modal-heading">
+          <h3 class="pc-modal-title" id="detailTitle"></h3>
+          <p class="pc-modal-sub" id="detailSub"></p>
         </div>
-        <button class="pc-drawer-close" type="button" id="drawerClose" aria-label="关闭配置详情">×</button>
+        <button class="modal-close pc-modal-close" type="button" id="detailClose" aria-label="关闭配置详情">×</button>
       </header>
-      <div class="pc-drawer-body" id="drawerBody"></div>
-      <footer class="pc-drawer-footer">
-        <div class="pc-drawer-nav" id="drawerNav" hidden>
-          <button class="btn btn-sm" type="button" id="drawerPrev">上一条</button>
-          <span class="pc-drawer-pos" id="drawerPos"></span>
-          <button class="btn btn-sm" type="button" id="drawerNext">下一条</button>
-        </div>
-        <button class="btn" type="button" id="drawerCloseFooter">关闭</button>
+      <div class="modal-body pc-modal-body" id="detailBody"></div>
+      <footer class="modal-footer modal-footer--right">
+        <button class="btn" type="button" id="detailCloseFooter">关闭</button>
       </footer>
-    </aside>
+    </div>
   </div>
 
   <script src="../components/common.js"></script>
   <script src="../components/pagination-component.js"></script>
   <script src="../components/fixed-table.js"></script>
   <script src="maintenance-periodic-config-data.js"></script>
+  <script src="maintenance-periodic-config-detail.js"></script>
   <script src="maintenance-periodic-config.js"></script>
 </body>
 </html>
