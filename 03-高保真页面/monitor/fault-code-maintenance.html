@@ -9,9 +9,9 @@
     <link rel="stylesheet" href="../components/form.css">
     <link rel="stylesheet" href="../components/fixed-table.css">
     <!--
-      页面用途：按车型维护车端上报的故障码字典，维护故障等级与维修建议。
+      页面用途：按车型维护车端故障码字典及故障处理说明。
       核心功能：左侧独角兽车型树，右侧底盘/上装独立页签；独立查询、分页、编辑和批量更新。
-      交互逻辑：来源字段只读；故障等级与维修建议通过编辑弹窗或批量更新维护；保存结果本地持久化。
+      交互逻辑：故障码、故障部件、故障名称只读；其余业务字段通过编辑弹窗或批量更新维护；保存结果本地持久化。
     -->
     <style>
         .fcm-page { overflow: hidden; }
@@ -174,11 +174,18 @@
             font-variant-numeric: tabular-nums;
         }
         .fcm-muted { color: var(--text-disabled); }
-        .fcm-edit-link {
+        .fcm-edit-link,
+        .fcm-detail-link {
             padding: 0;
             border: 0;
             background: transparent;
             font-size: 13px;
+        }
+        .fcm-row-actions {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
         }
         .fcm-empty-cell { height: 240px !important; }
         .fcm-empty {
@@ -198,11 +205,33 @@
         }
         .fcm-empty-hint { font-size: 12px; line-height: 18px; }
 
+        /* ===== 长文本悬浮提示 ===== */
+        .fcm-tooltip {
+            position: fixed;
+            z-index: 3000;
+            max-width: 460px;
+            max-height: 300px;
+            padding: 10px 12px;
+            overflow-y: auto;
+            border-radius: 6px;
+            background: #262626;
+            color: #fff;
+            font-size: 12px;
+            line-height: 20px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            pointer-events: none;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, .18);
+            opacity: 0;
+            transition: opacity .12s;
+        }
+        .fcm-tooltip.is-visible { opacity: 1; }
+
         /* ===== 编辑弹窗 ===== */
-        .fcm-edit-modal { width: 680px; }
+        .fcm-edit-modal { width: 920px; max-height: 88vh; }
         .fcm-edit-summary {
             padding: 14px 16px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             border: 1px solid #f0f0f0;
             border-radius: 8px;
             background: #fafafa;
@@ -260,17 +289,96 @@
             line-height: 22px;
             word-break: break-word;
         }
-        .fcm-advice-foot {
+        .fcm-edit-error {
+            padding: 10px 12px;
+            margin-bottom: 14px;
+            border: 1px solid #ffccc7;
+            border-radius: 6px;
+            background: #fff2f0;
+            color: var(--error);
+            font-size: 13px;
+            line-height: 20px;
+        }
+        .fcm-edit-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px 20px;
+        }
+        .fcm-edit-field {
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-top: 4px;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+        .fcm-edit-field.is-wide { grid-column: 1 / -1; }
+        .fcm-edit-field label {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 20px;
+        }
+        .fcm-edit-field label .required {
+            margin-left: 2px;
+            color: var(--error);
+        }
+        .fcm-edit-field input,
+        .fcm-edit-field select,
+        .fcm-edit-field textarea {
+            width: 100%;
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--text-primary);
+            background: #fff;
+            border: 1px solid var(--border-input);
+            border-radius: var(--radius);
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .fcm-edit-field input,
+        .fcm-edit-field select { height: 32px; padding: 0 10px; }
+        .fcm-edit-field textarea {
+            min-height: 62px;
+            padding: 6px 10px;
+            line-height: 20px;
+            resize: vertical;
+        }
+        .fcm-edit-field input:focus,
+        .fcm-edit-field select:focus,
+        .fcm-edit-field textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(22, 119, 255, .1);
+        }
+        .fcm-edit-field input::placeholder,
+        .fcm-edit-field textarea::placeholder { color: var(--text-disabled); }
+        .fcm-edit-hint {
             color: var(--text-secondary);
             font-size: 12px;
             line-height: 18px;
         }
-        .fcm-advice-foot .is-over { color: var(--error); }
+        .fcm-detail-modal { width: 920px; max-height: 88vh; }
+        .fcm-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px 24px;
+        }
+        .fcm-detail-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .fcm-detail-field.is-wide { grid-column: 1 / -1; }
+        .fcm-detail-label {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 20px;
+        }
+        .fcm-detail-value {
+            color: var(--text-primary);
+            font-size: 13px;
+            line-height: 22px;
+            word-break: break-word;
+        }
+        .fcm-detail-text { white-space: pre-wrap; }
 
         /* ===== 批量更新弹窗 ===== */
         .fcm-import-modal { width: 600px; }
@@ -449,18 +557,21 @@
                                     </div>
                                     <div class="filter-item">
                                         <label for="filterPart">故障部件</label>
-                                        <input class="ant-input fcm-filter-control" id="filterPart" type="text" placeholder="如 VCU" autocomplete="off">
+                                        <select class="ant-input fcm-filter-control" id="filterPart"></select>
                                     </div>
                                     <div class="filter-item">
                                         <label for="filterName">故障名称</label>
                                         <input class="ant-input fcm-filter-control" id="filterName" type="text" placeholder="请输入故障名称" autocomplete="off">
                                     </div>
-                                    <div class="filter-item">
-                                        <label for="filterMaintain">维护状态</label>
-                                        <select class="ant-input fcm-filter-control" id="filterMaintain">
-                                            <option value="">全部状态</option>
-                                            <option value="maintained">已维护</option>
-                                            <option value="unmaintained">未维护</option>
+                                    <div class="filter-item" id="levelField">
+                                        <label for="filterLevel">故障等级</label>
+                                        <select class="ant-input fcm-filter-control" id="filterLevel">
+                                            <option value="">全部等级</option>
+                                            <option value="1">1级</option>
+                                            <option value="2">2级</option>
+                                            <option value="3">3级</option>
+                                            <option value="4">4级</option>
+                                            <option value="5">5级</option>
                                         </select>
                                     </div>
                                     <div class="filter-item" id="vehicleStateField">
@@ -468,14 +579,23 @@
                                         <select class="ant-input fcm-filter-control" id="filterVehicleState">
                                             <option value="">全部状态</option>
                                             <option>告警</option>
-                                            <option>停车/禁止行车</option>
                                             <option>限速</option>
-                                            <option>下电</option>
+                                            <option>停车，禁止行车</option>
+                                            <option>48V下电，12v低压正常供电</option>
+                                            <option>仅提示故障码</option>
                                         </select>
                                     </div>
                                     <div class="filter-item" id="partStateField" hidden>
                                         <label for="filterPartState">部件状态</label>
                                         <select class="ant-input fcm-filter-control" id="filterPartState"></select>
+                                    </div>
+                                    <div class="filter-item">
+                                        <label for="filterRemoteClear">故障是否可远程手动清除</label>
+                                        <select class="ant-input fcm-filter-control" id="filterRemoteClear">
+                                            <option value="">全部</option>
+                                            <option value="是">是</option>
+                                            <option value="否">否</option>
+                                        </select>
                                     </div>
                                 </div>
                             </form>
@@ -523,20 +643,18 @@
                     </span>
                 </div>
                 <dl class="fcm-edit-grid">
-                    <div class="fcm-edit-item"><dt>故障部件</dt><dd id="editPart">—</dd></div>
-                    <div class="fcm-edit-item"><dt>故障名称</dt><dd id="editName">—</dd></div>
                     <div class="fcm-edit-item"><dt>一级显示</dt><dd id="editPrimary">—</dd></div>
                     <div class="fcm-edit-item"><dt>次级显示</dt><dd id="editSecondary">—</dd></div>
-                    <div class="fcm-edit-item" id="editVehicleStateRow"><dt>车辆状态</dt><dd id="editVehicleState">—</dd></div>
-                    <div class="fcm-edit-item" id="editRecoveryRow"><dt>恢复条件</dt><dd id="editRecovery">—</dd></div>
-                    <div class="fcm-edit-item" id="editPartStateRow"><dt>部件状态</dt><dd id="editPartState">—</dd></div>
-                    <div class="fcm-edit-item" id="editAutoRecoverRow"><dt>是否可自动恢复</dt><dd id="editAutoRecover">—</dd></div>
+                    <div class="fcm-edit-item"><dt>故障部件</dt><dd id="editPart">—</dd></div>
+                    <div class="fcm-edit-item"><dt>故障名称</dt><dd id="editName">—</dd></div>
                 </dl>
             </div>
 
-            <div class="form-row">
-                <label class="form-label" for="editLevel">故障等级 <span class="required">*</span></label>
-                <div class="control">
+            <div class="fcm-edit-error" id="editError" hidden></div>
+
+            <div class="fcm-edit-form">
+                <div class="fcm-edit-field" id="editLevelField">
+                    <label for="editLevel">故障等级 <span class="required">*</span></label>
                     <select id="editLevel">
                         <option value="1">1级</option>
                         <option value="2">2级</option>
@@ -544,24 +662,97 @@
                         <option value="4">4级</option>
                         <option value="5">5级</option>
                     </select>
-                    <div class="field-error" id="editLevelError" hidden></div>
+                </div>
+                <div class="fcm-edit-field" id="editVehicleStateField">
+                    <label for="editVehicleStateSelect">车辆状态 <span class="required">*</span></label>
+                    <select id="editVehicleStateSelect">
+                        <option>告警</option>
+                        <option>限速</option>
+                        <option>停车，禁止行车</option>
+                        <option>48V下电，12v低压正常供电</option>
+                        <option>仅提示故障码</option>
+                    </select>
+                </div>
+                <div class="fcm-edit-field" id="editPartStateField" hidden>
+                    <label for="editPartStateSelect">部件状态 <span class="required">*</span></label>
+                    <select id="editPartStateSelect">
+                        <option>Error1</option>
+                        <option>Error2</option>
+                        <option>Warning</option>
+                        <option>err</option>
+                    </select>
+                </div>
+                <div class="fcm-edit-field" id="editAutoRecoverField" hidden>
+                    <label for="editAutoRecoverSelect">是否可自动恢复 <span class="required">*</span></label>
+                    <select id="editAutoRecoverSelect">
+                        <option value="true">是</option>
+                        <option value="false">否</option>
+                    </select>
+                </div>
+                <div class="fcm-edit-field" id="editRecoveryField">
+                    <label for="editRecoveryInput">恢复条件</label>
+                    <input id="editRecoveryInput" type="text" maxlength="500" placeholder="请输入恢复条件" autocomplete="off">
+                </div>
+                <div class="fcm-edit-field">
+                    <label for="editRemoteClearSelect">故障是否可远程手动清除</label>
+                    <select id="editRemoteClearSelect">
+                        <option value="">—</option>
+                        <option value="是">是</option>
+                        <option value="否">否</option>
+                    </select>
+                </div>
+                <div class="fcm-edit-field is-wide" id="editInspectionAdviceField">
+                    <label for="editInspectionAdvice">检修建议</label>
+                    <textarea id="editInspectionAdvice" rows="2" maxlength="500" placeholder="请输入检修建议"></textarea>
+                </div>
+                <div class="fcm-edit-field is-wide">
+                    <label for="editVehicleBehavior">故障时车辆表现</label>
+                    <textarea id="editVehicleBehavior" rows="3" maxlength="500" placeholder="请输入故障时车辆表现"></textarea>
+                </div>
+                <div class="fcm-edit-field is-wide">
+                    <label for="editCause">故障原因</label>
+                    <textarea id="editCause" rows="3" maxlength="500" placeholder="请输入故障原因"></textarea>
+                </div>
+                <div class="fcm-edit-field is-wide">
+                    <label for="editTroubleshooting">建议排查措施</label>
+                    <textarea id="editTroubleshooting" rows="3" maxlength="500" placeholder="请输入建议排查措施"></textarea>
                 </div>
             </div>
-            <div class="form-row">
-                <label class="form-label" for="editAdvice">维修建议</label>
-                <div class="control">
-                    <textarea id="editAdvice" rows="5" maxlength="500" placeholder="请输入维修建议，非必填"></textarea>
-                    <div class="fcm-advice-foot">
-                        <span>非必填，最多500字</span>
-                        <span id="adviceCount">0/500</span>
-                    </div>
-                    <div class="field-error" id="editAdviceError" hidden></div>
-                </div>
-            </div>
+            <div class="fcm-edit-hint">注：故障码、一级显示、次级显示、故障部件、故障名称由车端来源表提供，不可在本页修改；文本字段最多 500 字。</div>
         </div>
         <div class="modal-footer">
             <button class="btn" id="editCancel" type="button">取消</button>
             <button class="btn btn-primary" id="editSave" type="button">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-box fcm-detail-modal" role="document">
+        <div class="modal-header">
+            <h3 id="detailModalTitle">故障码详情</h3>
+            <button class="modal-close" id="detailClose" type="button" aria-label="关闭">×</button>
+        </div>
+        <div class="modal-body">
+            <div class="fcm-edit-summary">
+                <div class="fcm-edit-summary-head">
+                    <span class="fcm-edit-code" id="detailCode">—</span>
+                    <span class="fcm-edit-badges">
+                        <span class="tag tag-blue" id="detailSystem">底盘</span>
+                        <span class="fcm-edit-model">独角兽</span>
+                    </span>
+                </div>
+                <dl class="fcm-edit-grid">
+                    <div class="fcm-edit-item"><dt>一级显示</dt><dd id="detailPrimary">—</dd></div>
+                    <div class="fcm-edit-item"><dt>次级显示</dt><dd id="detailSecondary">—</dd></div>
+                    <div class="fcm-edit-item"><dt>故障部件</dt><dd id="detailPart">—</dd></div>
+                    <div class="fcm-edit-item"><dt>故障名称</dt><dd id="detailName">—</dd></div>
+                </dl>
+            </div>
+            <div class="fcm-detail-grid" id="detailFields"></div>
+        </div>
+        <div class="modal-footer modal-footer--right">
+            <button class="btn" id="detailCancel" type="button">关闭</button>
         </div>
     </div>
 </div>
@@ -594,10 +785,10 @@
 
             <div class="fcm-import-rules">
                 <div><strong>填写说明</strong></div>
-                <div>1. 故障码必填，需与当前页签故障码一致；</div>
-                <div>2. 故障等级必填，支持 1～5 或 1级～5级；</div>
-                <div>3. 维修建议非必填，最多 500 字，空值不修改原建议；</div>
-                <div>4. 同一故障码请勿重复填写。</div>
+                <div>1. 车型、系统、故障码需与当前页签一致；故障部件、故障名称仅作参考，不参与修改；</div>
+                <div>2. 除故障码、一级显示、次级显示、故障部件、故障名称外，其余字段均可维护；空白单元格表示保留原值；</div>
+                <div>3. 故障等级支持 1～5 或 1级～5级；车辆状态、部件状态、是否可自动恢复、故障是否可远程手动清除需填写有效枚举值；</div>
+                <div>4. 文本字段最多 500 字；同一故障码请勿重复填写。</div>
             </div>
 
             <div class="fcm-import-alert" id="importAlert" hidden>
@@ -613,11 +804,14 @@
     </div>
 </div>
 
+<div class="fcm-tooltip" id="cellTooltip" role="tooltip"></div>
+
 <script src="../components/vendor/jszip.min.js"></script>
 <script src="../components/common.js"></script>
 <script src="../components/filter-component.js"></script>
 <script src="../components/pagination-component.js"></script>
 <script src="../components/fixed-table.js"></script>
+<script src="./fault-code-data.js"></script>
 <script>
 Common.initLayout({
     basePath: '../',
@@ -630,71 +824,66 @@ Common.initLayout({
 (function () {
     'use strict';
 
-    const STORAGE_KEY = 'fault-code-maintenance-v1';
+    const STORAGE_KEY = 'fault-code-maintenance-v2';
     const MODEL_NAME = '独角兽';
-    const VEHICLE_STATES = ['告警', '停车/禁止行车', '限速', '下电'];
-    const PART_STATES = ['Error1', 'Error2', 'Warning'];
+    const VEHICLE_STATES = ['告警', '限速', '停车，禁止行车', '48V下电，12v低压正常供电', '仅提示故障码'];
+    const PART_STATES = ['Error1', 'Error2', 'Warning', 'err'];
+    const REMOTE_CLEAR_VALUES = ['', '是', '否'];
+    const MAX_TEXT_LEN = 500;
+    const LONG_TEXT_KEYS = ['inspectionAdvice', 'vehicleBehavior', 'cause', 'troubleshooting'];
+    const EDITABLE_FIELDS = {
+        chassis: ['level', 'vehicleState', 'recoveryCondition', 'inspectionAdvice', 'vehicleBehavior', 'cause', 'troubleshooting', 'remoteClear'],
+        upper: ['partState', 'autoRecover', 'vehicleBehavior', 'cause', 'troubleshooting', 'remoteClear']
+    };
 
-    // 高保真演示数据：0x0100 为故障码.xlsx 中的示例行，其余为覆盖等级/状态枚举的补充数据。
+    const SOURCE_DATA = window.FAULT_CODE_DATA || { chassis: [], upper: [] };
     const BASE_DATA = {
-        chassis: [
-            { id: 'chassis-01', code: '0x0100', primary: '0x01', secondary: '0x00', part: 'VCU', name: '绝缘严重故障', level: 5, vehicleState: '下电', recoveryCondition: '阻值恢复后恢复', advice: '', maintained: false },
-            { id: 'chassis-02', code: '0x0101', primary: '0x01', secondary: '0x01', part: 'VCU', name: '绝缘一般故障', level: 3, vehicleState: '告警', recoveryCondition: '绝缘阻值恢复后恢复', advice: '', maintained: false },
-            { id: 'chassis-03', code: '0x0200', primary: '0x02', secondary: '0x00', part: '驱动电机', name: '驱动电机过温', level: 4, vehicleState: '限速', recoveryCondition: '温度降至阈值以下', advice: '检查驱动电机冷却液液位与散热风扇，待温度降至阈值以下后复位。', maintained: true },
-            { id: 'chassis-04', code: '0x0201', primary: '0x02', secondary: '0x01', part: '驱动电机', name: '驱动电机通讯丢失', level: 4, vehicleState: '停车/禁止行车', recoveryCondition: '通讯恢复后恢复', advice: '', maintained: false },
-            { id: 'chassis-05', code: '0x0300', primary: '0x03', secondary: '0x00', part: '电池管理系统', name: '电池单体压差过大', level: 3, vehicleState: '告警', recoveryCondition: '压差恢复至阈值内', advice: '', maintained: false },
-            { id: 'chassis-06', code: '0x0301', primary: '0x03', secondary: '0x01', part: '电池管理系统', name: '电池SOC低', level: 2, vehicleState: '限速', recoveryCondition: '充电后恢复', advice: '及时补电，避免车辆继续运营；若SOC持续异常下降，检查BMS采样。', maintained: true },
-            { id: 'chassis-07', code: '0x0400', primary: '0x04', secondary: '0x00', part: '制动系统', name: '制动气压低', level: 5, vehicleState: '停车/禁止行车', recoveryCondition: '气压恢复后恢复', advice: '检查空压机与气路密封性，气压恢复后清除故障。', maintained: true },
-            { id: 'chassis-08', code: '0x0500', primary: '0x05', secondary: '0x00', part: '转向系统', name: '转向电机过温', level: 3, vehicleState: '告警', recoveryCondition: '温度恢复后恢复', advice: '', maintained: false },
-            { id: 'chassis-09', code: '0x0600', primary: '0x06', secondary: '0x00', part: '整车控制器', name: '整车急停触发', level: 5, vehicleState: '下电', recoveryCondition: '人工复位后恢复', advice: '确认现场安全后人工复位急停开关，并检查急停回路。', maintained: true },
-            { id: 'chassis-10', code: '0x0601', primary: '0x06', secondary: '0x01', part: '整车控制器', name: '整车通讯故障', level: 4, vehicleState: '停车/禁止行车', recoveryCondition: '通讯恢复后恢复', advice: '', maintained: false },
-            { id: 'chassis-11', code: '0x0700', primary: '0x07', secondary: '0x00', part: '充电系统', name: '充电枪未锁止', level: 2, vehicleState: '告警', recoveryCondition: '重新插枪后恢复', advice: '', maintained: false },
-            { id: 'chassis-12', code: '0x0800', primary: '0x08', secondary: '0x00', part: '液压系统', name: '液压油位低', level: 3, vehicleState: '告警', recoveryCondition: '补充液压油后恢复', advice: '', maintained: false },
-            { id: 'chassis-13', code: '0x0900', primary: '0x09', secondary: '0x00', part: '灯光系统', name: '左前转向灯故障', level: 1, vehicleState: '告警', recoveryCondition: '更换灯具后恢复', advice: '', maintained: false }
-        ],
-        upper: [
-            { id: 'upper-01', code: '0x0100', primary: '0x01', secondary: '0x00', part: '左扫盘', name: '左扫盘_通讯丢失', level: 5, partState: 'Error1', autoRecover: true, advice: '', maintained: false },
-            { id: 'upper-02', code: '0x0101', primary: '0x01', secondary: '0x01', part: '左扫盘', name: '左扫盘_电机过流', level: 4, partState: 'Error2', autoRecover: false, advice: '检查左扫盘电机负载与线路，排除卡滞后再复位。', maintained: true },
-            { id: 'upper-03', code: '0x0200', primary: '0x02', secondary: '0x00', part: '右扫盘', name: '右扫盘_通讯丢失', level: 5, partState: 'Error1', autoRecover: true, advice: '', maintained: false },
-            { id: 'upper-04', code: '0x0201', primary: '0x02', secondary: '0x01', part: '右扫盘', name: '右扫盘_限位异常', level: 3, partState: 'Warning', autoRecover: true, advice: '', maintained: false },
-            { id: 'upper-05', code: '0x0300', primary: '0x03', secondary: '0x00', part: '滚扫电机', name: '滚扫电机_过温', level: 4, partState: 'Error2', autoRecover: true, advice: '', maintained: false },
-            { id: 'upper-06', code: '0x0301', primary: '0x03', secondary: '0x01', part: '滚扫电机', name: '滚扫电机_堵转', level: 5, partState: 'Error1', autoRecover: false, advice: '清理滚扫区域异物，检查电机与传动机构是否卡滞。', maintained: true },
-            { id: 'upper-07', code: '0x0400', primary: '0x04', secondary: '0x00', part: '风机电机', name: '风机电机_过载', level: 4, partState: 'Error2', autoRecover: true, advice: '检查风机进风口是否堵塞，测量电机电流。', maintained: true },
-            { id: 'upper-08', code: '0x0401', primary: '0x04', secondary: '0x01', part: '风机电机', name: '风机电机_转速异常', level: 3, partState: 'Warning', autoRecover: true, advice: '', maintained: false },
-            { id: 'upper-09', code: '0x0500', primary: '0x05', secondary: '0x00', part: '洒水泵', name: '洒水泵_压力低', level: 3, partState: 'Warning', autoRecover: true, advice: '', maintained: false },
-            { id: 'upper-10', code: '0x0501', primary: '0x05', secondary: '0x01', part: '洒水泵', name: '洒水泵_通讯丢失', level: 5, partState: 'Error1', autoRecover: true, advice: '', maintained: false },
-            { id: 'upper-11', code: '0x0600', primary: '0x06', secondary: '0x00', part: '垃圾箱', name: '垃圾箱_满载', level: 2, partState: 'Warning', autoRecover: true, advice: '及时清运垃圾箱，满载解除后自动恢复。', maintained: true },
-            { id: 'upper-12', code: '0x0700', primary: '0x07', secondary: '0x00', part: '上装控制器', name: '上装控制器_急停', level: 5, partState: 'Error1', autoRecover: false, advice: '', maintained: false },
-            { id: 'upper-13', code: '0x0800', primary: '0x08', secondary: '0x00', part: '液压阀组', name: '液压阀组_反馈异常', level: 1, partState: 'Warning', autoRecover: true, advice: '', maintained: false }
-        ]
+        chassis: (SOURCE_DATA.chassis || []).map(function (item, index) {
+            return Object.assign({}, item, {
+                id: 'chassis-' + String(index + 1).padStart(3, '0'),
+                system: 'chassis',
+                model: MODEL_NAME
+            });
+        }),
+        upper: (SOURCE_DATA.upper || []).map(function (item, index) {
+            return Object.assign({}, item, {
+                id: 'upper-' + String(index + 1).padStart(3, '0'),
+                system: 'upper',
+                model: MODEL_NAME
+            });
+        })
     };
 
     const COLUMNS = {
         chassis: [
             { key: 'code', label: '故障码', width: 100, center: true },
-            { key: 'primary', label: '一级显示', width: 96, center: true },
-            { key: 'secondary', label: '次级显示', width: 96, center: true },
-            { key: 'part', label: '故障部件', width: 120 },
-            { key: 'name', label: '故障名称', width: 180 },
-            { key: 'vehicleState', label: '车辆状态', width: 126, center: true },
-            { key: 'recoveryCondition', label: '恢复条件', width: 166 },
+            { key: 'primary', label: '一级显示', width: 90, center: true },
+            { key: 'secondary', label: '次级显示', width: 90, center: true },
+            { key: 'part', label: '故障部件', width: 100 },
+            { key: 'name', label: '故障名称', width: 190 },
             { key: 'level', label: '故障等级', width: 88, center: true },
-            { key: 'advice', label: '维修建议', width: 178 },
-            { key: 'maintained', label: '维护状态', width: 96, center: true },
-            { key: 'actions', label: '操作', width: 72, center: true }
+            { key: 'vehicleState', label: '车辆状态', width: 176, center: true },
+            { key: 'recoveryCondition', label: '恢复条件', width: 150 },
+            { key: 'inspectionAdvice', label: '检修建议', width: 150 },
+            { key: 'vehicleBehavior', label: '故障时车辆表现', width: 230 },
+            { key: 'cause', label: '故障原因', width: 230 },
+            { key: 'troubleshooting', label: '建议排查措施', width: 230 },
+            { key: 'remoteClear', label: '故障是否可远程手动清除', width: 170, center: true },
+            { key: 'actions', label: '操作', width: 104, center: true }
         ],
         upper: [
             { key: 'code', label: '故障码', width: 100, center: true },
-            { key: 'primary', label: '一级显示', width: 96, center: true },
-            { key: 'secondary', label: '次级显示', width: 96, center: true },
-            { key: 'part', label: '故障部件', width: 120 },
-            { key: 'name', label: '故障名称', width: 180 },
-            { key: 'partState', label: '部件状态', width: 110, center: true },
-            { key: 'autoRecover', label: '是否可自动恢复', width: 126, center: true },
-            { key: 'level', label: '故障等级', width: 88, center: true },
-            { key: 'advice', label: '维修建议', width: 178 },
-            { key: 'maintained', label: '维护状态', width: 96, center: true },
-            { key: 'actions', label: '操作', width: 72, center: true }
+            { key: 'primary', label: '一级显示', width: 90, center: true },
+            { key: 'secondary', label: '次级显示', width: 90, center: true },
+            { key: 'part', label: '故障部件', width: 110 },
+            { key: 'name', label: '故障名称', width: 190 },
+            { key: 'partState', label: '部件状态', width: 100, center: true },
+            { key: 'autoRecover', label: '是否可自动恢复', width: 120, center: true },
+            { key: 'vehicleBehavior', label: '故障时车辆表现', width: 230 },
+            { key: 'cause', label: '故障原因', width: 230 },
+            { key: 'troubleshooting', label: '建议排查措施', width: 230 },
+            { key: 'remoteClear', label: '故障是否可远程手动清除', width: 170, center: true },
+            { key: 'actions', label: '操作', width: 104, center: true }
         ]
     };
 
@@ -704,25 +893,22 @@ Common.initLayout({
     let filters = emptyFilters();
     let pager = null;
     let editingId = null;
-    let editOriginal = { level: 1, advice: '' };
+    let editingSystem = 'chassis';
+    let editOriginal = null;
     let lastEditTrigger = null;
+    let lastDetailTrigger = null;
     let overrides = loadOverrides();
     let batchFile = null;
     let batchScopeTab = 'chassis';
     let batchErrors = [];
     let lastBatchTrigger = null;
     let templateDownloading = false;
+    let tooltipTarget = null;
 
-    Object.keys(BASE_DATA).forEach(function (system) {
-        BASE_DATA[system].forEach(function (item) {
-            item.system = system;
-            item.model = MODEL_NAME;
-        });
-    });
     applyOverrides();
 
     function emptyFilters() {
-        return { code: '', primary: '', secondary: '', part: '', name: '', maintain: '', vehicleState: '', partState: '' };
+        return { code: '', primary: '', secondary: '', part: '', name: '', level: '', vehicleState: '', partState: '', remoteClear: '' };
     }
 
     function esc(value) {
@@ -751,13 +937,18 @@ Common.initLayout({
         return item.model + '::' + item.system + '::' + item.code;
     }
 
+    function snapshotEditable(item) {
+        const snap = {};
+        EDITABLE_FIELDS[item.system].forEach(function (key) {
+            snap[key] = item[key];
+        });
+        return snap;
+    }
+
     function saveOverride(item) {
-        overrides[overrideKey(item)] = {
-            level: item.level,
-            advice: item.advice,
-            maintained: true,
-            updatedAt: new Date().toISOString()
-        };
+        const record = snapshotEditable(item);
+        record.updatedAt = new Date().toISOString();
+        overrides[overrideKey(item)] = record;
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
             return true;
@@ -771,10 +962,20 @@ Common.initLayout({
             BASE_DATA[system].forEach(function (item) {
                 const saved = overrides[item.model + '::' + system + '::' + item.code];
                 if (!saved || typeof saved !== 'object') return;
-                const level = Number(saved.level);
-                if (Number.isInteger(level) && level >= 1 && level <= 5) item.level = level;
-                if (typeof saved.advice === 'string') item.advice = saved.advice.slice(0, 500);
-                if (saved.maintained === true) item.maintained = true;
+                if (system === 'chassis') {
+                    const level = Number(saved.level);
+                    if (Number.isInteger(level) && level >= 1 && level <= 5) item.level = level;
+                    if (VEHICLE_STATES.indexOf(saved.vehicleState) !== -1) item.vehicleState = saved.vehicleState;
+                    if (typeof saved.recoveryCondition === 'string') item.recoveryCondition = saved.recoveryCondition.slice(0, MAX_TEXT_LEN);
+                    if (typeof saved.inspectionAdvice === 'string') item.inspectionAdvice = saved.inspectionAdvice.slice(0, MAX_TEXT_LEN);
+                } else {
+                    if (PART_STATES.indexOf(saved.partState) !== -1) item.partState = saved.partState;
+                    if (typeof saved.autoRecover === 'boolean') item.autoRecover = saved.autoRecover;
+                }
+                if (typeof saved.remoteClear === 'string' && REMOTE_CLEAR_VALUES.indexOf(saved.remoteClear) !== -1) item.remoteClear = saved.remoteClear;
+                ['vehicleBehavior', 'cause', 'troubleshooting'].forEach(function (key) {
+                    if (typeof saved[key] === 'string') item[key] = saved[key].slice(0, MAX_TEXT_LEN);
+                });
             });
         });
     }
@@ -788,12 +989,12 @@ Common.initLayout({
             if (filters.code && item.code.toLowerCase().indexOf(filters.code) === -1) return false;
             if (filters.primary && item.primary !== filters.primary) return false;
             if (filters.secondary && item.secondary !== filters.secondary) return false;
-            if (filters.part && item.part.toLowerCase().indexOf(filters.part) === -1) return false;
+            if (filters.part && item.part !== filters.part) return false;
             if (filters.name && item.name.toLowerCase().indexOf(filters.name) === -1) return false;
-            if (filters.maintain === 'maintained' && !item.maintained) return false;
-            if (filters.maintain === 'unmaintained' && item.maintained) return false;
+            if (activeTab === 'chassis' && filters.level && String(item.level) !== filters.level) return false;
             if (activeTab === 'chassis' && filters.vehicleState && item.vehicleState !== filters.vehicleState) return false;
             if (activeTab === 'upper' && filters.partState && item.partState !== filters.partState) return false;
+            if (filters.remoteClear && item.remoteClear !== filters.remoteClear) return false;
             return true;
         }).sort(function (a, b) {
             return a.code.localeCompare(b.code) || a.primary.localeCompare(b.primary) || a.secondary.localeCompare(b.secondary);
@@ -809,9 +1010,9 @@ Common.initLayout({
     function vehicleStateTag(state) {
         let cls = 'tag-default';
         if (state === '告警') cls = 'tag-orange';
-        else if (state === '停车/禁止行车') cls = 'tag-red';
         else if (state === '限速') cls = 'tag-blue';
-        else if (state === '下电') cls = 'tag-purple';
+        else if (state === '停车，禁止行车') cls = 'tag-red';
+        else if (state === '48V下电，12v低压正常供电') cls = 'tag-purple';
         return '<span class="tag ' + cls + '">' + esc(state) + '</span>';
     }
 
@@ -829,6 +1030,15 @@ Common.initLayout({
             : '<span class="tag tag-default">否</span>';
     }
 
+    function remoteClearTag(value) {
+        if (!value) return '<span class="fcm-muted">—</span>';
+        return '<span class="tag ' + (value === '是' ? 'tag-green' : 'tag-default') + '">' + esc(value) + '</span>';
+    }
+
+    function isLongTextKey(key) {
+        return LONG_TEXT_KEYS.indexOf(key) !== -1;
+    }
+
     function renderCell(item, col) {
         switch (col.key) {
             case 'code':
@@ -844,14 +1054,18 @@ Common.initLayout({
                 return partStateTag(item.partState);
             case 'autoRecover':
                 return autoRecoverTag(item.autoRecover);
-            case 'maintained':
-                return item.maintained
-                    ? '<span class="tag tag-green">已维护</span>'
-                    : '<span class="tag tag-orange">未维护</span>';
-            case 'advice':
-                return item.advice ? esc(item.advice) : '<span class="fcm-muted">—</span>';
+            case 'remoteClear':
+                return remoteClearTag(item.remoteClear);
+            case 'inspectionAdvice':
+            case 'vehicleBehavior':
+            case 'cause':
+            case 'troubleshooting':
+                return item[col.key] ? esc(item[col.key]) : '<span class="fcm-muted">—</span>';
             case 'actions':
-                return '<button class="btn-link fcm-edit-link" type="button" data-edit-id="' + esc(item.id) + '">编辑</button>';
+                return '<span class="fcm-row-actions">' +
+                    '<button class="btn-link fcm-detail-link" type="button" data-detail-id="' + esc(item.id) + '">详情</button>' +
+                    '<button class="btn-link fcm-edit-link" type="button" data-edit-id="' + esc(item.id) + '">编辑</button>' +
+                    '</span>';
             default:
                 return esc(item[col.key] == null || item[col.key] === '' ? '—' : item[col.key]);
         }
@@ -871,6 +1085,7 @@ Common.initLayout({
     }
 
     function renderTable() {
+        hideCellTooltip();
         const cols = COLUMNS[activeTab];
         const rows = filteredData();
         const total = rows.length;
@@ -898,10 +1113,15 @@ Common.initLayout({
         } else {
             tbody.innerHTML = pageRows.map(function (item) {
                 return '<tr>' + cols.map(function (col) {
-                    const title = item[col.key] != null && item[col.key] !== '' && typeof item[col.key] !== 'boolean'
-                        ? ' title="' + esc(item[col.key]) + '"'
-                        : '';
-                    return '<td' + (col.center ? ' class="col-center"' : '') + title + '>' + renderCell(item, col) + '</td>';
+                    const raw = item[col.key];
+                    const hasValue = raw != null && raw !== '' && typeof raw !== 'boolean';
+                    let attrs = col.center ? ' class="col-center"' : '';
+                    if (isLongTextKey(col.key)) {
+                        if (hasValue) attrs += ' data-tooltip="' + esc(raw) + '"';
+                    } else if (hasValue) {
+                        attrs += ' title="' + esc(raw) + '"';
+                    }
+                    return '<td' + attrs + '>' + renderCell(item, col) + '</td>';
                 }).join('') + '</tr>';
             }).join('');
         }
@@ -950,18 +1170,41 @@ Common.initLayout({
         return Array.from(new Set(values)).filter(Boolean).sort();
     }
 
-    function fillSelect(id, values, placeholder) {
+    function fillSelect(id, values, placeholder, selected) {
         const el = document.getElementById(id);
         if (!el) return;
         el.innerHTML = '<option value="">' + esc(placeholder) + '</option>' + values.map(function (value) {
             return '<option value="' + esc(value) + '">' + esc(value) + '</option>';
         }).join('');
+        const target = selected != null && values.indexOf(selected) !== -1 ? selected : '';
+        el.value = target;
+    }
+
+    function secondaryValues(primary) {
+        const rows = currentData().filter(function (item) { return !primary || item.primary === primary; });
+        return Array.from(new Set(rows.map(function (item) { return String(item.secondary == null ? '' : item.secondary); }))).filter(Boolean).sort();
+    }
+
+    function populateSecondaryOptions(selected, primary) {
+        fillSelect('filterSecondary', secondaryValues(primary), '全部', selected);
     }
 
     function renderFilterOptions() {
-        fillSelect('filterPrimary', uniqueValues('primary'), '全部');
-        fillSelect('filterSecondary', uniqueValues('secondary'), '全部');
-        fillSelect('filterPartState', PART_STATES, '全部状态');
+        const primaryEl = document.getElementById('filterPrimary');
+        const secondaryEl = document.getElementById('filterSecondary');
+        const partEl = document.getElementById('filterPart');
+        const partStateEl = document.getElementById('filterPartState');
+        const primaryVal = primaryEl ? primaryEl.value : '';
+        const secondaryVal = secondaryEl ? secondaryEl.value : '';
+        const partVal = partEl ? partEl.value : '';
+        const partStateVal = partStateEl ? partStateEl.value : '';
+
+        fillSelect('filterPrimary', uniqueValues('primary'), '全部', primaryVal);
+        populateSecondaryOptions(secondaryVal, primaryVal);
+        fillSelect('filterPart', uniqueValues('part'), '全部', partVal);
+        fillSelect('filterPartState', PART_STATES, '全部状态', partStateVal);
+
+        document.getElementById('levelField').hidden = activeTab !== 'chassis';
         document.getElementById('vehicleStateField').hidden = activeTab !== 'chassis';
         document.getElementById('partStateField').hidden = activeTab !== 'upper';
         const panel = document.getElementById('codePanel');
@@ -977,11 +1220,12 @@ Common.initLayout({
             code: value('filterCode').toLowerCase(),
             primary: value('filterPrimary'),
             secondary: value('filterSecondary'),
-            part: value('filterPart').toLowerCase(),
+            part: value('filterPart'),
             name: value('filterName').toLowerCase(),
-            maintain: value('filterMaintain'),
+            level: activeTab === 'chassis' ? value('filterLevel') : '',
             vehicleState: activeTab === 'chassis' ? value('filterVehicleState') : '',
-            partState: activeTab === 'upper' ? value('filterPartState') : ''
+            partState: activeTab === 'upper' ? value('filterPartState') : '',
+            remoteClear: value('filterRemoteClear')
         };
     }
 
@@ -1018,81 +1262,205 @@ Common.initLayout({
         return null;
     }
 
-    function setFieldError(id, message) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (message) {
-            el.textContent = message;
-            el.hidden = false;
-        } else {
-            el.textContent = '';
+    // ===== 长文本悬浮提示 =====
+    function showCellTooltip(cell, event) {
+        const content = cell.getAttribute('data-tooltip');
+        if (!content) return;
+        const tooltip = document.getElementById('cellTooltip');
+        if (!tooltip) return;
+        tooltipTarget = cell;
+        tooltip.textContent = content;
+        tooltip.classList.add('is-visible');
+        positionTooltip(event);
+    }
+
+    function positionTooltip(event) {
+        const tooltip = document.getElementById('cellTooltip');
+        if (!tooltip) return;
+        const pad = 12;
+        const rect = tooltip.getBoundingClientRect();
+        let left = event.clientX + 14;
+        let top = event.clientY + 16;
+        if (left + rect.width > window.innerWidth - pad) left = Math.max(pad, event.clientX - rect.width - 14);
+        if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, event.clientY - rect.height - 14);
+        tooltip.style.left = left + 'px';
+        tooltip.style.top = top + 'px';
+    }
+
+    function hideCellTooltip() {
+        tooltipTarget = null;
+        const tooltip = document.getElementById('cellTooltip');
+        if (!tooltip) return;
+        tooltip.classList.remove('is-visible');
+    }
+
+    // ===== 编辑弹窗 =====
+    function clearEditError() {
+        const el = document.getElementById('editError');
+        if (el) {
             el.hidden = true;
+            el.textContent = '';
         }
     }
 
-    function clearEditErrors() {
-        setFieldError('editLevelError', '');
-        setFieldError('editAdviceError', '');
+    function showEditError(message, focusId) {
+        const el = document.getElementById('editError');
+        if (el) {
+            el.textContent = message;
+            el.hidden = false;
+        }
+        if (focusId) {
+            const target = document.getElementById(focusId);
+            if (target) target.focus();
+        }
     }
 
-    function updateAdviceCount() {
-        const value = document.getElementById('editAdvice').value;
-        const counter = document.getElementById('adviceCount');
-        counter.textContent = value.length + '/500';
-        counter.classList.toggle('is-over', value.length > 500);
+    function setValue(id, value) {
+        const el = document.getElementById(id);
+        if (el) el.value = value == null ? '' : value;
+    }
+
+    function detailTextValue(value) {
+        return value ? '<span class="fcm-detail-text">' + esc(value) + '</span>' : '<span class="fcm-muted">—</span>';
+    }
+
+    function detailField(label, content, wide) {
+        return '<div class="fcm-detail-field' + (wide ? ' is-wide' : '') + '">' +
+            '<span class="fcm-detail-label">' + esc(label) + '</span>' +
+            '<div class="fcm-detail-value">' + content + '</div>' +
+            '</div>';
+    }
+
+    function openDetailModal(id, trigger) {
+        const item = findItem(id);
+        if (!item) {
+            Common.showToast('故障码已不存在，请刷新列表', 'error');
+            return;
+        }
+        lastDetailTrigger = trigger || null;
+        const isChassis = item.system === 'chassis';
+        const dash = '<span class="fcm-muted">—</span>';
+        text('detailCode', item.code);
+        text('detailPrimary', item.primary || '—');
+        text('detailSecondary', item.secondary || '—');
+        text('detailPart', item.part || '—');
+        text('detailName', item.name || '—');
+        const systemTag = document.getElementById('detailSystem');
+        systemTag.textContent = isChassis ? '底盘' : '上装';
+        systemTag.className = 'tag ' + (isChassis ? 'tag-blue' : 'tag-purple');
+
+        const fields = [];
+        if (isChassis) {
+            fields.push(detailField('故障等级', item.level != null && item.level !== '' ? levelTag(item.level) : dash));
+            fields.push(detailField('车辆状态', item.vehicleState ? vehicleStateTag(item.vehicleState) : dash));
+            fields.push(detailField('恢复条件', detailTextValue(item.recoveryCondition)));
+            fields.push(detailField('故障是否可远程手动清除', remoteClearTag(item.remoteClear)));
+            fields.push(detailField('检修建议', detailTextValue(item.inspectionAdvice), true));
+        } else {
+            fields.push(detailField('部件状态', item.partState ? partStateTag(item.partState) : dash));
+            fields.push(detailField('是否可自动恢复', typeof item.autoRecover === 'boolean' ? autoRecoverTag(item.autoRecover) : dash));
+            fields.push(detailField('故障是否可远程手动清除', remoteClearTag(item.remoteClear)));
+        }
+        fields.push(detailField('故障时车辆表现', detailTextValue(item.vehicleBehavior), true));
+        fields.push(detailField('故障原因', detailTextValue(item.cause), true));
+        fields.push(detailField('建议排查措施', detailTextValue(item.troubleshooting), true));
+        document.getElementById('detailFields').innerHTML = fields.join('');
+        Common.openModal('detailModal');
+    }
+
+    function forceCloseDetailModal() {
+        Common.closeModal('detailModal');
+        if (lastDetailTrigger && document.body.contains(lastDetailTrigger)) {
+            try { lastDetailTrigger.focus(); } catch (e) { /* 焦点恢复失败不影响关闭 */ }
+        }
+        lastDetailTrigger = null;
     }
 
     function openEditModal(id, trigger) {
         const item = findItem(id);
         if (!item) return;
         editingId = id;
+        editingSystem = item.system;
         lastEditTrigger = trigger || null;
-        editOriginal = { level: item.level, advice: item.advice || '' };
 
         const isChassis = item.system === 'chassis';
         text('editCode', item.code);
-        text('editPart', item.part);
-        text('editName', item.name);
-        text('editPrimary', item.primary);
-        text('editSecondary', item.secondary);
+        text('editPrimary', item.primary || '—');
+        text('editSecondary', item.secondary || '—');
+        text('editPart', item.part || '—');
+        text('editName', item.name || '—');
 
         const systemTag = document.getElementById('editSystem');
         systemTag.textContent = isChassis ? '底盘' : '上装';
         systemTag.className = 'tag ' + (isChassis ? 'tag-blue' : 'tag-purple');
 
-        document.getElementById('editVehicleStateRow').hidden = !isChassis;
-        document.getElementById('editRecoveryRow').hidden = !isChassis;
-        document.getElementById('editPartStateRow').hidden = isChassis;
-        document.getElementById('editAutoRecoverRow').hidden = isChassis;
+        document.getElementById('editLevelField').hidden = !isChassis;
+        document.getElementById('editVehicleStateField').hidden = !isChassis;
+        document.getElementById('editRecoveryField').hidden = !isChassis;
+        document.getElementById('editInspectionAdviceField').hidden = !isChassis;
+        document.getElementById('editPartStateField').hidden = isChassis;
+        document.getElementById('editAutoRecoverField').hidden = isChassis;
 
-        if (isChassis) {
-            document.getElementById('editVehicleState').innerHTML = vehicleStateTag(item.vehicleState);
-            text('editRecovery', item.recoveryCondition || '—');
-        } else {
-            document.getElementById('editPartState').innerHTML = partStateTag(item.partState);
-            document.getElementById('editAutoRecover').innerHTML = autoRecoverTag(item.autoRecover);
-        }
+        setValue('editLevel', item.level || 1);
+        setValue('editVehicleStateSelect', item.vehicleState || VEHICLE_STATES[0]);
+        setValue('editPartStateSelect', item.partState || PART_STATES[0]);
+        setValue('editAutoRecoverSelect', item.autoRecover ? 'true' : 'false');
+        setValue('editRecoveryInput', item.recoveryCondition || '');
+        setValue('editInspectionAdvice', item.inspectionAdvice || '');
+        setValue('editVehicleBehavior', item.vehicleBehavior || '');
+        setValue('editCause', item.cause || '');
+        setValue('editTroubleshooting', item.troubleshooting || '');
+        setValue('editRemoteClearSelect', item.remoteClear || '');
 
-        document.getElementById('editLevel').value = String(item.level);
-        document.getElementById('editAdvice').value = item.advice || '';
-        clearEditErrors();
-        updateAdviceCount();
+        clearEditError();
+        editOriginal = collectEditForm();
         Common.openModal('editModal');
         window.setTimeout(function () {
-            document.getElementById('editLevel').focus();
+            document.getElementById(isChassis ? 'editLevel' : 'editPartStateSelect').focus();
         }, 0);
     }
 
+    function collectEditForm() {
+        const isChassis = editingSystem === 'chassis';
+        return {
+            level: isChassis ? Number(document.getElementById('editLevel').value) : null,
+            vehicleState: isChassis ? document.getElementById('editVehicleStateSelect').value : '',
+            recoveryCondition: isChassis ? document.getElementById('editRecoveryInput').value.trim() : '',
+            inspectionAdvice: isChassis ? document.getElementById('editInspectionAdvice').value.trim() : '',
+            partState: isChassis ? '' : document.getElementById('editPartStateSelect').value,
+            autoRecover: isChassis ? null : document.getElementById('editAutoRecoverSelect').value === 'true',
+            vehicleBehavior: document.getElementById('editVehicleBehavior').value.trim(),
+            cause: document.getElementById('editCause').value.trim(),
+            troubleshooting: document.getElementById('editTroubleshooting').value.trim(),
+            remoteClear: document.getElementById('editRemoteClearSelect').value
+        };
+    }
+
+    function validateEditForm(data) {
+        if (editingSystem === 'chassis') {
+            if (!Number.isInteger(data.level) || data.level < 1 || data.level > 5) return { msg: '请选择1～5级故障等级', focus: 'editLevel' };
+            if (VEHICLE_STATES.indexOf(data.vehicleState) === -1) return { msg: '请选择有效的车辆状态', focus: 'editVehicleStateSelect' };
+            if (data.recoveryCondition.length > MAX_TEXT_LEN) return { msg: '恢复条件最多' + MAX_TEXT_LEN + '字', focus: 'editRecoveryInput' };
+            if (data.inspectionAdvice.length > MAX_TEXT_LEN) return { msg: '检修建议最多' + MAX_TEXT_LEN + '字', focus: 'editInspectionAdvice' };
+        } else {
+            if (PART_STATES.indexOf(data.partState) === -1) return { msg: '请选择有效的部件状态', focus: 'editPartStateSelect' };
+        }
+        if (data.vehicleBehavior.length > MAX_TEXT_LEN) return { msg: '故障时车辆表现最多' + MAX_TEXT_LEN + '字', focus: 'editVehicleBehavior' };
+        if (data.cause.length > MAX_TEXT_LEN) return { msg: '故障原因最多' + MAX_TEXT_LEN + '字', focus: 'editCause' };
+        if (data.troubleshooting.length > MAX_TEXT_LEN) return { msg: '建议排查措施最多' + MAX_TEXT_LEN + '字', focus: 'editTroubleshooting' };
+        if (REMOTE_CLEAR_VALUES.indexOf(data.remoteClear) === -1) return { msg: '请选择有效的远程手动清除状态', focus: 'editRemoteClearSelect' };
+        return null;
+    }
+
     function isEditDirty() {
-        const level = Number(document.getElementById('editLevel').value);
-        const advice = document.getElementById('editAdvice').value.trim();
-        return level !== Number(editOriginal.level) || advice !== editOriginal.advice;
+        return JSON.stringify(collectEditForm()) !== JSON.stringify(editOriginal);
     }
 
     function forceCloseEditModal() {
         Common.closeModal('editModal');
         editingId = null;
-        editOriginal = { level: 1, advice: '' };
+        editingSystem = 'chassis';
+        editOriginal = null;
         if (lastEditTrigger && document.body.contains(lastEditTrigger)) {
             try { lastEditTrigger.focus(); } catch (e) { /* 焦点恢复失败不影响关闭 */ }
         }
@@ -1123,36 +1491,26 @@ Common.initLayout({
             forceCloseEditModal();
             return;
         }
-        const level = Number(document.getElementById('editLevel').value);
-        const advice = document.getElementById('editAdvice').value.trim();
-        let valid = true;
-
-        if (!Number.isInteger(level) || level < 1 || level > 5) {
-            setFieldError('editLevelError', '请选择1～5级故障等级');
-            valid = false;
-        } else {
-            setFieldError('editLevelError', '');
-        }
-
-        if (advice.length > 500) {
-            setFieldError('editAdviceError', '维修建议最多500字');
-            valid = false;
-        } else {
-            setFieldError('editAdviceError', '');
-        }
-
-        if (!valid) {
-            if (!document.getElementById('editLevelError').hidden) {
-                document.getElementById('editLevel').focus();
-            } else {
-                document.getElementById('editAdvice').focus();
-            }
+        const data = collectEditForm();
+        const invalid = validateEditForm(data);
+        if (invalid) {
+            showEditError(invalid.msg, invalid.focus);
             return;
         }
 
-        item.level = level;
-        item.advice = advice;
-        item.maintained = true;
+        item.vehicleBehavior = data.vehicleBehavior;
+        item.cause = data.cause;
+        item.troubleshooting = data.troubleshooting;
+        item.remoteClear = data.remoteClear;
+        if (item.system === 'chassis') {
+            item.level = data.level;
+            item.vehicleState = data.vehicleState;
+            item.recoveryCondition = data.recoveryCondition;
+            item.inspectionAdvice = data.inspectionAdvice;
+        } else {
+            item.partState = data.partState;
+            item.autoRecover = data.autoRecover;
+        }
         const persisted = saveOverride(item);
         forceCloseEditModal();
         renderTable();
@@ -1162,6 +1520,49 @@ Common.initLayout({
     // ===== 批量更新 =====
     function systemLabel(system) {
         return system === 'upper' ? '上装' : '底盘';
+    }
+
+    function templateColumns(system) {
+        const base = [
+            { key: 'model', header: '车型', width: 12, editable: false },
+            { key: 'system', header: '系统', width: 10, editable: false },
+            { key: 'code', header: '故障码', width: 14, editable: false },
+            { key: 'part', header: '故障部件', width: 16, editable: false },
+            { key: 'name', header: '故障名称', width: 26, editable: false }
+        ];
+        const longEditable = [
+            { key: 'vehicleBehavior', header: '故障时车辆表现', width: 40, editable: true, type: 'text' },
+            { key: 'cause', header: '故障原因', width: 40, editable: true, type: 'text' },
+            { key: 'troubleshooting', header: '建议排查措施', width: 44, editable: true, type: 'text' },
+            { key: 'remoteClear', header: '故障是否可远程手动清除', width: 18, editable: true, type: 'enum', values: ['是', '否'] }
+        ];
+        if (system === 'chassis') {
+            return base.concat([
+                { key: 'level', header: '故障等级', width: 12, editable: true, type: 'level' },
+                { key: 'vehicleState', header: '车辆状态', width: 28, editable: true, type: 'enum', values: VEHICLE_STATES },
+                { key: 'recoveryCondition', header: '恢复条件', width: 20, editable: true, type: 'text' },
+                { key: 'inspectionAdvice', header: '检修建议', width: 20, editable: true, type: 'text' }
+            ], longEditable);
+        }
+        return base.concat([
+            { key: 'partState', header: '部件状态', width: 12, editable: true, type: 'enum', values: PART_STATES },
+            { key: 'autoRecover', header: '是否可自动恢复', width: 14, editable: true, type: 'bool' }
+        ], longEditable);
+    }
+
+    function templateValue(item, col) {
+        switch (col.key) {
+            case 'model':
+                return MODEL_NAME;
+            case 'system':
+                return systemLabel(item.system);
+            case 'level':
+                return item.level + '级';
+            case 'autoRecover':
+                return item.autoRecover ? '是' : '否';
+            default:
+                return item[col.key] == null ? '' : String(item[col.key]);
+        }
     }
 
     function sortItems(a, b) {
@@ -1187,6 +1588,13 @@ Common.initLayout({
         const raw = String(value == null ? '' : value).trim().replace(/级$/, '').trim();
         const level = Number(raw);
         return Number.isInteger(level) && level >= 1 && level <= 5 ? level : NaN;
+    }
+
+    function normalizeBool(value) {
+        const raw = String(value == null ? '' : value).trim().toLowerCase();
+        if (raw === '是' || raw === 'true') return true;
+        if (raw === '否' || raw === 'false') return false;
+        return null;
     }
 
     function xmlEscape(value) {
@@ -1248,9 +1656,12 @@ Common.initLayout({
                 return '<col min="' + (index + 1) + '" max="' + (index + 1) + '" width="' + width + '" customWidth="1"/>';
             }).join('') + '</cols>'
             : '';
-        const levelColumn = typeof options.levelColumn === 'number' ? colLetter(options.levelColumn) : '';
-        const validation = levelColumn && lastRow >= 2
-            ? '<dataValidations count="1"><dataValidation type="list" allowBlank="0" showInputMessage="1" showErrorMessage="1" errorTitle="故障等级" error="请选择1级～5级" sqref="' + levelColumn + '2:' + levelColumn + lastRow + '"><formula1>"1级,2级,3级,4级,5级"</formula1></dataValidation></dataValidations>'
+        const validations = Array.isArray(options.validations) ? options.validations : [];
+        const validationXml = validations.length && lastRow >= 2
+            ? '<dataValidations count="' + validations.length + '">' + validations.map(function (item) {
+                const letters = colLetter(item.column);
+                return '<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="' + xmlEscape(item.title || '输入有误') + '" error="' + xmlEscape(item.error || '请选择有效值') + '" sqref="' + letters + '2:' + letters + lastRow + '"><formula1>"' + xmlEscape(item.values.join(',')) + '"</formula1></dataValidation>';
+            }).join('') + '</dataValidations>'
             : '';
         const autoFilter = '<autoFilter ref="A1:' + lastCol + lastRow + '"/>';
         const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -1259,7 +1670,7 @@ Common.initLayout({
             cols +
             '<sheetData>' + sheetRows + '</sheetData>' +
             autoFilter +
-            validation +
+            validationXml +
             '</worksheet>';
         const sheetName = xmlEscape(options.sheetName || 'Sheet1');
         const zip = new JSZip();
@@ -1370,6 +1781,11 @@ Common.initLayout({
         return error;
     }
 
+    function requiredImportHeaders() {
+        const editable = templateColumns(batchScopeTab).filter(function (col) { return col.editable; }).map(function (col) { return col.header; });
+        return ['车型', '系统', '故障码'].concat(editable);
+    }
+
     function parseImportRows(rows) {
         const nonEmpty = rows.filter(rowHasValue);
         if (!nonEmpty.length) throw importValidationError('文件中没有可更新的数据');
@@ -1379,7 +1795,7 @@ Common.initLayout({
             const name = String(headerRow.cells[col] == null ? '' : headerRow.cells[col]).replace(/^﻿/, '').trim();
             if (name && headerMap[name] == null) headerMap[name] = Number(col);
         });
-        const required = ['车型', '系统', '故障码', '故障等级'];
+        const required = requiredImportHeaders();
         const missing = required.filter(function (name) { return headerMap[name] == null; });
         if (missing.length) throw importValidationError('模板缺少必要列：' + missing.join('、'));
         const dataRows = nonEmpty.slice(1).filter(rowHasValue);
@@ -1388,33 +1804,45 @@ Common.initLayout({
         return { headerMap: headerMap, dataRows: dataRows };
     }
 
+    function makeImportErrorRow(row, headerMap, cols, reason) {
+        const values = cols.map(function (col) {
+            return cellValue(row, headerMap, col.header);
+        });
+        const codeCol = cols.findIndex(function (col) { return col.key === 'code'; });
+        const nameCol = cols.findIndex(function (col) { return col.key === 'name'; });
+        return {
+            rowNo: row.rowNo,
+            code: (values[codeCol] || '').trim() || '—',
+            name: (values[nameCol] || '').trim() || '—',
+            values: values,
+            reason: reason
+        };
+    }
+
     function validateImportRows(parsed) {
         const items = BASE_DATA[batchScopeTab];
         const byCode = {};
         items.forEach(function (item) { byCode[normalizeCode(item.code)] = item; });
+        const cols = templateColumns(batchScopeTab);
+        const editableCols = cols.filter(function (col) { return col.editable; });
         const seen = {};
         const errors = [];
         const updates = [];
         let unchanged = 0;
+
         parsed.dataRows.forEach(function (row) {
             const rowNo = row.rowNo;
             const model = cellValue(row, parsed.headerMap, '车型').trim();
             const system = cellValue(row, parsed.headerMap, '系统').trim();
-            const rawCode = cellValue(row, parsed.headerMap, '故障码');
-            const code = rawCode.trim();
-            const name = cellValue(row, parsed.headerMap, '故障名称').trim();
-            const rawLevel = cellValue(row, parsed.headerMap, '故障等级');
-            const advice = cellValue(row, parsed.headerMap, '维修建议').trim();
-            const level = normalizeLevel(rawLevel);
+            const code = cellValue(row, parsed.headerMap, '故障码').trim();
             const rowErrors = [];
+
             if (!model) rowErrors.push('缺少车型');
             else if (model !== MODEL_NAME) rowErrors.push('车型与当前车型不一致');
             if (!system) rowErrors.push('缺少系统');
             else if (system !== systemLabel(batchScopeTab)) rowErrors.push('系统与当前页签不一致');
             if (!code) rowErrors.push('缺少故障码');
-            if (!String(rawLevel).trim()) rowErrors.push('缺少故障等级');
-            else if (Number.isNaN(level)) rowErrors.push('故障等级仅支持1～5级');
-            if (advice.length > 500) rowErrors.push('维修建议超过500字');
+
             let item = null;
             if (code) {
                 const key = normalizeCode(code);
@@ -1426,22 +1854,47 @@ Common.initLayout({
                 item = byCode[key] || null;
                 if (!item) rowErrors.push('故障码不存在');
             }
-            if (rowErrors.length) {
-                errors.push({
-                    rowNo: rowNo,
-                    code: code || '—',
-                    name: name || '—',
-                    level: String(rawLevel).trim() || '—',
-                    advice: advice || '—',
-                    reason: rowErrors.join('；')
+
+            let candidate = null;
+            if (item) {
+                candidate = {};
+                editableCols.forEach(function (col) {
+                    const raw = cellValue(row, parsed.headerMap, col.header).trim();
+                    if (raw === '') {
+                        candidate[col.key] = item[col.key];
+                        return;
+                    }
+                    if (col.type === 'level') {
+                        const level = normalizeLevel(raw);
+                        if (Number.isNaN(level)) rowErrors.push(col.header + '仅支持1～5级');
+                        else candidate[col.key] = level;
+                    } else if (col.type === 'enum') {
+                        if (col.values.indexOf(raw) === -1) rowErrors.push(col.header + '仅支持：' + col.values.join('、'));
+                        else candidate[col.key] = raw;
+                    } else if (col.type === 'bool') {
+                        const boolValue = normalizeBool(raw);
+                        if (boolValue === null) rowErrors.push(col.header + '仅支持：是、否');
+                        else candidate[col.key] = boolValue;
+                    } else {
+                        if (raw.length > MAX_TEXT_LEN) rowErrors.push(col.header + '超过' + MAX_TEXT_LEN + '字');
+                        else candidate[col.key] = raw;
+                    }
                 });
+            }
+
+            if (rowErrors.length) {
+                errors.push(makeImportErrorRow(row, parsed.headerMap, cols, rowErrors.join('；')));
                 return;
             }
-            const effectiveAdvice = advice === '' ? (item.advice || '') : advice;
-            if (Number(item.level) === level && (item.advice || '') === effectiveAdvice) {
+
+            let changed = false;
+            EDITABLE_FIELDS[batchScopeTab].forEach(function (key) {
+                if (candidate[key] !== item[key]) changed = true;
+            });
+            if (!changed) {
                 unchanged++;
             } else {
-                updates.push({ item: item, level: level, advice: effectiveAdvice, rowNo: rowNo });
+                updates.push({ item: item, values: candidate, rowNo: rowNo });
             }
         });
         return { errors: errors, updates: updates, unchanged: unchanged };
@@ -1569,14 +2022,25 @@ Common.initLayout({
         const button = document.getElementById('downloadTemplate');
         button.disabled = true;
         try {
+            const cols = templateColumns(batchScopeTab);
             const items = BASE_DATA[batchScopeTab].slice().sort(sortItems);
-            const headers = ['车型', '系统', '故障码', '故障名称', '故障等级', '维修建议'];
+            const headers = cols.map(function (col) { return col.header; });
             const rows = items.map(function (item) {
-                return [MODEL_NAME, systemLabel(batchScopeTab), item.code, item.name, item.level + '级', item.advice || ''];
+                return cols.map(function (col) { return templateValue(item, col); });
+            });
+            const validations = [];
+            cols.forEach(function (col, index) {
+                if (col.type === 'level') {
+                    validations.push({ column: index, values: ['1级', '2级', '3级', '4级', '5级'], title: col.header, error: '请选择1级～5级' });
+                } else if (col.type === 'enum' && col.values.every(function (value) { return value.indexOf(',') === -1 && value.indexOf('，') === -1; })) {
+                    validations.push({ column: index, values: col.values, title: col.header, error: '请选择有效值' });
+                } else if (col.type === 'bool') {
+                    validations.push({ column: index, values: ['是', '否'], title: col.header, error: '请选择是或否' });
+                }
             });
             await downloadWorkbook(headers, rows, '故障码批量更新模板_' + MODEL_NAME + '_' + systemLabel(batchScopeTab) + '_' + dateStamp() + '.xlsx', {
-                widths: [12, 10, 14, 26, 12, 50],
-                levelColumn: 4,
+                widths: cols.map(function (col) { return col.width; }),
+                validations: validations,
                 sheetName: '故障码批量更新'
             });
             Common.showToast('模板下载成功', 'success');
@@ -1601,15 +2065,12 @@ Common.initLayout({
         const updatedAt = new Date().toISOString();
         updates.forEach(function (update) {
             const item = byId[update.item.id];
-            item.level = update.level;
-            item.advice = update.advice;
-            item.maintained = true;
-            overrides[overrideKey(item)] = {
-                level: item.level,
-                advice: item.advice,
-                maintained: true,
-                updatedAt: updatedAt
-            };
+            Object.keys(update.values).forEach(function (key) {
+                item[key] = update.values[key];
+            });
+            const record = snapshotEditable(item);
+            record.updatedAt = updatedAt;
+            overrides[overrideKey(item)] = record;
         });
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(overrides));
@@ -1656,7 +2117,7 @@ Common.initLayout({
         } catch (error) {
             console.error('批量更新失败', error);
             if (error && error.isImportError) {
-                showImportErrors([{ rowNo: '', code: '—', name: '—', level: '—', advice: '—', reason: error.message }]);
+                showImportErrors([{ rowNo: '', code: '—', name: '—', values: [], reason: error.message }]);
             } else {
                 Common.showToast('文件解析失败，请确认使用下载的模板', 'error');
             }
@@ -1672,12 +2133,17 @@ Common.initLayout({
             return;
         }
         try {
-            const headers = ['行号', '故障码', '故障名称', '故障等级', '维修建议', '失败原因'];
+            const cols = templateColumns(batchScopeTab);
+            const headers = ['行号'].concat(cols.map(function (col) { return col.header; }), ['失败原因']);
             const rows = batchErrors.map(function (error) {
-                return [error.rowNo || '', error.code || '', error.name || '', error.level || '', error.advice || '', error.reason || ''];
+                const values = cols.map(function (col, index) {
+                    return error.values && error.values[index] != null ? error.values[index] : '';
+                });
+                return [error.rowNo || ''].concat(values, [error.reason || '']);
             });
+            const widths = [8].concat(cols.map(function (col) { return col.width; }), [50]);
             await downloadWorkbook(headers, rows, '故障码批量更新失败明细_' + MODEL_NAME + '_' + systemLabel(batchScopeTab) + '_' + dateStamp() + '.xlsx', {
-                widths: [8, 14, 26, 12, 40, 50],
+                widths: widths,
                 sheetName: '失败明细'
             });
             Common.showToast('失败明细下载成功', 'success');
@@ -1696,6 +2162,10 @@ Common.initLayout({
 
     document.getElementById('resetQuery').addEventListener('click', resetFilters);
 
+    document.getElementById('filterPrimary').addEventListener('change', function () {
+        populateSecondaryOptions('', this.value);
+    });
+
     document.querySelectorAll('.tab-item').forEach(function (btn) {
         btn.tabIndex = btn.getAttribute('aria-selected') === 'true' ? 0 : -1;
         btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
@@ -1708,23 +2178,59 @@ Common.initLayout({
         });
     });
 
-    document.getElementById('codeBody').addEventListener('click', function (event) {
+    const codeBody = document.getElementById('codeBody');
+    codeBody.addEventListener('click', function (event) {
+        const detailBtn = event.target.closest('[data-detail-id]');
+        if (detailBtn) {
+            openDetailModal(detailBtn.getAttribute('data-detail-id'), detailBtn);
+            return;
+        }
         const btn = event.target.closest('[data-edit-id]');
         if (!btn) return;
         openEditModal(btn.getAttribute('data-edit-id'), btn);
     });
+    codeBody.addEventListener('mouseover', function (event) {
+        const cell = event.target.closest('td[data-tooltip]');
+        if (!cell) return;
+        if (tooltipTarget === cell) {
+            positionTooltip(event);
+            return;
+        }
+        showCellTooltip(cell, event);
+    });
+    codeBody.addEventListener('mousemove', function (event) {
+        if (tooltipTarget) positionTooltip(event);
+    });
+    codeBody.addEventListener('mouseout', function (event) {
+        if (!tooltipTarget) return;
+        const related = event.relatedTarget;
+        if (related && tooltipTarget.contains(related)) return;
+        hideCellTooltip();
+    });
+    window.addEventListener('scroll', hideCellTooltip, true);
+
+    document.getElementById('detailClose').addEventListener('click', forceCloseDetailModal);
+    document.getElementById('detailCancel').addEventListener('click', forceCloseDetailModal);
+    document.getElementById('detailModal').addEventListener('click', function (event) {
+        if (event.target !== this) return;
+        event.preventDefault();
+        event.stopPropagation();
+        forceCloseDetailModal();
+    }, true);
 
     document.getElementById('editClose').addEventListener('click', requestCloseEditModal);
     document.getElementById('editCancel').addEventListener('click', requestCloseEditModal);
     document.getElementById('editSave').addEventListener('click', saveEdit);
 
-    document.getElementById('editLevel').addEventListener('change', function () {
-        setFieldError('editLevelError', '');
-    });
-
-    document.getElementById('editAdvice').addEventListener('input', function () {
-        updateAdviceCount();
-        setFieldError('editAdviceError', '');
+    [
+        'editLevel', 'editVehicleStateSelect',
+        'editPartStateSelect', 'editAutoRecoverSelect', 'editRecoveryInput', 'editRemoteClearSelect',
+        'editInspectionAdvice', 'editVehicleBehavior', 'editCause', 'editTroubleshooting'
+    ].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', clearEditError);
+        el.addEventListener('change', clearEditError);
     });
 
     document.getElementById('editModal').addEventListener('click', function (event) {
@@ -1737,6 +2243,13 @@ Common.initLayout({
     document.addEventListener('keydown', function (event) {
         if (event.key !== 'Escape') return;
         if (document.getElementById('commonConfirmModal')) return;
+        const detailModal = document.getElementById('detailModal');
+        if (detailModal && detailModal.classList.contains('active')) {
+            event.preventDefault();
+            event.stopPropagation();
+            forceCloseDetailModal();
+            return;
+        }
         const modal = document.getElementById('editModal');
         if (modal && modal.classList.contains('active')) {
             event.preventDefault();

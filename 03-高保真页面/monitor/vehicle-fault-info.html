@@ -348,7 +348,7 @@ const faultVehicles = [
     { vin: 'LSVAU2A39EN000005', plate: '皖BDG667', iot: '14159', project: '鸠江江北项目', model: '浩克-洒水车' },
     { vin: 'LSVAU2A39EN000006', plate: '沪ADP520', iot: '11532', project: '嘉定研发', model: '麒麟-R3S' }
 ];
-// 独角兽底盘故障码及其部件、名称、等级、恢复条件以用户提供的对照表为例。
+// 独角兽底盘故障码及其部件、名称、等级、恢复条件以新版故障码表为例；上装字典不提供故障等级，缺失时展示“—”。
 const faultRecords = [
     { id: 26, vehicle: 1, system: '整车', code: '0x0100', faultPart: 'VCU', faultName: '绝缘严重故障', faultLevel: '5级', recoveryCondition: '阻值恢复后恢复', reportTime: '2026-09-15 09:50:16', receiveTime: '2026-09-15 09:50:19' },
     { id: 27, vehicle: 1, system: '电池系统', code: '0x0201', faultPart: 'BMS', faultName: '放电单体高压', faultLevel: '5级', recoveryCondition: '恢复到正常阈值', reportTime: '2026-09-15 09:47:38', receiveTime: '2026-09-15 09:47:41' },
