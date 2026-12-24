@@ -20,6 +20,7 @@
 -->
 <link rel="stylesheet" href="../components/common.css">
 <link rel="stylesheet" href="../components/form.css">
+<link rel="stylesheet" href="../components/field-tip.css">
 <link rel="stylesheet" href="../components/vendor/leaflet.css">
 <style>
 /* === 车辆总览：当班决策看板 === */
@@ -1718,6 +1719,7 @@
 </div>
 
 <script src="../components/common.js"></script>
+<script src="../components/field-tip.js"></script>
 <script src="../components/vehicle-model-store.js"></script>
 <script src="../components/export-component.js"></script>
 <script src="../components/pagination-component.js"></script>
@@ -1745,12 +1747,11 @@ const vehicleData = {
   vin: 'LSVAU2A39EN000001', gbt_vin: 'GB0000000001', plate_no: '京ADG090', factory_no: 'FN2025030001',
   is_test: '否', is_network: '是', iot_code: '14156',
   wifi_password: '',
-  city: '上海', project: '鸠江项目', operator: '王强', asset_source: '外购',
+  project: '鸠江项目', asset_source: '外购',
   // 维护审计字段：创建信息保持不变，更新信息在车辆档案保存成功后刷新。
   creator_id: 'U-1008', creator_name: '王强', created_at: '2025-03-15 10:30:00', create_type: '单个录入',
   updater_name: '王强', updated_at: '2025-05-20 10:15:00',
-  asset_class: '固定资产', contract_entity: '北京XXX科技有限公司', fixed_asset_code: 'FA-2025-0001',
-  asset_attr: '运营车辆-电动', asset_status: '在役',
+  asset_class: '固定资产', asset_status: '在役',
   photo_front: true, photo_45: true,
   license_front: true, license_back: true, reg_date: '2025-03-15', car_age: '1年2个月',
   model_name: '麒麟清扫车', model_version: 'V1.0', model_code: 'QL-QJ01',
@@ -1798,10 +1799,9 @@ const vehicleData = {
       gbt_vin: text(saved.gbt_vin), plate_no: saved.plate_no === '—' ? '' : text(saved.plate_no), factory_no: '',
       iot_code: text(saved.iot_code), is_test: text(saved.is_test) || '否', is_network: text(saved.is_network) || '否',
       wifi_password: '',
-      city: text(saved.city), project: text(saved.project), operator: text(saved.operator),
+      project: text(saved.project),
       asset_source: text(saved.asset_source), asset_class: text(saved.asset_class),
-      contract_entity: text(saved.contract_entity), fixed_asset_code: text(saved.fixed_asset_code),
-      asset_attr: text(saved.asset_attr), asset_status: text(saved.status) || '待分配',
+      asset_status: text(saved.status) || '待分配',
       creator_name: text(saved.creator), created_at: text(saved.create_time), create_type: '单个录入',
       updater_name: '', updated_at: '',
       photo_front: false, photo_45: false, license_front: false, license_back: false,
@@ -2867,14 +2867,9 @@ function modelViewHtml() {
 function ownershipViewHtml() {
   const d = vehicleData;
   return `<div class="info-grid">
-    <div class="info-field"><span class="field-label">所在城市</span><span class="field-value">${archiveValue(d.city)}</span></div>
-    <div class="info-field"><span class="field-label">归属项目</span><span class="field-value">${archiveValue(d.project)}</span></div>
-    <div class="info-field"><span class="field-label">运营负责人</span><span class="field-value">${archiveValue(d.operator)}</span></div>
+    <div class="info-field"><span class="field-label">归属项目<span class="field-tip" tabindex="0" role="img" aria-label="归属项目字段说明：指当前车辆资产所属的项目" data-tip="指当前车辆资产所属的项目">?</span></span><span class="field-value">${archiveValue(d.project)}</span></div>
     <div class="info-field"><span class="field-label">资产来源</span><span class="field-value">${archiveValue(d.asset_source)}</span></div>
     <div class="info-field"><span class="field-label">资产分类</span><span class="field-value">${archiveValue(d.asset_class)}</span></div>
-    <div class="info-field"><span class="field-label">合同主体</span><span class="field-value">${archiveValue(d.contract_entity)}</span></div>
-    <div class="info-field"><span class="field-label">固定资产编码</span><span class="field-value">${archiveValue(d.fixed_asset_code)}</span></div>
-    <div class="info-field"><span class="field-label">资产属性</span><span class="field-value">${archiveValue(d.asset_attr)}</span></div>
     <div class="info-field"><span class="field-label">车辆资产状态</span><span class="field-value"><span class="tag ${statusTagMap[d.asset_status] || 'tag-default'}">${archiveValue(d.asset_status)}</span></span></div>
   </div>`;
 }
@@ -3034,14 +3029,9 @@ function modelEditHtml() {
 function ownershipEditHtml() {
   const d = vehicleData;
   return `<div class="form-grid">
-    <div class="form-row"><label>所在城市</label><div class="control"><input type="text" data-field="city" value="${escapeHtml(d.city)}"></div></div>
-    <div class="form-row"><label>归属项目</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.project || '—')}"><div class="hint">归属项目仅可通过资产台账「车辆调度」变更，不支持在此直接编辑</div></div></div>
-    <div class="form-row"><label>运营负责人</label><div class="control"><input type="text" data-field="operator" value="${escapeHtml(d.operator)}"></div></div>
+    <div class="form-row"><label>归属项目<span class="field-tip" tabindex="0" role="img" aria-label="归属项目字段说明：指当前车辆资产所属的项目" data-tip="指当前车辆资产所属的项目">?</span></label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.project || '—')}"><div class="hint">归属项目仅可通过资产台账「车辆调度」变更，不支持在此直接编辑</div></div></div>
     <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${archiveSel(d.asset_source, ['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
     <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${archiveSel(d.asset_class, ['固定资产'])}</select></div></div>
-    <div class="form-row"><label>合同主体</label><div class="control"><select data-field="contract_entity"><option value="">请选择</option>${archiveSel(d.contract_entity, ['北京XXX科技有限公司','上海XXX信息技术有限公司'])}</select></div></div>
-    <div class="form-row"><label>固定资产编码</label><div class="control"><input type="text" data-field="fixed_asset_code" value="${escapeHtml(d.fixed_asset_code)}"></div></div>
-    <div class="form-row"><label>资产属性</label><div class="control"><select data-field="asset_attr"><option value="">请选择</option>${archiveSel(d.asset_attr, ['非机动车','运营车辆-电动','运营车辆-油动','运营车辆-气动','智能驾驶设备','运输设备','乘用车'])}</select></div></div>
     <div class="form-row"><label>车辆资产状态</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.asset_status || '—')}"><div class="hint">资产状态由状态变更流程维护，不支持在此直接编辑</div></div></div>
   </div>`;
 }
@@ -4020,14 +4010,9 @@ function renderBasicView() {
     </div></div>
 
     <div class="info-section"><div class="info-section-title">归属信息</div><div class="info-grid">
-      <div class="info-field"><span class="field-label">所在城市</span><span class="field-value">${v(d.city)}</span></div>
       <div class="info-field"><span class="field-label">归属项目</span><span class="field-value">${v(d.project)}</span></div>
-      <div class="info-field"><span class="field-label">运营负责人</span><span class="field-value">${v(d.operator)}</span></div>
       <div class="info-field"><span class="field-label">资产来源</span><span class="field-value">${v(d.asset_source)}</span></div>
       <div class="info-field"><span class="field-label">资产分类</span><span class="field-value">${v(d.asset_class)}</span></div>
-      <div class="info-field"><span class="field-label">合同主体</span><span class="field-value">${v(d.contract_entity)}</span></div>
-      <div class="info-field"><span class="field-label">固定资产编码</span><span class="field-value">${v(d.fixed_asset_code)}</span></div>
-      <div class="info-field"><span class="field-label">资产属性</span><span class="field-value">${v(d.asset_attr)}</span></div>
       <div class="info-field"><span class="field-label">车辆资产状态</span><span class="field-value">${tag(d.asset_status, statusTagMap[d.asset_status])}</span></div>
     </div></div>
 
@@ -4170,14 +4155,9 @@ function renderBasicEdit() {
       </div></div>
 
       <div class="form-section"><div class="section-title">归属信息</div><div class="form-grid">
-        <div class="form-row"><label>所在城市</label><div class="control"><input type="text" data-field="city" value="${d.city}"></div></div>
         <div class="form-row"><label>归属项目</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.project || '—')}"><div class="hint">归属项目仅可通过资产台账「车辆调度」变更，不支持在此直接编辑</div></div></div>
-        <div class="form-row"><label>运营负责人</label><div class="control"><input type="text" data-field="operator" value="${d.operator}"></div></div>
         <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${sel(d.asset_source,['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
         <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${sel(d.asset_class,['固定资产'])}</select></div></div>
-        <div class="form-row"><label>合同主体</label><div class="control"><select data-field="contract_entity"><option value="">请选择</option>${sel(d.contract_entity,['北京XXX科技有限公司','上海XXX信息技术有限公司'])}</select></div></div>
-        <div class="form-row"><label>固定资产编码</label><div class="control"><input type="text" data-field="fixed_asset_code" value="${d.fixed_asset_code}"></div></div>
-        <div class="form-row"><label>资产属性</label><div class="control"><select data-field="asset_attr"><option value="">请选择</option>${sel(d.asset_attr,['非机动车','运营车辆-电动','运营车辆-油动','运营车辆-气动','智能驾驶设备','运输设备','乘用车'])}</select></div></div>
         <div class="form-row"><label>车辆资产状态</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.asset_status || '—')}"><div class="hint">资产状态由状态变更流程维护，不支持在此直接编辑</div></div></div>
       </div></div>
 

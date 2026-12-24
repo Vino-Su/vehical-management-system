@@ -1,0 +1,74 @@
+/* ============================================
+   字段说明问号提示（公共组件）
+   用于字段标签后的 ? 图标，悬浮或键盘聚焦显示说明气泡
+   规范依据：UI_design_WEB.md 三、交互与状态规范
+   ============================================ */
+
+.field-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  flex: 0 0 auto;
+  border: 1px solid var(--text-secondary);
+  border-radius: 50%;
+  color: var(--text-secondary);
+  cursor: help;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1;
+  vertical-align: middle;
+  outline: none;
+}
+.field-tip:hover,
+.field-tip:focus-visible {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* 气泡挂载到 body 并固定定位，避免弹窗/滚动容器裁切 */
+.field-tip-bubble {
+  position: fixed;
+  z-index: 2000;
+  box-sizing: border-box;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: #000000d9;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity .15s ease, transform .15s ease, visibility .15s;
+  pointer-events: none;
+}
+.field-tip-bubble::after {
+  position: absolute;
+  bottom: 100%;
+  left: var(--arrow-x, 50%);
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-bottom-color: #000000d9;
+  content: "";
+}
+.field-tip-bubble.is-above {
+  transform: translateY(4px);
+}
+.field-tip-bubble.is-above::after {
+  bottom: auto;
+  top: 100%;
+  border-bottom-color: transparent;
+  border-top-color: #000000d9;
+}
+.field-tip-bubble.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}

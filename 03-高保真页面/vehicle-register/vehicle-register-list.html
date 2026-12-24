@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/form.css">
     <link rel="stylesheet" href="../components/fixed-table.css">
+    <link rel="stylesheet" href="../components/field-tip.css">
     <!--
       车辆建档 - 列表页
       页面用途：车辆建档信息的分页列表，支持条件筛选、单个录入、批量导入与导出
@@ -128,12 +129,6 @@
                         <div class="search-item visible"><label>车型名称（中）</label><input type="text" id="s_model" placeholder="请输入车型名称"></div>
                         <div class="search-item"><label>车辆编号</label><input type="text" id="s_iot" placeholder="请输入车辆编号"></div>
                         <div class="search-item"><label>车型编码</label><input type="text" id="s_mcode" placeholder="请输入车型编码"></div>
-                        <div class="search-item"><label>资产属性</label>
-                            <select id="s_attr">
-                                <option value="">请选择</option>
-                                <option>非机动车</option><option>运营车辆-电动</option><option>运营车辆-油动</option><option>智能驾驶设备</option><option>运输设备</option><option>乘用车</option>
-                            </select>
-                        </div>
                         <div class="search-item"><label>归属项目</label>
                             <select id="s_project">
                                 <option value="">请选择</option>
@@ -177,7 +172,6 @@
                                 <th class="col-center" style="width:120px">车牌号</th>
                                 <th class="col-center" style="width:110px">车辆编号</th>
                                 <th class="col-center" style="width:120px">车型编码</th>
-                                <th style="width:150px">资产属性</th>
                                 <th class="ellipsis" style="width:130px">归属项目</th>
                                 <th style="width:100px">建档人</th>
                                 <th class="col-center" style="width:170px">建档时间</th>
@@ -210,6 +204,7 @@
 </div>
 
 <script src="../components/common.js"></script>
+<script src="../components/field-tip.js"></script>
 <script src="../components/vehicle-model-store.js"></script>
 <script src="../components/export-component.js"></script>
 <script src="../components/pagination-component.js"></script>
@@ -226,18 +221,18 @@ Common.initLayout({
 
 // ===== 模拟数据（参照01-需求文档/示例数据参考.md） =====
 const mockData = [
-    { id:1,  create_type:'单个录入', vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', plate_no:'京ADG090', iot_code:'14156', model_code:'QL-QJ01', asset_attr:'运营车辆-电动', status:'在役', project:'鸠江项目', creator:'王强', create_time:'2025-03-15 10:30:00' },
-    { id:2,  create_type:'批量导入', vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'京ADG091', iot_code:'11527', model_code:'ART-GY01', asset_attr:'运营车辆-电动', status:'在役', project:'椒北街道', creator:'王强', create_time:'2025-03-15 10:35:00' },
-    { id:3,  create_type:'采购系统', vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', plate_no:'浙JAR6538', iot_code:'14158', model_code:'ZL-QX01', asset_attr:'运营车辆-电动', status:'在役', project:'镜湖区项目', creator:'李明', create_time:'2025-04-20 14:00:00' },
-    { id:4,  create_type:'MES系统', vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', plate_no:'京ADH066', iot_code:'11530', model_code:'TT-SS01', asset_attr:'智能驾驶设备', status:'待分配', project:'', creator:'赵伟', create_time:'2025-05-10 09:20:00' },
-    { id:5,  create_type:'单个录入', vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', plate_no:'浙JDB1062', iot_code:'14159', model_code:'SL-SS01', asset_attr:'运营车辆-电动', status:'禁用', project:'鸠江江北项目', creator:'李明', create_time:'2025-06-01 16:45:00' },
-    { id:6,  create_type:'批量导入', vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', plate_no:'沪AAB124', iot_code:'11532', model_code:'DJS-ZN01', asset_attr:'智能驾驶设备', status:'待部署', project:'嘉定研发', creator:'赵伟', create_time:'2025-06-01 16:50:00' },
-    { id:7,  create_type:'采购系统', vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', plate_no:'京ADJ055', iot_code:'14160', model_code:'QL-WR01', asset_attr:'智能驾驶设备', status:'调拨中', project:'鸠江开发区项目', creator:'王强', create_time:'2025-07-12 08:30:00' },
-    { id:8,  create_type:'MES系统', vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', plate_no:'京ADJ056', iot_code:'11535', model_code:'CC-HY01', asset_attr:'乘用车', status:'待报废', project:'陵水项目', creator:'李明', create_time:'2025-08-22 11:15:00' },
-    { id:9,  create_type:'单个录入', vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', plate_no:'粤AEE077', iot_code:'14161', model_code:'QL-QJ01', asset_attr:'运营车辆-电动', status:'已报废', project:'鸠江项目', creator:'赵伟', create_time:'2025-09-05 15:00:00' },
-    { id:10, create_type:'批量导入', vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'粤AEE078', iot_code:'11538', model_code:'ART-GY01', asset_attr:'运营车辆-电动', status:'在役', project:'椒北街道', creator:'王强', create_time:'2025-10-18 09:00:00' },
-    { id:11, create_type:'采购系统', vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', plate_no:'京ADK033', iot_code:'14162', model_code:'ZL-QX01', asset_attr:'运营车辆-电动', status:'待处置', project:'镜湖区项目', creator:'李明', create_time:'2025-11-01 14:20:00' },
-    { id:12, create_type:'MES系统', vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', plate_no:'京ADG092', iot_code:'11540', model_code:'SL-SS01', asset_attr:'运营车辆-电动', status:'已处置', project:'鸠江江北项目', creator:'王强', create_time:'2025-12-10 10:00:00' },
+    { id:1,  create_type:'单个录入', vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', plate_no:'京ADG090', iot_code:'14156', model_code:'QL-QJ01', status:'在役', project:'鸠江项目', creator:'王强', create_time:'2025-03-15 10:30:00' },
+    { id:2,  create_type:'批量导入', vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'京ADG091', iot_code:'11527', model_code:'ART-GY01', status:'在役', project:'椒北街道', creator:'王强', create_time:'2025-03-15 10:35:00' },
+    { id:3,  create_type:'采购系统', vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', plate_no:'浙JAR6538', iot_code:'14158', model_code:'ZL-QX01', status:'在役', project:'镜湖区项目', creator:'李明', create_time:'2025-04-20 14:00:00' },
+    { id:4,  create_type:'MES系统', vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', plate_no:'京ADH066', iot_code:'11530', model_code:'TT-SS01', status:'待分配', project:'', creator:'赵伟', create_time:'2025-05-10 09:20:00' },
+    { id:5,  create_type:'单个录入', vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', plate_no:'浙JDB1062', iot_code:'14159', model_code:'SL-SS01', status:'禁用', project:'鸠江江北项目', creator:'李明', create_time:'2025-06-01 16:45:00' },
+    { id:6,  create_type:'批量导入', vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', plate_no:'沪AAB124', iot_code:'11532', model_code:'DJS-ZN01', status:'待部署', project:'嘉定研发', creator:'赵伟', create_time:'2025-06-01 16:50:00' },
+    { id:7,  create_type:'采购系统', vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', plate_no:'京ADJ055', iot_code:'14160', model_code:'QL-WR01', status:'调拨中', project:'鸠江开发区项目', creator:'王强', create_time:'2025-07-12 08:30:00' },
+    { id:8,  create_type:'MES系统', vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', plate_no:'京ADJ056', iot_code:'11535', model_code:'CC-HY01', status:'待报废', project:'陵水项目', creator:'李明', create_time:'2025-08-22 11:15:00' },
+    { id:9,  create_type:'单个录入', vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', plate_no:'粤AEE077', iot_code:'14161', model_code:'QL-QJ01', status:'已报废', project:'鸠江项目', creator:'赵伟', create_time:'2025-09-05 15:00:00' },
+    { id:10, create_type:'批量导入', vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', plate_no:'粤AEE078', iot_code:'11538', model_code:'ART-GY01', status:'在役', project:'椒北街道', creator:'王强', create_time:'2025-10-18 09:00:00' },
+    { id:11, create_type:'采购系统', vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', plate_no:'京ADK033', iot_code:'14162', model_code:'ZL-QX01', status:'待处置', project:'镜湖区项目', creator:'李明', create_time:'2025-11-01 14:20:00' },
+    { id:12, create_type:'MES系统', vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', plate_no:'京ADG092', iot_code:'11540', model_code:'SL-SS01', status:'已处置', project:'鸠江江北项目', creator:'王强', create_time:'2025-12-10 10:00:00' },
 ];
 
 let currentPage = 1, pageSize = 10;
@@ -266,7 +261,6 @@ function renderTable() {
             <td class="col-center">${item.plate_no}</td>
             <td class="col-center">${item.iot_code}</td>
             <td class="col-center">${item.model_code}</td>
-            <td>${item.asset_attr}</td>
             <td class="ellipsis" title="${item.project || '—'}">${item.project || '—'}</td>
             <td>${item.creator}</td>
             <td class="col-center">${item.create_time}</td>
@@ -295,7 +289,6 @@ function filterRows() {
     const sm = document.getElementById('s_model').value.trim().toLowerCase();
     const si = document.getElementById('s_iot').value.trim().toLowerCase();
     const sc = document.getElementById('s_mcode').value.trim().toLowerCase();
-    const sa = document.getElementById('s_attr').value;
     const spr = document.getElementById('s_project').value;
     const importMethod = document.getElementById('s_import_method').value;
     const scr = document.getElementById('s_creator').value.trim().toLowerCase();
@@ -307,7 +300,6 @@ function filterRows() {
         if (sm && !item.model_name.toLowerCase().includes(sm)) return false;
         if (si && !item.iot_code.toLowerCase().includes(si)) return false;
         if (sc && !item.model_code.toLowerCase().includes(sc)) return false;
-        if (sa && item.asset_attr !== sa) return false;
         if (spr && item.project !== spr) return false;
         if (importMethod === '接口接入') {
             if (!['接口接入', '采购系统', 'MES系统'].includes(item.create_type)) return false;
@@ -478,8 +470,6 @@ const REGISTER_FALLBACK_MODELS = [
 const REGISTER_PROJECTS = ['嘉定研发', '椒北街道', '经开东区项目', '镜湖区项目', '鸠江江北项目', '鸠江开发区项目', '鸠江项目', '陵水项目'];
 const REGISTER_ASSET_SOURCES = ['外购', '租赁', '融资租赁', '借用', '自研'];
 const REGISTER_ASSET_CLASSES = ['固定资产'];
-const REGISTER_CONTRACT_ENTITIES = ['北京XXX科技有限公司', '上海XXX信息技术有限公司'];
-const REGISTER_ASSET_ATTRS = ['非机动车', '运营车辆-电动', '运营车辆-油动', '运营车辆-气动', '智能驾驶设备', '运输设备', '乘用车'];
 
 let registerDirty = false;
 let registerDiscarding = false;
@@ -516,8 +506,6 @@ function initRegisterModal() {
     regFillSelect(regEl('regProject'), REGISTER_PROJECTS, '请选择');
     regFillSelect(regEl('regSource'), REGISTER_ASSET_SOURCES, '请选择');
     regFillSelect(regEl('regClass'), REGISTER_ASSET_CLASSES, '请选择');
-    regFillSelect(regEl('regEntity'), REGISTER_CONTRACT_ENTITIES, '请选择');
-    regFillSelect(regEl('regAttr'), REGISTER_ASSET_ATTRS, '请选择');
     const modelNames = Array.from(new Set(registerModelRows().map(row => row.model_name))).sort((a, b) => a.localeCompare(b, 'zh-CN'));
     regFillSelect(regEl('regModel'), modelNames, '请选择');
 
@@ -673,14 +661,9 @@ function collectRegisterData() {
         model_alias: version ? version.model_alias : '',
         vehicle_model: version ? version.vehicle_model : '',
         model_params: version,
-        city: regEl('regCity').value.trim(),
         project: regEl('regProject').value,
-        operator: regEl('regOperator').value.trim(),
         asset_source: regEl('regSource').value,
-        asset_class: regEl('regClass').value,
-        contract_entity: regEl('regEntity').value,
-        fixed_asset_code: regEl('regAssetCode').value.trim(),
-        asset_attr: regEl('regAttr').value
+        asset_class: regEl('regClass').value
     };
 }
 
@@ -725,15 +708,10 @@ function submitRegister(continueNext) {
         plate_no: data.plate_no || '—',
         iot_code: data.iot_code,
         model_code: data.model_code || '—',
-        asset_attr: data.asset_attr || '—',
         status: data.project ? '待部署' : '待分配',
         project: data.project,
-        city: data.city,
-        operator: data.operator,
         asset_source: data.asset_source,
         asset_class: data.asset_class,
-        contract_entity: data.contract_entity,
-        fixed_asset_code: data.fixed_asset_code,
         is_test: data.is_test,
         is_network: data.is_network,
         creator: '王强',
@@ -800,14 +778,9 @@ function resetRegisterForm(keepBase) {
         regEl('regModelVersion').replaceChildren(new Option('请先选择车型名称', ''));
         regEl('regModelVersion').disabled = true;
         regEl('regModelSummary').style.display = 'none';
-        regEl('regCity').value = '';
         regEl('regProject').value = '';
-        regEl('regOperator').value = '';
         regEl('regSource').value = '';
         regEl('regClass').value = '';
-        regEl('regEntity').value = '';
-        regEl('regAssetCode').value = '';
-        regEl('regAttr').value = '';
         // 必填项：打开/重置时清空选择，要求用户主动作答
         document.querySelectorAll('input[name="regTest"], input[name="regNetwork"]').forEach(radio => { radio.checked = false; });
     }
@@ -973,16 +946,8 @@ document.addEventListener('DOMContentLoaded', initRegisterModal);
                     <div class="register-section-title">归属信息</div>
                     <div class="form-grid register-grid">
                         <div class="form-row">
-                            <label for="regCity">所在城市</label>
-                            <div class="control"><input type="text" id="regCity" placeholder="请输入所在城市" autocomplete="off"></div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regProject">归属项目</label>
+                            <label for="regProject">归属项目<span class="field-tip" tabindex="0" role="img" aria-label="归属项目字段说明：指当前车辆资产所属的项目" data-tip="指当前车辆资产所属的项目">?</span></label>
                             <div class="control"><select id="regProject"><option value="">请选择</option></select></div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regOperator">运营负责人</label>
-                            <div class="control"><input type="text" id="regOperator" placeholder="请输入运营负责人" autocomplete="off"></div>
                         </div>
                         <div class="form-row">
                             <label for="regSource">资产来源</label>
@@ -991,18 +956,6 @@ document.addEventListener('DOMContentLoaded', initRegisterModal);
                         <div class="form-row">
                             <label for="regClass">资产分类</label>
                             <div class="control"><select id="regClass"><option value="">请选择</option></select></div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regEntity">合同主体</label>
-                            <div class="control"><select id="regEntity"><option value="">请选择</option></select></div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regAssetCode">固定资产编码</label>
-                            <div class="control"><input type="text" id="regAssetCode" placeholder="请输入固定资产编码" autocomplete="off"></div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regAttr">资产属性</label>
-                            <div class="control"><select id="regAttr"><option value="">请选择</option></select></div>
                         </div>
                     </div>
                 </section>

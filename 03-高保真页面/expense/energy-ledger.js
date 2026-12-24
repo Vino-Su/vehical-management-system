@@ -13,10 +13,10 @@
       title: '加油费用明细台账', singular: '加油记录', timeLabel: '加油时间', unitLabel: '加油量', unit: 'L', activeMenuId: 'fuel-fee',
       filterExtra: { label: '关联油卡', key: 'oilCard', placeholder: '油卡号' },
       columns: [
-        ['plate','车牌号','left'], ['vin','车架号','left'], ['time','加油时间','center'], ['quantity','加油量 (L)','right'], ['unitPrice','加油单价 (元/L)','right'], ['amount','加油金额 (元)','right'], ['oilCard','关联油卡','left'], ['cardBalance','油卡余额 (元)','right'], ['mileage','当前里程 (km)','right'], ['evidence','交易凭证','center'], ['reporter','上报人','center']
+        ['plate','车牌号','left'], ['vin','车架号','left'], ['project','归属项目','center'], ['time','加油时间','center'], ['quantity','加油量 (L)','right'], ['unitPrice','加油单价 (元/L)','right'], ['amount','加油金额 (元)','right'], ['oilCard','关联油卡','left'], ['cardBalance','油卡余额 (元)','right'], ['mileage','当前里程 (km)','right'], ['evidence','交易凭证','center'], ['reporter','上报人','center']
       ],
       fields: [
-        ['plate','车牌号','text',true], ['vin','车架号','text',true], ['project','所属项目','select',true], ['reporter','上报人','text',true], ['time','加油时间','datetime-local',true], ['unitPrice','加油单价 (元/L)','number',true], ['quantity','加油量 (L)','number',true], ['amount','加油金额 (元)','number',true], ['paymentMethod','支付方式','select',true], ['oilCard','关联油卡','text',true], ['cardBalance','油卡余额 (元)','number',true], ['mileage','当前里程数 (km)','number',true], ['remark','备注','textarea',false]
+        ['plate','车牌号','text',true], ['vin','车架号','text',true], ['project','归属项目','select',true], ['reporter','上报人','text',true], ['time','加油时间','datetime-local',true], ['unitPrice','加油单价 (元/L)','number',true], ['quantity','加油量 (L)','number',true], ['amount','加油金额 (元)','number',true], ['paymentMethod','支付方式','select',true], ['oilCard','关联油卡','text',true], ['cardBalance','油卡余额 (元)','number',true], ['mileage','当前里程数 (km)','number',true], ['remark','备注','textarea',false]
       ],
       attachments: [['mileagePhoto','里程照片',true], ['voucherPhoto','交易凭证',true]],
       auto: ['unitPrice','quantity'],
@@ -36,16 +36,16 @@
     },
     water: {
       title: '加水费用明细台账', singular: '加水记录', timeLabel: '加水时间', unitLabel: '加水量', unit: '吨', activeMenuId: 'water-fee',
-      columns: [['plate','车牌号','left'], ['vin','车架号','left'], ['time','加水时间','center'], ['quantity','加水量 (吨)','right'], ['paymentMethod','支付方式','center'], ['amount','加水金额 (元)','right'], ['mileage','当前里程 (km)','right'], ['reporter','上报人','center']],
-      fields: [['plate','车牌号','text',true], ['vin','车架号','text',true], ['project','所属项目','select',true], ['reporter','上报人','text',true], ['time','加水时间','datetime-local',true], ['paymentMethod','支付方式','select',true], ['quantity','加水量 (吨)','number',true], ['amount','加水金额 (元)','number',false], ['mileage','当前里程数 (km)','number',false], ['remark','备注','textarea',false]],
+      columns: [['plate','车牌号','left'], ['vin','车架号','left'], ['project','归属项目','center'], ['time','加水时间','center'], ['quantity','加水量 (吨)','right'], ['paymentMethod','支付方式','center'], ['amount','加水金额 (元)','right'], ['mileage','当前里程 (km)','right'], ['reporter','上报人','center']],
+      fields: [['plate','车牌号','text',true], ['vin','车架号','text',true], ['project','归属项目','select',true], ['reporter','上报人','text',true], ['time','加水时间','datetime-local',true], ['paymentMethod','支付方式','select',true], ['quantity','加水量 (吨)','number',true], ['amount','加水金额 (元)','number',false], ['mileage','当前里程数 (km)','number',false], ['remark','备注','textarea',false]],
       attachments: [['mileagePhoto','里程照片',false], ['voucherPhoto','支付照片',true]],
       data: [
         ['浙JAR6538','LSVAU2A39EN000001','嘉定研发','王师傅','2026-09-13 13:25',2.80,42.00,'月付',18420], ['浙JDB1062','LSVAU2A39EN000002','椒北街道','李师傅','2026-09-12 11:40',3.50,52.50,'月付',24688], ['皖B·A5268','LSVAU2A39EN000003','镜湖区项目','陈师傅','2026-09-11 16:05',2.10,31.50,'线上支付',36820], ['皖B·D8612','LSVAU2A39EN000004','鸠江项目','张师傅','2026-09-10 14:20',4.20,63.00,'现金',19534], ['琼A·C2610','LSVAU2A39EN000005','陵水项目','赵师傅','2026-09-09 09:15',3.10,46.50,'月付',22804], ['浙JAR6538','LSVAU2A39EN000001','嘉定研发','王师傅','2026-09-08 12:10',2.60,39.00,'月付',18064], ['皖B·A5268','LSVAU2A39EN000003','镜湖区项目','陈师傅','2026-09-07 17:30',3.60,54.00,'线上支付',36102], ['皖B·D8612','LSVAU2A39EN000004','鸠江项目','张师傅','2026-09-06 10:45',2.40,36.00,'现金',18943], ['浙JDB1062','LSVAU2A39EN000002','椒北街道','李师傅','2026-09-05 15:35',3.00,45.00,'月付',24027], ['琼A·C2610','LSVAU2A39EN000005','陵水项目','赵师傅','2026-09-04 08:20',2.70,40.50,'月付',22118], ['皖B·A5268','LSVAU2A39EN000003','镜湖区项目','陈师傅','2026-09-03 18:30',2.20,33.00,'线上支付',35426]]
     },
     charge: {
       title: '充电费用明细台账', singular: '充电记录', timeLabel: '充电开始时间', unitLabel: '充电度数', unit: '度', activeMenuId: 'charge-fee',
-      columns: [['plate','车牌号','left'], ['vin','车架号','left'], ['time','充电开始时间','center'], ['duration','充电时长 (分钟)','right'], ['paymentMethod','支付方式','center'], ['quantity','充电度数 (度)','right'], ['amount','充电金额 (元)','right'], ['mileage','当前里程 (km)','right'], ['evidence','充电明细','center'], ['reporter','上报人','center']],
-      fields: [['plate','车牌号','text',true], ['vin','车架号','text',true], ['project','所属项目','select',true], ['reporter','上报人','text',true], ['time','充电开始时间','datetime-local',true], ['endTime','充电结束时间','datetime-local',true], ['quantity','充电度数 (度)','number',true], ['electricFee','充电电费 (元)','number',true], ['serviceFee','充电服务费 (元)','number',true], ['amount','充电金额 (元)','number',true], ['paymentMethod','支付方式','select',true], ['mileage','当前里程数 (km)','number',false], ['remark','备注','textarea',false]],
+      columns: [['plate','车牌号','left'], ['vin','车架号','left'], ['project','归属项目','center'], ['time','充电开始时间','center'], ['duration','充电时长 (分钟)','right'], ['paymentMethod','支付方式','center'], ['quantity','充电度数 (度)','right'], ['amount','充电金额 (元)','right'], ['mileage','当前里程 (km)','right'], ['evidence','充电明细','center'], ['reporter','上报人','center']],
+      fields: [['plate','车牌号','text',true], ['vin','车架号','text',true], ['project','归属项目','select',true], ['reporter','上报人','text',true], ['time','充电开始时间','datetime-local',true], ['endTime','充电结束时间','datetime-local',true], ['quantity','充电度数 (度)','number',true], ['electricFee','充电电费 (元)','number',true], ['serviceFee','充电服务费 (元)','number',true], ['amount','充电金额 (元)','number',true], ['paymentMethod','支付方式','select',true], ['mileage','当前里程数 (km)','number',false], ['remark','备注','textarea',false]],
       attachments: [['mileagePhoto','里程照片',true], ['chargePhoto','充电明细截图',true], ['voucherPhoto','支付照片',false]],
       auto: ['electricFee','serviceFee'],
       data: [
@@ -86,6 +86,7 @@
   function init() {
     document.title = `${config.title} - 车辆管理系统`;
     document.getElementById('timeFilterLabel').textContent = config.timeLabel;
+    document.getElementById('projectFilter').innerHTML = `<option value="">全部项目</option>${projects.map(project => `<option value="${project}">${project}</option>`).join('')}`;
     document.getElementById('extraFilter').innerHTML = config.filterExtra ? `<label>${config.filterExtra.label}</label><input id="filterExtra" placeholder="${config.filterExtra.placeholder}" />` : '';
     document.getElementById('newRecordText').textContent = `新增${config.singular}`;
     document.getElementById('importTitle').textContent = `导入${config.singular}`;
@@ -162,11 +163,12 @@
   function search() {
     const start = document.getElementById('startDate').value, end = document.getElementById('endDate').value;
     const plate = document.getElementById('plateFilter').value.trim(), vin = document.getElementById('vinFilter').value.trim(), reporter = document.getElementById('reporterFilter').value.trim();
+    const project = document.getElementById('projectFilter').value;
     const extra = config.filterExtra ? document.getElementById('filterExtra').value.trim() : '';
-    filteredData = allData.filter(record => (!start || record.time.slice(0,10) >= start) && (!end || record.time.slice(0,10) <= end) && (!plate || record.plate.includes(plate)) && (!vin || String(record.vin || '').toLowerCase().includes(vin.toLowerCase())) && (!reporter || record.reporter.includes(reporter)) && (!extra || String(record[config.filterExtra.key] || '').includes(extra)));
+    filteredData = allData.filter(record => (!start || record.time.slice(0,10) >= start) && (!end || record.time.slice(0,10) <= end) && (!project || record.project === project) && (!plate || record.plate.includes(plate)) && (!vin || String(record.vin || '').toLowerCase().includes(vin.toLowerCase())) && (!reporter || record.reporter.includes(reporter)) && (!extra || String(record[config.filterExtra.key] || '').includes(extra)));
     selectedIds.clear(); resetToFirstPage();
   }
-  function reset() { document.getElementById('startDate').value = ''; document.getElementById('endDate').value = ''; document.getElementById('plateFilter').value = ''; document.getElementById('vinFilter').value = ''; document.getElementById('reporterFilter').value = ''; if (config.filterExtra) document.getElementById('filterExtra').value = ''; filteredData = [...allData]; selectedIds.clear(); resetToFirstPage(); }
+  function reset() { document.getElementById('startDate').value = ''; document.getElementById('endDate').value = ''; document.getElementById('projectFilter').value = ''; document.getElementById('plateFilter').value = ''; document.getElementById('vinFilter').value = ''; document.getElementById('reporterFilter').value = ''; if (config.filterExtra) document.getElementById('filterExtra').value = ''; filteredData = [...allData]; selectedIds.clear(); resetToFirstPage(); }
   function resetToFirstPage() { if (pager) { pager.reset(); } else { currentPage = 1; render(); } }
 
   function openForm(id) {
