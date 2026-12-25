@@ -14,10 +14,6 @@ const Common = {
         { label: '车型管理', id: 'vehicle-model', href: 'vehicle-model/vehicle-model-list.html' },
         { label: '设备管理', id: 'device-manage', href: 'vehicle-device/vehicle-device-list.html' },
       ]},
-      { label: '资产管理', symbol: '资', items: [
-        { label: '车辆资产盘点', id: 'asset-inventory', disabled: true },
-        { label: '车辆资产信息维护', id: 'asset-maintain', disabled: true },
-      ]},
       { label: 'SIM 卡管理', symbol: '卡', items: [
         { label: 'SIM卡台账', id: 'sim-ledger', href: 'sim-card/sim-card-list.html' },
         { label: 'SIM卡流量明细', id: 'sim-traffic-detail', href: 'sim-card/sim-card-traffic-detail.html' },
@@ -72,7 +68,7 @@ const Common = {
         { label: '事故理赔', id: 'accident-claim', disabled: true },
       ]},
     ]},
-    { id: 'expense', label: '费用管理', symbol: '费', groups: [
+    { id: 'expense', label: '费用台账', symbol: '费', groups: [
       { label: '能耗费用', symbol: '能', items: [
         { label: '加油费用台账', id: 'fuel-fee', href: 'expense/fuel-fee-ledger.html' },
         { label: '加水费用台账', id: 'water-fee', href: 'expense/water-fee-ledger.html' },
