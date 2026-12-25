@@ -442,8 +442,8 @@ function doExport() {
 }
 
 // =========================================================================
-// 单个录入弹窗（轻量建档）：车辆信息 → 车型信息 → 归属信息，平铺展示
-// 仅必答「车架号 / 车型名称 / 车型版本」；车辆编号留空由系统自动生成；
+// 单个录入弹窗（轻量建档）：车型信息 → 车辆信息 → 归属信息，平铺展示
+// 先选车型版本：选定后按 6 位数值规则自动生成车辆编号并回填，支持手工修改；
 // 其余档案资料在车辆详情「车辆档案」按分组补充（见《车辆建档PRD》3.2）。
 // =========================================================================
 // 车型下拉优先读取车型管理维护的数据；本地尚未初始化时使用内置兜底数据，且不写入 localStorage，
@@ -469,13 +469,12 @@ const REGISTER_FALLBACK_MODELS = [
 ];
 const REGISTER_PROJECTS = ['嘉定研发', '椒北街道', '经开东区项目', '镜湖区项目', '鸠江江北项目', '鸠江开发区项目', '鸠江项目', '陵水项目'];
 const REGISTER_ASSET_SOURCES = ['外购', '租赁', '融资租赁', '借用', '自研'];
-const REGISTER_ASSET_CLASSES = ['固定资产'];
 
 let registerDirty = false;
 let registerDiscarding = false;
 let registerSuccessId = null;
-// 国标车架号是否由系统生成：为 true 时车架号变化会重新生成，手工修改后不再覆盖
-let gbVinAuto = false;
+// 车辆编号是否由系统生成：为 true 时切换车型/版本会重新生成，手工修改后不再覆盖
+let iotAuto = false;
 
 function regEl(id) { return document.getElementById(id); }
 function regEscape(text) {
@@ -505,18 +504,14 @@ function regFillSelect(select, values, placeholder) {
 function initRegisterModal() {
     regFillSelect(regEl('regProject'), REGISTER_PROJECTS, '请选择');
     regFillSelect(regEl('regSource'), REGISTER_ASSET_SOURCES, '请选择');
-    regFillSelect(regEl('regClass'), REGISTER_ASSET_CLASSES, '请选择');
     const modelNames = Array.from(new Set(registerModelRows().map(row => row.model_name))).sort((a, b) => a.localeCompare(b, 'zh-CN'));
     regFillSelect(regEl('regModel'), modelNames, '请选择');
 
     regEl('regModel').addEventListener('change', onRegisterModelChange);
     regEl('regModelVersion').addEventListener('change', onRegisterVersionChange);
     regEl('regVin').addEventListener('blur', onRegisterVinBlur);
-    regEl('regVin').addEventListener('input', function () {
-        // 车架号变更后，系统生成的国标车架号同步失效，待失焦时按新 VIN 重新生成
-        if (gbVinAuto) regEl('regGbVin').value = '';
-    });
-    regEl('regGbVin').addEventListener('input', function () { gbVinAuto = false; });
+    // 国标车架号不自动生成：仅点击「生成」按当前车架号转换，生成后仍可手工修改
+    regEl('regIot').addEventListener('input', function () { iotAuto = false; });
     regEl('regPlate').addEventListener('blur', function () {
         this.value = this.value.trim().toUpperCase().replace(/\s+/g, '');
         clearRegError(this);
@@ -552,6 +547,8 @@ function onRegisterModelChange() {
         });
         select.disabled = false;
     }
+    // 切换车型后已选版本失效，系统自动生成的车辆编号同步失效；手工修改值保留
+    if (iotAuto) { regEl('regIot').value = ''; iotAuto = false; clearRegError(regEl('regIot')); }
     regEl('regModelSummary').style.display = 'none';
     clearRegError(regEl('regModel'));
     clearRegError(select);
@@ -559,13 +556,24 @@ function onRegisterModelChange() {
 function onRegisterVersionChange() {
     const row = currentRegisterVersion();
     const summary = regEl('regModelSummary');
-    if (!row) { summary.style.display = 'none'; return; }
+    if (!row) {
+        summary.style.display = 'none';
+        if (iotAuto) { regEl('regIot').value = ''; iotAuto = false; }
+        return;
+    }
     // 按需求仅展示车型编码 / 车辆型号 / 车型别名，完整车型参数在车辆档案中查看
     regEl('sumModelCode').textContent = row.model_code || '—';
     regEl('sumVehicleModel').textContent = row.vehicle_model || '—';
     regEl('sumModelAlias').textContent = row.model_alias || '—';
     summary.style.display = 'flex';
     clearRegError(regEl('regModelVersion'));
+    // 选定车型版本后自动生成车辆编号；已手工修改过的值不覆盖
+    if (!regEl('regIot').value || iotAuto) fillIotCode();
+}
+function fillIotCode() {
+    regEl('regIot').value = generateIotCode();
+    iotAuto = true;
+    clearRegError(regEl('regIot'));
 }
 function isVinTaken(vin) {
     const value = String(vin || '').toUpperCase();
@@ -576,11 +584,21 @@ function isIotTaken(code) {
     return mockData.some(item => String(item.iot_code || '') === value);
 }
 function generateIotCode() {
-    // 原型口径：沿用现有编号的数值序列自增；正式环境由服务端按编码规则生成
+    // 原型口径：6 位纯数字，沿用现有编号数值序列自增（不足 6 位时从 100000 起）；
+    // 正式环境由服务端按编码规则生成
     const used = new Set(mockData.map(item => String(item.iot_code || '')).filter(Boolean));
-    let max = 0;
-    used.forEach(code => { const num = Number(code); if (Number.isFinite(num) && num > max) max = num; });
+    let max = 99999;
+    used.forEach(code => {
+        if (!/^\d+$/.test(code)) return;
+        const num = Number(code);
+        if (Number.isFinite(num) && num > max) max = num;
+    });
     let next = max + 1;
+    if (next > 999999) {
+        for (let candidate = 100000; candidate <= 999999; candidate += 1) {
+            if (!used.has(String(candidate))) return String(candidate);
+        }
+    }
     while (used.has(String(next))) next += 1;
     return String(next);
 }
@@ -608,21 +626,18 @@ function gbVinFromVin(vin) {
     }).join('');
 }
 function onRegisterVinBlur() {
-    if (!validateRegisterVin()) return;
-    // 车架号合法时自动带出国标车架号；已手工修改过的值不覆盖
-    if (!regEl('regGbVin').value || gbVinAuto) generateGbVin(false);
+    validateRegisterVin();
 }
-function generateGbVin(manual) {
+function generateGbVin() {
     const vin = regEl('regVin').value.trim().toUpperCase().replace(/\s+/g, '');
     if (!/^[A-Z0-9]{17}$/.test(vin)) {
-        if (manual) Common.showToast('请先输入 17 位车架号', 'warning');
+        Common.showToast('请先输入 17 位车架号', 'warning');
         return;
     }
     const value = gbVinFromVin(vin);
     regEl('regGbVin').value = value;
-    gbVinAuto = true;
     clearRegError(regEl('regGbVin'));
-    if (manual) Common.showToast('国标车架号已生成', 'success');
+    Common.showToast('国标车架号已生成', 'success');
 }
 
 function setRegError(el, message) {
@@ -662,8 +677,7 @@ function collectRegisterData() {
         vehicle_model: version ? version.vehicle_model : '',
         model_params: version,
         project: regEl('regProject').value,
-        asset_source: regEl('regSource').value,
-        asset_class: regEl('regClass').value
+        asset_source: regEl('regSource').value
     };
 }
 
@@ -683,7 +697,9 @@ function submitRegister(continueNext) {
     else if (data.plate_no && !/^[\u4e00-\u9fa5][A-Z][A-Z0-9]{5,6}$/.test(data.plate_no)) error = { el: regEl('regPlate'), message: '车牌号格式不正确，如 京A12345' };
     else if (!data.model_name) error = { el: regEl('regModel'), message: '请选择车型名称' };
     else if (!data.model_version_id) error = { el: regEl('regModelVersion'), message: '请选择车型版本' };
-    else if (data.iot_code && isIotTaken(data.iot_code)) error = { el: regEl('regIot'), message: '该车辆编号已存在' };
+    else if (!data.iot_code) error = { el: regEl('regIot'), message: '请输入车辆编号' };
+    else if (!/^\d{6}$/.test(data.iot_code)) error = { el: regEl('regIot'), message: '车辆编号应为 6 位数字' };
+    else if (isIotTaken(data.iot_code)) error = { el: regEl('regIot'), message: '该车辆编号已存在' };
     else if (!data.is_test) error = { el: document.querySelector('input[name="regTest"]'), message: '请选择是否为测试车' };
     else if (!data.is_network) error = { el: document.querySelector('input[name="regNetwork"]'), message: '请选择是否支持网联' };
     if (error) {
@@ -694,8 +710,7 @@ function submitRegister(continueNext) {
         return;
     }
 
-    const autoIot = !data.iot_code;
-    if (autoIot) data.iot_code = generateIotCode();
+    const autoIot = iotAuto;
     const row = {
         id: mockData.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1,
         create_type: '单个录入',
@@ -711,7 +726,6 @@ function submitRegister(continueNext) {
         status: data.project ? '待部署' : '待分配',
         project: data.project,
         asset_source: data.asset_source,
-        asset_class: data.asset_class,
         is_test: data.is_test,
         is_network: data.is_network,
         creator: '王强',
@@ -770,9 +784,9 @@ function resetRegisterForm(keepBase) {
     clearRegErrors();
     regEl('regVin').value = '';
     regEl('regGbVin').value = '';
-    gbVinAuto = false;
     regEl('regPlate').value = '';
     regEl('regIot').value = '';
+    iotAuto = false;
     if (!keepBase) {
         regEl('regModel').value = '';
         regEl('regModelVersion').replaceChildren(new Option('请先选择车型名称', ''));
@@ -780,9 +794,11 @@ function resetRegisterForm(keepBase) {
         regEl('regModelSummary').style.display = 'none';
         regEl('regProject').value = '';
         regEl('regSource').value = '';
-        regEl('regClass').value = '';
         // 必填项：打开/重置时清空选择，要求用户主动作答
         document.querySelectorAll('input[name="regTest"], input[name="regNetwork"]').forEach(radio => { radio.checked = false; });
+    } else if (currentRegisterVersion()) {
+        // 继续新增/再建一台保留车型与版本时，按保留版本重新生成车辆编号
+        fillIotCode();
     }
     registerDirty = false;
 }
@@ -791,7 +807,7 @@ function openRegisterModal() {
     hideRegisterSuccess();
     resetRegisterForm(false);
     Common.openModal('registerModal');
-    window.setTimeout(function () { regEl('regVin').focus(); }, 30);
+    window.setTimeout(function () { regEl('regModel').focus(); }, 30);
 }
 
 function requestCloseRegister() {
@@ -878,51 +894,6 @@ document.addEventListener('DOMContentLoaded', initRegisterModal);
         <div class="modal-body" id="registerFormBody">
             <form id="registerForm" autocomplete="off" novalidate onsubmit="return false">
                 <section class="register-section">
-                    <div class="register-section-title">车辆信息</div>
-                    <div class="form-grid register-grid">
-                        <div class="form-row">
-                            <label for="regVin"><span class="required">*</span>车架号</label>
-                            <div class="control">
-                                <input type="text" id="regVin" maxlength="17" placeholder="请输入 17 位车架号" autocomplete="off">
-                            </div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regGbVin">国标车架号</label>
-                            <div class="control">
-                                <div class="input-action">
-                                    <input type="text" id="regGbVin" maxlength="17" placeholder="输入车架号后生成" autocomplete="off" title="按 GB 16735 字母—数字对照由车架号转换生成，可手工修改">
-                                    <button class="input-action-btn" type="button" onclick="generateGbVin(true)">生成</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regPlate">车牌号</label>
-                            <div class="control"><input type="text" id="regPlate" maxlength="8" placeholder="如 京A12345" autocomplete="off"></div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regIot"><span class="required">*</span>车辆编号</label>
-                            <div class="control">
-                                <input type="text" id="regIot" maxlength="20" placeholder="留空由系统自动生成编号" autocomplete="off">
-                            </div>
-                        </div>
-                        <div class="form-row">
-                            <label><span class="required">*</span>是否为测试车</label>
-                            <div class="control"><div class="radio-group">
-                                <label><input type="radio" name="regTest" value="否"> 否</label>
-                                <label><input type="radio" name="regTest" value="是"> 是</label>
-                            </div></div>
-                        </div>
-                        <div class="form-row">
-                            <label><span class="required">*</span>是否支持网联</label>
-                            <div class="control"><div class="radio-group">
-                                <label><input type="radio" name="regNetwork" value="否"> 否</label>
-                                <label><input type="radio" name="regNetwork" value="是"> 是</label>
-                            </div></div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="register-section">
                     <div class="register-section-title">车型信息</div>
                     <div class="form-grid register-grid">
                         <div class="form-row">
@@ -943,6 +914,51 @@ document.addEventListener('DOMContentLoaded', initRegisterModal);
                 </section>
 
                 <section class="register-section">
+                    <div class="register-section-title">车辆信息</div>
+                    <div class="form-grid register-grid">
+                        <div class="form-row">
+                            <label for="regVin"><span class="required">*</span>车架号</label>
+                            <div class="control">
+                                <input type="text" id="regVin" maxlength="17" placeholder="请输入 17 位车架号" autocomplete="off">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regGbVin">国标车架号</label>
+                            <div class="control">
+                                <div class="input-action">
+                                    <input type="text" id="regGbVin" maxlength="17" placeholder="点击生成按钮转换生成" autocomplete="off" title="按 GB 16735 字母—数字对照由车架号转换生成，可手工修改">
+                                    <button class="input-action-btn" type="button" onclick="generateGbVin()">生成</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regPlate">车牌号</label>
+                            <div class="control"><input type="text" id="regPlate" maxlength="8" placeholder="如 京A12345" autocomplete="off"></div>
+                        </div>
+                        <div class="form-row">
+                            <label for="regIot"><span class="required">*</span>车辆编号</label>
+                            <div class="control">
+                                <input type="text" id="regIot" maxlength="6" inputmode="numeric" placeholder="选择车型版本后自动生成" autocomplete="off" title="6 位数字编号，选定车型版本后自动生成，支持手动修改">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label><span class="required">*</span>是否为测试车</label>
+                            <div class="control"><div class="radio-group">
+                                <label><input type="radio" name="regTest" value="否"> 否</label>
+                                <label><input type="radio" name="regTest" value="是"> 是</label>
+                            </div></div>
+                        </div>
+                        <div class="form-row">
+                            <label><span class="required">*</span>是否支持网联</label>
+                            <div class="control"><div class="radio-group">
+                                <label><input type="radio" name="regNetwork" value="否"> 否</label>
+                                <label><input type="radio" name="regNetwork" value="是"> 是</label>
+                            </div></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="register-section">
                     <div class="register-section-title">归属信息</div>
                     <div class="form-grid register-grid">
                         <div class="form-row">
@@ -952,10 +968,6 @@ document.addEventListener('DOMContentLoaded', initRegisterModal);
                         <div class="form-row">
                             <label for="regSource">资产来源</label>
                             <div class="control"><select id="regSource"><option value="">请选择</option></select></div>
-                        </div>
-                        <div class="form-row">
-                            <label for="regClass">资产分类</label>
-                            <div class="control"><select id="regClass"><option value="">请选择</option></select></div>
                         </div>
                     </div>
                 </section>

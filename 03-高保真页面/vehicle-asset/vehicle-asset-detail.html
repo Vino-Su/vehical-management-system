@@ -557,6 +557,16 @@
 .form-grid .form-row { margin-bottom: 0; }
 .form-grid .form-row textarea { min-height: 80px; }
 .hint { font-size: 12px; color: var(--text-disabled); margin-top: 4px; }
+/* 国标车架号：输入框内嵌「生成」动作（与建档单个录入一致） */
+.input-action { position: relative; }
+.form-row .control .input-action input { padding-right: 58px; }
+.input-action-btn {
+  position: absolute; right: 4px; top: 4px; height: 24px; padding: 0 8px;
+  border: 0; border-radius: 4px; background: transparent;
+  color: var(--primary); font-size: 13px; cursor: pointer;
+}
+.input-action-btn:hover { background: #e6f4ff; }
+.input-action-btn:active { background: #bae0ff; }
 .radio-group { display: flex; align-items: center; gap: 20px; height: 32px; }
 .radio-group label { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-primary); cursor: pointer; }
 .radio-group input[type="radio"] { accent-color: var(--primary); }
@@ -1751,7 +1761,7 @@ const vehicleData = {
   // 维护审计字段：创建信息保持不变，更新信息在车辆档案保存成功后刷新。
   creator_id: 'U-1008', creator_name: '王强', created_at: '2025-03-15 10:30:00', create_type: '单个录入',
   updater_name: '王强', updated_at: '2025-05-20 10:15:00',
-  asset_class: '固定资产', asset_status: '在役',
+  asset_status: '在役',
   photo_front: true, photo_45: true,
   license_front: true, license_back: true, reg_date: '2025-03-15', car_age: '1年2个月',
   model_name: '麒麟清扫车', model_version: 'V1.0', model_code: 'QL-QJ01',
@@ -1801,7 +1811,7 @@ const vehicleData = {
       iot_code: text(saved.iot_code), is_test: text(saved.is_test) || '否', is_network: text(saved.is_network) || '否',
       wifi_password: '',
       project: text(saved.project),
-      asset_source: text(saved.asset_source), asset_class: text(saved.asset_class),
+      asset_source: text(saved.asset_source),
       asset_status: text(saved.status) || '待分配',
       creator_name: text(saved.creator), created_at: text(saved.create_time), create_type: '单个录入',
       updater_name: '', updated_at: '',
@@ -2886,7 +2896,6 @@ function ownershipViewHtml() {
   return `<div class="info-grid">
     <div class="info-field"><span class="field-label">归属项目<span class="field-tip" tabindex="0" role="img" aria-label="归属项目字段说明：指当前车辆资产所属的项目" data-tip="指当前车辆资产所属的项目">?</span></span><span class="field-value">${archiveValue(d.project)}</span></div>
     <div class="info-field"><span class="field-label">资产来源</span><span class="field-value">${archiveValue(d.asset_source)}</span></div>
-    <div class="info-field"><span class="field-label">资产分类</span><span class="field-value">${archiveValue(d.asset_class)}</span></div>
     <div class="info-field"><span class="field-label">车辆资产状态</span><span class="field-value"><span class="tag ${statusTagMap[d.asset_status] || 'tag-default'}">${archiveValue(d.asset_status)}</span></span></div>
   </div>`;
 }
@@ -3007,16 +3016,50 @@ function auditViewHtml() {
 }
 
 // ===== 编辑态模板 =====
+// ===== 国标车架号：由车架号手动转换生成（与建档单个录入一致） =====
+// 原型规则：按 GB 16735 字母—数字对照表将 17 位 VIN 转换为 17 位数字串。
+// 正式转换规则（如国标平台下发的编码规则）确认后，仅需替换本函数。
+const GB_VIN_LETTER_MAP = {
+  A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1,
+  K: 2, L: 3, M: 4, N: 5, P: 7, R: 9, S: 2, T: 3,
+  U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9
+};
+function gbVinFromVin(vin) {
+  return String(vin || '').toUpperCase().replace(/[^A-Z0-9]/g, '').split('').map(ch => {
+    if (/[0-9]/.test(ch)) return ch;
+    return Object.prototype.hasOwnProperty.call(GB_VIN_LETTER_MAP, ch) ? String(GB_VIN_LETTER_MAP[ch]) : '';
+  }).join('');
+}
+function generateArchiveGbVin(btn) {
+  const vin = String(vehicleData.vin || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!/^[A-Z0-9]{17}$/.test(vin)) {
+    Common.showToast('当前车架号不是 17 位字母数字，无法生成', 'warning');
+    return;
+  }
+  const wrap = btn && btn.closest ? btn.closest('.input-action') : document.querySelector('#archive-block-basic .input-action');
+  const input = wrap ? wrap.querySelector('input') : null;
+  if (!input) return;
+  input.value = gbVinFromVin(vin);
+  const row = input.closest('.form-row');
+  if (row) {
+    row.classList.remove('has-error');
+    const tip = row.querySelector('.field-error');
+    if (tip) tip.remove();
+  }
+  if (input.closest('#archiveBlocks')) archiveDirty = true;
+  Common.showToast('国标车架号已生成', 'success');
+}
+
 function basicEditHtml() {
   const d = vehicleData;
   return `<div class="form-grid">
-    <div class="form-row" data-required="1" data-label="车架号"><label><span class="required">*</span>车架号</label><div class="control"><input type="text" data-field="vin" value="${escapeHtml(d.vin)}" maxlength="17"></div></div>
-    <div class="form-row"><label>国标车架号</label><div class="control"><input type="text" data-field="gbt_vin" value="${escapeHtml(d.gbt_vin)}"></div></div>
+    <div class="form-row"><label>车架号</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.vin)}"><div class="hint">车架号建档后不可修改，不支持在此编辑</div></div></div>
+    <div class="form-row"><label>国标车架号</label><div class="control"><div class="input-action"><input type="text" data-field="gbt_vin" maxlength="17" value="${escapeHtml(d.gbt_vin)}" placeholder="点击生成按钮转换生成" autocomplete="off" title="按 GB 16735 字母—数字对照由车架号转换生成，可手工修改"><button class="input-action-btn" type="button" onclick="generateArchiveGbVin(this)">生成</button></div></div></div>
     <div class="form-row"><label>车牌号</label><div class="control"><input type="text" data-field="plate_no" value="${escapeHtml(d.plate_no)}"></div></div>
     <div class="form-row"><label>出厂编号</label><div class="control"><input type="text" data-field="factory_no" value="${escapeHtml(d.factory_no)}"></div></div>
     <div class="form-row" data-required="1" data-label="是否为测试车"><label><span class="required">*</span>是否为测试车</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsTest" data-field="is_test" value="1" ${d.is_test === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsTest" data-field="is_test" value="0" ${d.is_test === '否' ? 'checked' : ''}> 否</label></div></div></div>
     <div class="form-row" data-required="1" data-label="是否支持网联"><label><span class="required">*</span>是否支持网联</label><div class="control"><div class="radio-group"><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="1" ${d.is_network === '是' ? 'checked' : ''}> 是</label><label><input type="radio" name="archiveIsNetwork" data-field="is_network" value="0" ${d.is_network === '否' ? 'checked' : ''}> 否</label></div></div></div>
-    <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" data-field="iot_code" value="${escapeHtml(d.iot_code)}"></div></div>
+    <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.iot_code)}"><div class="hint">车辆编号建档后不可修改，不支持在此编辑</div></div></div>
     <div class="form-row"><label>车载WIFI密码</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.wifi_password || '—')}" autocomplete="off"></div></div>
   </div>`;
 }
@@ -3054,7 +3097,6 @@ function ownershipEditHtml() {
   return `<div class="form-grid">
     <div class="form-row"><label>归属项目<span class="field-tip" tabindex="0" role="img" aria-label="归属项目字段说明：指当前车辆资产所属的项目" data-tip="指当前车辆资产所属的项目">?</span></label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.project || '—')}"><div class="hint">归属项目仅可通过资产台账「车辆调度」变更，不支持在此直接编辑</div></div></div>
     <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${archiveSel(d.asset_source, ['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
-    <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${archiveSel(d.asset_class, ['固定资产'])}</select></div></div>
     <div class="form-row"><label>车辆资产状态</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.asset_status || '—')}"><div class="hint">资产状态由状态变更流程维护，不支持在此直接编辑</div></div></div>
   </div>`;
 }
@@ -4041,7 +4083,6 @@ function renderBasicView() {
     <div class="info-section"><div class="info-section-title">归属信息</div><div class="info-grid">
       <div class="info-field"><span class="field-label">归属项目</span><span class="field-value">${v(d.project)}</span></div>
       <div class="info-field"><span class="field-label">资产来源</span><span class="field-value">${v(d.asset_source)}</span></div>
-      <div class="info-field"><span class="field-label">资产分类</span><span class="field-value">${v(d.asset_class)}</span></div>
       <div class="info-field"><span class="field-label">车辆资产状态</span><span class="field-value">${tag(d.asset_status, statusTagMap[d.asset_status])}</span></div>
     </div></div>
 
@@ -4154,13 +4195,13 @@ function renderBasicEdit() {
   document.getElementById('basicEditMode').innerHTML = `
     <form id="editForm" onsubmit="return false">
       <div class="form-section"><div class="section-title">车辆基础信息</div><div class="form-grid">
-        <div class="form-row" data-required="1" data-label="车架号"><label><span class="required">*</span>车架号</label><div class="control"><input type="text" data-field="vin" value="${d.vin}" maxlength="17"></div></div>
-        <div class="form-row"><label>国标车架号</label><div class="control"><input type="text" data-field="gbt_vin" value="${d.gbt_vin}"></div></div>
+        <div class="form-row"><label>车架号</label><div class="control"><input type="text" readonly class="readonly" value="${d.vin}"><div class="hint">车架号建档后不可修改，不支持在此编辑</div></div></div>
+        <div class="form-row"><label>国标车架号</label><div class="control"><div class="input-action"><input type="text" data-field="gbt_vin" maxlength="17" value="${d.gbt_vin}" placeholder="点击生成按钮转换生成" autocomplete="off" title="按 GB 16735 字母—数字对照由车架号转换生成，可手工修改"><button class="input-action-btn" type="button" onclick="generateArchiveGbVin(this)">生成</button></div></div></div>
         <div class="form-row"><label>车牌号</label><div class="control"><input type="text" data-field="plate_no" value="${d.plate_no}"></div></div>
         <div class="form-row"><label>出厂编号</label><div class="control"><input type="text" data-field="factory_no" value="${d.factory_no}"></div></div>
         <div class="form-row" data-required="1" data-label="是否为测试车"><label><span class="required">*</span>是否为测试车</label><div class="control"><div class="radio-group"><label><input type="radio" name="isTest" data-field="is_test" value="1" ${d.is_test==='是'?'checked':''}> 是</label><label><input type="radio" name="isTest" data-field="is_test" value="0" ${d.is_test==='否'?'checked':''}> 否</label></div></div></div>
         <div class="form-row" data-required="1" data-label="是否支持网联"><label><span class="required">*</span>是否支持网联</label><div class="control"><div class="radio-group"><label><input type="radio" name="isNetwork" data-field="is_network" value="1" ${d.is_network==='是'?'checked':''}> 是</label><label><input type="radio" name="isNetwork" data-field="is_network" value="0" ${d.is_network==='否'?'checked':''}> 否</label></div></div></div>
-        <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" data-field="iot_code" value="${d.iot_code}"></div></div>
+        <div class="form-row"><label>车辆编号</label><div class="control"><input type="text" readonly class="readonly" value="${d.iot_code}"><div class="hint">车辆编号建档后不可修改，不支持在此编辑</div></div></div>
         <div class="form-row"><label for="vehicleWifiPassword">车载WIFI密码</label><div class="control"><input id="vehicleWifiPassword" type="text" readonly class="readonly" value="${escapeHtml(d.wifi_password || '—')}" autocomplete="off"></div></div>
       </div></div>
 
@@ -4186,7 +4227,6 @@ function renderBasicEdit() {
       <div class="form-section"><div class="section-title">归属信息</div><div class="form-grid">
         <div class="form-row"><label>归属项目</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.project || '—')}"><div class="hint">归属项目仅可通过资产台账「车辆调度」变更，不支持在此直接编辑</div></div></div>
         <div class="form-row"><label>资产来源</label><div class="control"><select data-field="asset_source"><option value="">请选择</option>${sel(d.asset_source,['外购','租赁','融资租赁','借用','自研'])}</select></div></div>
-        <div class="form-row"><label>资产分类</label><div class="control"><select data-field="asset_class"><option value="">请选择</option>${sel(d.asset_class,['固定资产'])}</select></div></div>
         <div class="form-row"><label>车辆资产状态</label><div class="control"><input type="text" readonly class="readonly" value="${escapeHtml(d.asset_status || '—')}"><div class="hint">资产状态由状态变更流程维护，不支持在此直接编辑</div></div></div>
       </div></div>
 
