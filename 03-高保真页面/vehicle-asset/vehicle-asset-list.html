@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>车辆资产管理 - 列表页</title>
+    <title>车辆台账 - 列表页</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="../components/common.css">
     <link rel="stylesheet" href="../components/fixed-table.css">
     <link rel="stylesheet" href="../components/search-select.css">
     <!--
-      车辆资产管理 - 资产台账列表页
-      页面用途：车辆资产台账的分页列表，支持多条件筛选、车辆调度、批量打标签/移除标签、行内管理状态禁用/启用、删除与导出
+      车辆台账 - 列表页
+      页面用途：车辆台账的分页列表，支持多条件筛选（含动力类别、车辆类别）、车辆调度、批量打标签/移除标签、行内管理状态禁用/启用、删除与导出
       核心功能：展开/收起筛选、标签树多选筛选、业务信息多选筛选（多流程按“或”匹配，保留“无进行中业务”快捷项）、
                 表头字段说明、列表分页（10/20/50/100 条每页）、车辆资产状态/管理状态/业务信息展示、
                 行内详情/禁用·启用/删除、批量选择后的车辆调度弹窗、批量打标签弹窗、批量移除标签弹窗
@@ -258,30 +258,44 @@
                         </div>
                         <!-- 默认仅展示前 3 个查询条件（车架号 / 车型名称 / 车型版本），其余点击「展开」后显示 -->
                         <div class="search-item" data-idx="3">
+                            <label>动力类别</label>
+                            <select id="s_power_type">
+                                <option value="">请选择</option>
+                                <option>纯电动</option><option>柴油</option><option>汽油</option><option>混动</option><option>天然气</option>
+                            </select>
+                        </div>
+                        <div class="search-item" data-idx="4">
+                            <label>车辆类别</label>
+                            <select id="s_vehicle_category">
+                                <option value="">请选择</option>
+                                <option>作业机动车</option><option>非机动车</option><option>乘用车</option><option>其他</option>
+                            </select>
+                        </div>
+                        <div class="search-item" data-idx="5">
                             <label>车辆编号</label>
                             <input type="text" id="s_iot_code" placeholder="请输入车辆编号">
                         </div>
-                        <div class="search-item" data-idx="4">
+                        <div class="search-item" data-idx="6">
                             <label>车型编码</label>
                             <input type="text" id="s_model_code" placeholder="请输入车型编码">
                         </div>
-                        <div class="search-item" data-idx="5">
+                        <div class="search-item" data-idx="7">
                             <label>车牌号</label>
                             <input type="text" id="s_plate_no" placeholder="请输入车牌号">
                         </div>
 
-                        <div class="search-item" data-idx="6">
+                        <div class="search-item" data-idx="8">
                             <label>车辆型号</label>
                             <input type="text" id="s_vehicle_model" placeholder="请输入车辆型号">
                         </div>
-                        <div class="search-item" data-idx="7">
+                        <div class="search-item" data-idx="9">
                             <label>资产来源</label>
                             <select id="s_asset_source">
                                 <option value="">请选择</option>
                                 <option>外购</option><option>租赁</option><option>融资租赁</option><option>借用</option><option>自研</option>
                             </select>
                         </div>
-                        <div class="search-item" data-idx="8">
+                        <div class="search-item" data-idx="10">
                             <label>车辆资产状态</label>
                             <select id="s_asset_status">
                                 <option value="">请选择</option>
@@ -289,31 +303,31 @@
                                 <option>已报废待处置</option><option>已处置</option>
                             </select>
                         </div>
-                        <div class="search-item" data-idx="9">
+                        <div class="search-item" data-idx="11">
                             <label>管理状态</label>
                             <select id="s_management_status">
                                 <option value="">请选择</option>
                                 <option>正常</option><option>禁用</option>
                             </select>
                         </div>
-                        <div class="search-item" data-idx="10">
+                        <div class="search-item" data-idx="12">
                             <label>业务信息</label>
                             <div id="businessInfoFilter" class="business-info-filter"></div>
                         </div>
-                        <div class="search-item" data-idx="11">
+                        <div class="search-item" data-idx="13">
                             <label>归属项目</label>
                             <select id="s_project">
                                 <option value="">请选择</option>
                                 <option>嘉定研发</option><option>椒北街道</option><option>经开东区项目</option><option>镜湖区项目</option><option>鸠江江北项目</option><option>鸠江开发区项目</option><option>鸠江项目</option><option>陵水项目</option>
                             </select>
                         </div>
-                        <div class="search-item" data-idx="12">
+                        <div class="search-item" data-idx="14">
                             <label>注册时间</label>
                             <input type="date" id="s_reg_start">
                             <span class="date-sep">~</span>
                             <input type="date" id="s_reg_end">
                         </div>
-                        <div class="search-item" data-idx="13">
+                        <div class="search-item" data-idx="15">
                             <label>标签</label>
                             <div class="tag-filter">
                                 <div class="tag-filter-display" id="tagFilterDisplay" onclick="toggleTagFilterPanel()">请选择标签</div>
@@ -503,18 +517,18 @@ Common.initLayout({
 
 // ===== 模拟数据（参考01-需求文档/示例数据参考.md） =====
 const mockData = [
-    { id:1, vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14156', model_code:'QL-QJ01', plate_no:'京ADG090', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['作业任务'], project:'鸠江项目', register_time:'2025-03-15 10:30:00', updated_time:'2026-11-20 09:15:00', alias:'01号车' },
-    { id:2, vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', iot_code:'11527', model_code:'ART-GY01', plate_no:'京ADG091', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['维修工单'], project:'椒北街道', register_time:'2025-03-15 10:35:00', updated_time:'2026-11-22 14:30:00', alias:'02号车' },
-    { id:3, vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14158', model_code:'ZL-QX01', plate_no:'浙JAR6538', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:[], project:'镜湖区项目', register_time:'2025-04-20 14:00:00', updated_time:'2026-11-25 10:05:00', alias:'03号车' },
-    { id:4, vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', model_version:'V1.0', iot_code:'11530', model_code:'TT-SS01', plate_no:'京ADH066', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'自研', asset_status:'待分配', management_status:'正常', business_info:[], project:'', register_time:'2025-05-10 09:20:00', updated_time:'2026-11-28 16:40:00', alias:'04号车' },
-    { id:5, vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', model_version:'V1.0', iot_code:'14159', model_code:'SL-SS01', plate_no:'浙JDB1062', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'在役', management_status:'禁用', business_info:['维修工单'], project:'鸠江江北项目', register_time:'2025-06-01 16:45:00', updated_time:'2026-12-01 11:20:00', alias:'05号车' },
-    { id:6, vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', model_version:'V1.0', iot_code:'11532', model_code:'DJS-ZN01', plate_no:'沪AAB124', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'部署中', management_status:'正常', business_info:[], project:'嘉定研发', register_time:'2025-06-01 16:50:00', updated_time:'2026-12-02 09:50:00', alias:'06号车' },
-    { id:7, vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', model_version:'V1.0', iot_code:'14160', model_code:'QL-WR01', plate_no:'京ADJ055', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'在役', management_status:'正常', business_info:['调拨流程'], project:'鸠江开发区项目', register_time:'2025-07-12 08:30:00', updated_time:'2026-12-03 15:10:00', alias:'07号车' },
-    { id:8, vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', model_version:'V1.0', iot_code:'11535', model_code:'CC-HY01', plate_no:'京ADJ056', old_model_code:'', vehicle_model:'BQ5080ZLJBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['报废流程'], project:'陵水项目', register_time:'2025-08-22 11:15:00', updated_time:'2026-12-04 13:25:00', alias:'08号车' },
-    { id:9, vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', model_version:'V1.0', iot_code:'14161', model_code:'QL-QJ01', plate_no:'粤AEE077', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'已报废待处置', management_status:'正常', business_info:[], project:'鸠江项目', register_time:'2025-09-05 15:00:00', updated_time:'2026-12-05 10:45:00', alias:'09号车' },
-    { id:10, vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', iot_code:'11538', model_code:'ART-GY01', plate_no:'粤AEE078', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['作业任务','日常运维任务'], project:'椒北街道', register_time:'2025-10-18 09:00:00', updated_time:'2026-12-07 17:00:00', alias:'10号车' },
-    { id:11, vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', model_version:'V1.0', iot_code:'14162', model_code:'ZL-QX01', plate_no:'京ADK033', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'已报废待处置', management_status:'正常', business_info:['处置流程'], project:'镜湖区项目', register_time:'2025-11-01 14:20:00', updated_time:'2026-12-08 09:30:00', alias:'11号车' },
-    { id:12, vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', model_version:'V1.0', iot_code:'11540', model_code:'SL-SS01', plate_no:'京ADG092', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'已处置', management_status:'正常', business_info:[], project:'鸠江江北项目', register_time:'2025-12-10 10:00:00', updated_time:'2026-12-10 08:20:00', alias:'12号车' },
+    { id:1, vin:'LSVAU2A39EN000001', gbt_vin:'GB0000000001', model_name:'麒麟清扫车', model_version:'V1.0', power_type:'纯电动', vehicle_category:'作业机动车', iot_code:'14156', model_code:'QL-QJ01', plate_no:'京ADG090', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['作业任务'], project:'鸠江项目', register_time:'2025-03-15 10:30:00', updated_time:'2026-11-20 09:15:00', alias:'01号车' },
+    { id:2, vin:'LSVAU2A39EN000002', gbt_vin:'GB0000000002', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', power_type:'纯电动', vehicle_category:'作业机动车', iot_code:'11527', model_code:'ART-GY01', plate_no:'京ADG091', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['维修工单'], project:'椒北街道', register_time:'2025-03-15 10:35:00', updated_time:'2026-11-22 14:30:00', alias:'02号车' },
+    { id:3, vin:'LSVAU2A39EN000003', gbt_vin:'GB0000000003', model_name:'中联清洗车', model_version:'V1.0', power_type:'柴油', vehicle_category:'作业机动车', iot_code:'14158', model_code:'ZL-QX01', plate_no:'浙JAR6538', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:[], project:'镜湖区项目', register_time:'2025-04-20 14:00:00', updated_time:'2026-11-25 10:05:00', alias:'03号车' },
+    { id:4, vin:'LSVAU2A39EN000004', gbt_vin:'GB0000000004', model_name:'泰坦智能驾驶洒水车', model_version:'V1.0', power_type:'纯电动', vehicle_category:'作业机动车', iot_code:'11530', model_code:'TT-SS01', plate_no:'京ADH066', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'自研', asset_status:'待分配', management_status:'正常', business_info:[], project:'', register_time:'2025-05-10 09:20:00', updated_time:'2026-11-28 16:40:00', alias:'04号车' },
+    { id:5, vin:'LSVAU2A39EN000005', gbt_vin:'GB0000000005', model_name:'三力洒水车', model_version:'V1.0', power_type:'柴油', vehicle_category:'作业机动车', iot_code:'14159', model_code:'SL-SS01', plate_no:'浙JDB1062', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'在役', management_status:'禁用', business_info:['维修工单'], project:'鸠江江北项目', register_time:'2025-06-01 16:45:00', updated_time:'2026-12-01 11:20:00', alias:'05号车' },
+    { id:6, vin:'LSVAU2A39EN000006', gbt_vin:'GB0000000006', model_name:'独角兽', model_version:'V1.0', power_type:'纯电动', vehicle_category:'非机动车', iot_code:'11532', model_code:'DJS-ZN01', plate_no:'沪AAB124', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'部署中', management_status:'正常', business_info:[], project:'嘉定研发', register_time:'2025-06-01 16:50:00', updated_time:'2026-12-02 09:50:00', alias:'06号车' },
+    { id:7, vin:'LSVAU2A39EN000007', gbt_vin:'GB0000000007', model_name:'麒麟无人化扫地车', model_version:'V1.0', power_type:'纯电动', vehicle_category:'作业机动车', iot_code:'14160', model_code:'QL-WR01', plate_no:'京ADJ055', old_model_code:'', vehicle_model:'BQ5070TSLBEV', asset_source:'自研', asset_status:'在役', management_status:'正常', business_info:['调拨流程'], project:'鸠江开发区项目', register_time:'2025-07-12 08:30:00', updated_time:'2026-12-03 15:10:00', alias:'07号车' },
+    { id:8, vin:'LSVAU2A39EN000008', gbt_vin:'GB0000000008', model_name:'长城多用途货车', model_version:'V1.0', power_type:'汽油', vehicle_category:'乘用车', iot_code:'11535', model_code:'CC-HY01', plate_no:'京ADJ056', old_model_code:'', vehicle_model:'BQ5080ZLJBEV', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['报废流程'], project:'陵水项目', register_time:'2025-08-22 11:15:00', updated_time:'2026-12-04 13:25:00', alias:'08号车' },
+    { id:9, vin:'LSVAU2A39EN000009', gbt_vin:'GB0000000009', model_name:'麒麟清扫车', model_version:'V1.0', power_type:'纯电动', vehicle_category:'作业机动车', iot_code:'14161', model_code:'QL-QJ01', plate_no:'粤AEE077', old_model_code:'', vehicle_model:'BQ5160TXSBEV', asset_source:'外购', asset_status:'已报废待处置', management_status:'正常', business_info:[], project:'鸠江项目', register_time:'2025-09-05 15:00:00', updated_time:'2026-12-05 10:45:00', alias:'09号车' },
+    { id:10, vin:'LSVAU2A39EN000010', gbt_vin:'GB0000000010', model_name:'爱瑞特纯电动高压冲洗车', model_version:'V1.0', power_type:'纯电动', vehicle_category:'作业机动车', iot_code:'11538', model_code:'ART-GY01', plate_no:'粤AEE078', old_model_code:'', vehicle_model:'BQ5080GQX', asset_source:'外购', asset_status:'在役', management_status:'正常', business_info:['作业任务','日常运维任务'], project:'椒北街道', register_time:'2025-10-18 09:00:00', updated_time:'2026-12-07 17:00:00', alias:'10号车' },
+    { id:11, vin:'LSVAU2A39EN000011', gbt_vin:'GB0000000011', model_name:'中联清洗车', model_version:'V1.0', power_type:'柴油', vehicle_category:'作业机动车', iot_code:'14162', model_code:'ZL-QX01', plate_no:'京ADK033', old_model_code:'', vehicle_model:'BQ5080GQXBEV', asset_source:'外购', asset_status:'已报废待处置', management_status:'正常', business_info:['处置流程'], project:'镜湖区项目', register_time:'2025-11-01 14:20:00', updated_time:'2026-12-08 09:30:00', alias:'11号车' },
+    { id:12, vin:'LSVAU2A39EN000012', gbt_vin:'GB0000000012', model_name:'三力洒水车', model_version:'V1.0', power_type:'柴油', vehicle_category:'作业机动车', iot_code:'11540', model_code:'SL-SS01', plate_no:'京ADG092', old_model_code:'', vehicle_model:'BQ5160GSSEBEV', asset_source:'外购', asset_status:'已处置', management_status:'正常', business_info:[], project:'鸠江江北项目', register_time:'2025-12-10 10:00:00', updated_time:'2026-12-10 08:20:00', alias:'12号车' },
 ];
 
 // ===== 标签数据（单级标签，与标签管理模块保持一致） =====
@@ -838,6 +852,8 @@ function buildFilteredData() {
     const sv = document.getElementById('s_vin').value.trim().toLowerCase();
     const sm = document.getElementById('s_model_name').value.trim().toLowerCase();
     const smv = document.getElementById('s_model_version').value;
+    const spow = document.getElementById('s_power_type').value;
+    const svc = document.getElementById('s_vehicle_category').value;
     const si = document.getElementById('s_iot_code').value.trim().toLowerCase();
     const smc = document.getElementById('s_model_code').value.trim().toLowerCase();
     const sp = document.getElementById('s_plate_no').value.trim().toLowerCase();
@@ -853,6 +869,8 @@ function buildFilteredData() {
         if (sv && !item.vin.toLowerCase().includes(sv)) return false;
         if (sm && !item.model_name.toLowerCase().includes(sm)) return false;
         if (smv && item.model_version !== smv) return false;
+        if (spow && item.power_type !== spow) return false;
+        if (svc && item.vehicle_category !== svc) return false;
         if (si && !item.iot_code.toLowerCase().includes(si)) return false;
         if (smc && !item.model_code.toLowerCase().includes(smc)) return false;
         if (sp && !item.plate_no.toLowerCase().includes(sp)) return false;
